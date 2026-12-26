@@ -415,8 +415,38 @@ pre { padding-block: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-
 .star-toast .btn .icon { width: 15px; height: 15px }
 .toast-close { width: 34px; height: 34px; border-radius: 50%; color: var(--soft); flex: none }
 .toast-close:hover { background: #ffffff20; color: white }
-footer { gap: 22px; padding-block: 32px; font-size: 13px }
+footer { gap: 20px; padding-block: 32px; font-size: 13px }
 footer span { margin-right: auto }
+footer button { color: inherit; font-size: inherit; font-weight: inherit }
+footer button:hover { color: white }
+#credits {
+  width: min(calc(100% - 32px), 380px);
+  padding: 6px 18px 14px;
+  font-size: 14px;
+}
+.credits-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.credits-head strong { font-size: 15px; font-weight: 570; letter-spacing: -.02em }
+.credits-list { list-style: none; margin: 0; padding: 0 }
+.credits-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.credits-list li::before { content: none }
+.credits-list li:last-child { border-bottom: 0; padding-bottom: 4px }
+.credits-list a { color: var(--accent); font-weight: 520 }
+.credits-list a:hover { color: white }
+.credits-list span { color: var(--soft); white-space: nowrap }
 
 @media (max-width: 900px) {
   .wrap { width: 92% }

@@ -437,6 +437,18 @@ function setupGitHubStars() {
   });
 }
 
+const credits = $("#credits");
+if (credits) {
+  $("#openCredits").addEventListener("click", () => {
+    credits.showModal();
+    enter(credits, 8);
+  });
+  credits.querySelector("button").addEventListener("click", () => credits.close());
+  credits.addEventListener("click", event => {
+    if (event.target === credits) credits.close();
+  });
+}
+
 setupPreview();
 setupStarPrompt();
 setupGitHubStars();
