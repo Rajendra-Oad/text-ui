@@ -38,17 +38,17 @@ foreach ($rel in $required) {
 }
 if (-not (Test-Path -LiteralPath $userPreset)) { throw "Source file missing: $userPreset" }
 if (-not $Force) {
-    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Adobe Premiere Pro*' })
-    if ($running.Count -gt 0) { throw 'Premiere Pro is running. Close it first (or re-run with -Force).' }
+    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Adobe Premiere Pro*' -or $_.ProcessName -like 'AfterFX*' })
+    if ($running.Count -gt 0) { throw 'Premiere Pro or After Effects is running. Close it first (or re-run with -Force).' }
 }
 
-# 2. Allow unsigned CEP panels (PlayerDebugMode) for every CSXS version Premiere 2023-2025 may use
-foreach ($v in 9..12) {
+# 2. Allow unsigned CEP panels (PlayerDebugMode) for CSXS.9 - CSXS.15 (Adobe 2020 - 2027+)
+foreach ($v in 9..15) {
     $key = "HKCU:\Software\Adobe\CSXS.$v"
     if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
     New-ItemProperty -Path $key -Name 'PlayerDebugMode' -Value '1' -PropertyType String -Force | Out-Null
 }
-Write-Output 'PlayerDebugMode=1 set for CSXS.9 - CSXS.12 (current user).'
+Write-Output 'PlayerDebugMode=1 set for CSXS.9 - CSXS.15 (current user, Adobe 2020 - 2027+).'
 
 # 3. Warn about system-wide copies of the same extension (they can shadow / conflict with this install)
 $systemRoots = @()

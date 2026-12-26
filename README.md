@@ -46,6 +46,10 @@ Targets versions **2023–2025**. The manifest also lets newer versions load the
 
 ## Install
 
+**Easiest (1-click double-click):** Extract `text-ui.zip` (or the repo folder) and double-click **`Install-Text-UI.bat`**. It handles both standalone GitHub Release zips and full repo clones, installs to `%APPDATA%\Adobe\CEP\extensions\com.textmotionnative.panel` (no Admin needed), preserves `js/presets.user.js`, and prints status before closing.
+
+Or install manually with PowerShell:
+
 1. Close Premiere Pro and After Effects.
 2. Clone this repository (or **Code → Download ZIP** and extract it).
 

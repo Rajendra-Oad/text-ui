@@ -14,7 +14,7 @@ foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.P
 foreach ($d in @(Get-ChildItem -Directory -Path "$env:ProgramFiles\Adobe" -Filter 'Adobe Premiere Pro*' -ErrorAction SilentlyContinue)) { Write-Output "Installed: $($d.FullName)" }
 
 Section 'Unsigned-panel switch (must be 1 for the CSXS version your Premiere uses)'
-foreach ($v in 9..12) {
+foreach ($v in 9..15) {
     $val = $null; try { $val = (Get-ItemProperty -Path "HKCU:\Software\Adobe\CSXS.$v" -ErrorAction Stop).PlayerDebugMode } catch {}
     Write-Output ("CSXS.{0}: PlayerDebugMode = {1}" -f $v, $(if ($null -eq $val) { '(not set)' } else { $val }))
 }
