@@ -36,3 +36,13 @@ RELEASE_NOTES.md
 TEST.md
 extension-review.txt
 installer/GUIDE.txt
+
+.agents/
+AGENTS.md
+docs/
+artifacts/
+CHANGELOG.md
+RELEASE_NOTES.md
+TEST.md
+extension-review.txt
+installer/GUIDE.txt
