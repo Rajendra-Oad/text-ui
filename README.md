@@ -48,13 +48,26 @@ Targets versions **2023–2025**. The manifest also lets newer versions load the
 
 1. Close Premiere Pro and After Effects.
 2. Clone this repository (or **Code → Download ZIP** and extract it).
+
+<p align="center">
+  <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Text UI" />
+</p>
+
 3. In PowerShell, from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope
 ```
 
-4. Open **Window → Extensions → Text UI**.
+<p align="center">
+  <img src="./assets/guide-02-powershell.png" width="680" alt="Step 2: Run install-cep.ps1 -UserScope in PowerShell" />
+</p>
+
+4. Restart Premiere Pro / After Effects and open **Window → Extensions → Text UI**.
+
+<p align="center">
+  <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Text UI" />
+</p>
 
 The script installs to `%APPDATA%\Adobe\CEP\extensions\com.textmotionnative.panel` (no admin needed) and turns on `PlayerDebugMode=1` so the unsigned panel can load. See [Security](#security).
 
