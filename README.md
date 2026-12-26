@@ -8,8 +8,8 @@
 
 [![Version](https://img.shields.io/github/v/release/Rajendra-Oad/text-ui?color=1D64D8&label=version)](https://github.com/Rajendra-Oad/text-ui/releases/latest)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-1D64D8)](https://rajendra-oad.github.io/text-ui/)
-![Platform](https://img.shields.io/badge/platform-Windows-555)
-![Panel](https://img.shields.io/badge/panel-CEP%2011-555)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS*-555)
+![Panel](https://img.shields.io/badge/panel-CEP%2010%E2%80%9315-555)
 
 <img src="./assets/01-animations-gallery.png" width="320" alt="Text UI animation gallery" />
 
@@ -40,45 +40,62 @@
 | Export MOGRT | — | ✅ |
 | Undo an apply in one step | — | ✅ |
 
-Targets versions **2023–2025**. The manifest also lets newer versions load the panel; treat those as untested. Some properties are preview-only in a given host; the panel labels them (`(Preview)` / `(AE/Preview)`).
+### Windows vs. macOS
+
+| Area | Windows | macOS |
+| --- | :---: | :---: |
+| CEP panel (`extension/`) & ExtendScript (`ppro`/`ae`) | ✅ | ✅ (untested live) |
+| One-click installer | ✅ `Install-Text-UI.bat` | ✅ `Install-Text-UI.command` (untested live) |
+| In-panel auto-updater (`text-ui.zip`) | ✅ (`Expand-Archive`) | ✅ (`unzip`, untested live) |
+| Cached `fonts-data.js` / `inventory-data.js` | Scanned on Windows | Re-scan inside host on Mac |
+| Optional C++ `.aex` plug-in (`native/`) | Experimental | Windows-only (not needed by panel) |
+
+Targets versions **2023–2025**. The manifest also allows **2020–2022** (CEP 10) and **2026–2027+** (CSXS 12–15); treat those as untested. Some properties are preview-only in a given host; the panel labels them (`(Preview)` / `(AE/Preview)`).
 
 ---
 
 ## Install
 
-**Easiest (1-click double-click):** Extract `text-ui.zip` (or the repo folder) and double-click **`Install-Text-UI.bat`**. It handles both standalone GitHub Release zips and full repo clones, installs to `%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui` (no Admin needed), preserves `js/presets.user.js`, and prints status before closing.
+No terminal commands needed — just download **`text-ui.zip`** from the [latest release](https://github.com/Rajendra-Oad/text-ui/releases/latest) (or clone/download this repo), extract it, and double-click the installer for your OS:
 
-Or install manually with PowerShell:
+| OS | One-Click Install | Install Folder |
+| --- | --- | --- |
+| **Windows** | Double-click **`Install-Text-UI.bat`** | `%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui` |
+| **macOS** | Double-click **`Install-Text-UI.command`** *(untested live; if Gatekeeper blocks it, right-click → **Open**)* | `~/Library/Application Support/Adobe/CEP/extensions/com.rajendraoad.textui` |
 
-1. Close Premiere Pro and After Effects.
-2. Clone this repository (or **Code → Download ZIP** and extract it).
+Both installers work without Admin/UAC, enable `PlayerDebugMode=1` for `CSXS.9`–`CSXS.15` (Adobe 2020–2027+), auto-migrate any legacy `com.textmotionnative.panel` folder into backups, and preserve your `js/presets.user.js`.
+
+After installing, restart Premiere Pro or After Effects and open **Window → Extensions → Text UI**.
 
 <p align="center">
   <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Text UI" />
 </p>
 
-3. In PowerShell, from the repository root:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope
-```
-
 <p align="center">
-  <img src="./assets/guide-02-powershell.png" width="680" alt="Step 2: Run install-cep.ps1 -UserScope in PowerShell" />
+  <img src="./assets/guide-02-powershell.png" width="680" alt="Step 2: Run installer" />
 </p>
-
-4. Restart Premiere Pro / After Effects and open **Window → Extensions → Text UI**.
 
 <p align="center">
   <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Text UI" />
 </p>
 
-The script installs to `%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui` (no admin needed) and turns on `PlayerDebugMode=1` so the unsigned panel can load. See [Security](#security).
+<details>
+<summary>Optional: manual PowerShell / Terminal commands</summary>
 
+**Windows (PowerShell, from repo root):**
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\verify-cep-install.ps1   # check
-powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-cep.ps1        # remove
+powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope   # install
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-cep-install.ps1      # verify
+powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-cep.ps1           # remove
 ```
+
+**macOS (Terminal, if `.command` is not executable yet):**
+```bash
+chmod +x Install-Text-UI.command
+./Install-Text-UI.command
+```
+
+</details>
 
 <p align="center">
   <img src="./assets/guide-04-file-explorer.png" width="760" alt="Highlighted File Explorer folder map for TextMotionNative" />

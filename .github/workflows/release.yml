@@ -29,9 +29,11 @@ jobs:
             -x "Thumbs.db" \
             -x "*/Thumbs.db"
           cd ..
-          zip -j text-ui.zip Install-Text-UI.bat
+          chmod +x Install-Text-UI.command
+          zip -j text-ui.zip Install-Text-UI.bat Install-Text-UI.command
           unzip -l text-ui.zip | grep -q "index.html"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.bat"
+          unzip -l text-ui.zip | grep -q "Install-Text-UI.command"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
