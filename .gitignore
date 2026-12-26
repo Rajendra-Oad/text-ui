@@ -20,3 +20,9 @@ node_modules/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+.agents/
+AGENTS.md
+docs/phase-2-screenshots/
+docs/screenshots/
+artifacts/
