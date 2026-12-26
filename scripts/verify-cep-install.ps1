@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $workspace 'extension'
-$target = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.textmotionnative.panel'
-$bundleId = 'com.textmotionnative.panel'
+$target = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.rajendraoad.textui'
+$bundleId = 'com.rajendraoad.textui'
 
 $relativeFiles = @(
   'index.html',
@@ -76,7 +76,7 @@ if ($srcBuild -ne $dstBuild) {
     throw "Build version mismatch! Workspace=$srcBuild vs Installed=$dstBuild"
 }
 
-# 3. Duplicate extension detection (matches ONLY com.textmotionnative.panel; ignores unrelated extensions)
+# 3. Duplicate extension detection (matches ONLY com.rajendraoad.textui; ignores unrelated extensions)
 $scanRoots = @((Join-Path $env:APPDATA 'Adobe\CEP\extensions'))
 if (${env:ProgramFiles(x86)}) { $scanRoots += (Join-Path ${env:ProgramFiles(x86)} 'Common Files\Adobe\CEP\extensions') }
 if ($env:CommonProgramFiles)  { $scanRoots += (Join-Path $env:CommonProgramFiles 'Adobe\CEP\extensions') }

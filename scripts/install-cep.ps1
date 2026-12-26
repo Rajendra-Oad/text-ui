@@ -11,7 +11,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$id         = 'com.textmotionnative.panel'
+$id         = 'com.rajendraoad.textui'
+$legacyId   = 'com.textmotionnative.panel'
 $workspace  = Split-Path -Parent $PSScriptRoot
 $source     = Join-Path $workspace 'extension'
 # Per-user CEP folder (%APPDATA%) is the default (and explicit with -UserScope) so 1-click live updates need no Admin/UAC.
@@ -70,10 +71,14 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $extRoot -Directory -ErrorAction S
     $manifest = Join-Path $dir.FullName 'CSXS\manifest.xml'
     if (-not (Test-Path -LiteralPath $manifest)) { continue }
     $text = Get-Content -Raw -LiteralPath $manifest
-    if ($text -match ('Id="' + [regex]::Escape($id) + '"')) {
+    if ($text -match ('Id="' + [regex]::Escape($id) + '"') -or $text -match ('Id="' + [regex]::Escape($legacyId) + '"')) {
         $dest = Join-Path $backupRoot ($dir.Name + '-' + $stamp)
         Move-Item -LiteralPath $dir.FullName -Destination $dest
-        Write-Output "Moved competing copy $($dir.FullName) -> $dest"
+        Write-Output "Moved competing/legacy copy $($dir.FullName) -> $dest"
+        $legPreset = Join-Path $dest 'js\presets.user.js'
+        if (-not $previousUserPreset -and (Test-Path -LiteralPath $legPreset)) {
+            $previousUserPreset = $legPreset
+        }
     }
 }
 

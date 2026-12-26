@@ -46,7 +46,7 @@ Targets versions **2023–2025**. The manifest also lets newer versions load the
 
 ## Install
 
-**Easiest (1-click double-click):** Extract `text-ui.zip` (or the repo folder) and double-click **`Install-Text-UI.bat`**. It handles both standalone GitHub Release zips and full repo clones, installs to `%APPDATA%\Adobe\CEP\extensions\com.textmotionnative.panel` (no Admin needed), preserves `js/presets.user.js`, and prints status before closing.
+**Easiest (1-click double-click):** Extract `text-ui.zip` (or the repo folder) and double-click **`Install-Text-UI.bat`**. It handles both standalone GitHub Release zips and full repo clones, installs to `%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui` (no Admin needed), preserves `js/presets.user.js`, and prints status before closing.
 
 Or install manually with PowerShell:
 
@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope
   <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Text UI" />
 </p>
 
-The script installs to `%APPDATA%\Adobe\CEP\extensions\com.textmotionnative.panel` (no admin needed) and turns on `PlayerDebugMode=1` so the unsigned panel can load. See [Security](#security).
+The script installs to `%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui` (no admin needed) and turns on `PlayerDebugMode=1` so the unsigned panel can load. See [Security](#security).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\verify-cep-install.ps1   # check

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $workspace 'extension'
-$target = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.textmotionnative.panel'
+$target = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.rajendraoad.textui'
 $backupRoot = Join-Path $env:LOCALAPPDATA 'TextMotionNative\cep-backups'
 if (-not (Test-Path -LiteralPath (Join-Path $source 'CSXS\manifest.xml'))) { throw 'Production CEP source is missing.' }
 if (-not (Test-Path -LiteralPath (Join-Path $source 'jsx\bootstrap.jsx'))) { throw 'Production CEP bootstrap script is missing.' }
@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $source 'host\ppro\index.jsx'))) { t
 if (-not (Test-Path -LiteralPath (Join-Path $source 'host\ae\index.jsx'))) { throw 'Production AE host script is missing.' }
 if (Test-Path -LiteralPath $target) {
   New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
-  $backup = Join-Path $backupRoot ('com.textmotionnative.panel-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  $backup = Join-Path $backupRoot ('com.rajendraoad.textui-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
   Copy-Item -LiteralPath $target -Destination $backup -Recurse -Force
   Write-Output "Backed up existing production extension to $backup"
   $previousUserPreset = Join-Path $backup 'js\presets.user.js'
@@ -24,4 +24,4 @@ if ($previousUserPreset -and (Test-Path -LiteralPath $previousUserPreset)) {
 if (-not (Test-Path -LiteralPath (Join-Path $target 'host\ppro\index.jsx'))) { throw 'Installed Premiere host script is missing.' }
 if (-not (Test-Path -LiteralPath (Join-Path $target 'host\ae\index.jsx'))) { throw 'Installed AE host script is missing.' }
 Write-Output "Installed extension to $target"
-Write-Output 'Restart Premiere Pro or After Effects, then open Window > Extensions > Text Motion Native.'
+Write-Output 'Restart Premiere Pro or After Effects, then open Window > Extensions > Text UI.'

@@ -3,7 +3,7 @@
       powershell -ExecutionPolicy Bypass -File .\scripts\diagnose-cep.ps1
 #>
 $ErrorActionPreference = 'Continue'
-$id = 'com.textmotionnative.panel'
+$id = 'com.rajendraoad.textui'
 function Section($t) { Write-Output ''; Write-Output "=== $t ===" }
 
 Section 'Premiere'

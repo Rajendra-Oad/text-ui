@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.textmotionnative.panel" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Text UI">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.rajendraoad.textui" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Text UI">
   <ExtensionList>
-    <Extension Id="com.textmotionnative.panel" Version="1.0.0" />
+    <Extension Id="com.rajendraoad.textui" Version="1.0.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -12,7 +12,7 @@
     <RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="10.0" /></RequiredRuntimeList>
   </ExecutionEnvironment>
   <DispatchInfoList>
-    <Extension Id="com.textmotionnative.panel">
+    <Extension Id="com.rajendraoad.textui">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>

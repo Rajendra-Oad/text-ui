@@ -5,7 +5,7 @@
 #define ProductName "Text UI"
 #define ProductVersion "1.0.0-rc.1"
 #define NumericVersion "1.0.0.0"
-#define ExtensionId "com.textmotionnative.panel"
+#define ExtensionId "com.rajendraoad.textui"
 #define SourceRoot "..\extension"
 
 [Setup]
