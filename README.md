@@ -76,6 +76,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-cep-install.ps1   # ch
 powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-cep.ps1        # remove
 ```
 
+<p align="center">
+  <img src="./assets/guide-04-file-explorer.png" width="760" alt="Highlighted File Explorer folder map for TextMotionNative" />
+</p>
+
+<p align="center">
+  <img src="./assets/guide-05-terminal-live.png" width="760" alt="Highlighted PowerShell terminal install and verification output" />
+</p>
+
 ---
 
 ## Usage
