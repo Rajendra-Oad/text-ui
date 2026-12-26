@@ -1,94 +1,318 @@
-(function () {
-  "use strict";
+"use strict";
 
-  // Switch embedded real-panel dock width (360 / 380 / 440)
-  var frameShell = document.getElementById("live-frame-shell");
-  var widthSeg = document.getElementById("frame-width-seg");
-  if (widthSeg && frameShell) {
-    widthSeg.addEventListener("click", function (ev) {
-      var btn = ev.target.closest("button");
-      if (!btn) return;
-      var w = Number(btn.getAttribute("data-width")) || 380;
-      frameShell.style.width = w + "px";
-      widthSeg.querySelectorAll("button").forEach(function (b) {
-        var act = b === btn;
-        b.classList.toggle("active", act);
-        b.setAttribute("aria-pressed", act ? "true" : "false");
-      });
+const $ = selector => document.querySelector(selector);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+function enter(element, offset, delay = 0) {
+  if (reduced.matches || !window.Motion) return;
+  Motion.animate(element, {
+    opacity: [0, 1],
+    transform: ["translateY(" + offset + "px)", "translateY(0)"]
+  }, { duration: .55, delay, ease: [.2, .7, .2, 1] });
+}
+
+enter($("h1"), 18);
+enter($(".hero p"), 12, .08);
+enter($(".hero .actions"), 10, .14);
+enter($(".platforms"), 7, .18);
+
+function setupPresetMenu(onSelect) {
+  const picker = $(".preset-picker");
+  const trigger = $("#presetTrigger");
+  const menu = $("#presets");
+  const options = [...menu.querySelectorAll("button")];
+
+  function toggle(open, restoreFocus = false) {
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", open);
+    if (open) {
+      menu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+      enter(menu, -5);
+    } else if (restoreFocus) {
+      trigger.focus({ preventScroll: true });
+    }
+  }
+
+  trigger.addEventListener("click", () => toggle(menu.hidden));
+  trigger.addEventListener("keydown", event => {
+    if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+      event.preventDefault();
+      toggle(true);
+    }
+  });
+  menu.addEventListener("click", event => {
+    const selected = event.target.closest("button");
+    if (!selected) return;
+    for (const option of options) option.setAttribute("aria-checked", option === selected);
+    toggle(false, true);
+    onSelect(selected.value);
+  });
+  menu.addEventListener("keydown", event => {
+    const index = options.indexOf(event.target);
+    const next = {
+      ArrowDown: (index + 1) % options.length,
+      ArrowUp: (index - 1 + options.length) % options.length,
+      Home: 0,
+      End: options.length - 1
+    }[event.key];
+    if (next !== undefined) {
+      event.preventDefault();
+      options[next].focus({ preventScroll: true });
+    }
+  });
+  picker.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !menu.hidden) {
+      event.stopPropagation();
+      toggle(false, true);
+    }
+  });
+  for (const type of ["pointerdown", "focusin"]) {
+    document.addEventListener(type, event => {
+      if (!menu.hidden && !picker.contains(event.target)) toggle(false);
+    });
+  }
+}
+
+function setupPreview() {
+  const player = $(".player");
+  let preset = $('#presets [aria-checked="true"]').value;
+  const title = $("#title");
+  const form = $(".stage form");
+  const input = $("form input");
+  const play = $("#play");
+  const seek = $(".transport input");
+  const expand = $("#expand");
+  const duration = Number(seek.max);
+  let text = input.value;
+  let plan, units;
+  let position = 0;
+  let holding = false;
+  let playing = false;
+  let visible = false;
+  let frame, lastTick;
+  let resumeAfterEdit = false;
+
+  // Only render the channels used by the five featured character presets.
+  // The extension supplies segmentation, easing, keyframes and timing.
+  function compose() {
+    const effect = TM.registry.getById(preset);
+    $("#presetName").textContent = effect.name;
+    // Cap the stagger so longer titles still have time to settle and be read.
+    const params = { phase: "in-out", duration: .55, outDuration: .32,
+      staggerSec: Math.min(.06, .42 / Math.max(1, text.length - 1)), holdDuration: 1 };
+    const makePlan = () => TM.evaluator.buildGranularPlan(effect, text, "character", params);
+    params.holdDuration += duration - makePlan().totalDuration;
+    plan = makePlan();
+    holding = false;
+    title.replaceChildren();
+    title.setAttribute("aria-label", text);
+    units = [];
+    for (const token of plan.segmentation.tokens) {
+      const glyph = document.createElement("span");
+      glyph.textContent = token.text;
+      glyph.setAttribute("aria-hidden", "true");
+      title.append(glyph);
+      if (token.animatable) units.push({ glyph, token });
+    }
+    fit();
+  }
+
+  function fit() {
+    if (title.hidden) return;
+    title.style.transform = "scale(" + Math.min(1, player.clientWidth * .88 / title.offsetWidth) + ")";
+  }
+
+  function draw(time) {
+    position = time;
+    seek.value = time;
+    seek.style.setProperty("--progress", time / duration * 100 + "%");
+    const clock = "0:0" + Math.floor(time);
+    if ($("#time").textContent !== clock) $("#time").textContent = clock;
+    // Keep the scrubber moving without re-evaluating static letters during the hold.
+    const schedules = plan.schedules;
+    const inHold = schedules.length > 0 && time >= schedules[schedules.length - 1].endSec &&
+      time < schedules[0].outStartSec;
+    if (holding && inHold) return;
+    holding = inHold;
+    units.forEach(({ glyph, token }, index) => {
+      const state = TM.evaluator.evaluateUnitAtTime(plan, index, time, token);
+      glyph.style.opacity = state.visible ? state.opacity / 100 : 0;
+      glyph.style.filter = state.blur ? "blur(" + state.blur * .55 + "px)" : "none";
+      glyph.style.transform = "translateY(" + state.posY + "px) scale(" + state.scaleX / 100 + ")";
     });
   }
 
-  // Update badge preview switcher
-  var BADGE_PREVIEWS = {
-    bugfix: { cls: "is-bugfix", label: "BUG FIX", diff: "v1.0.2 \u2192 v1.0.3", sum: "Fixes slider responsiveness and trims changelog noise in release notes.", cta: "Update Now" },
-    feature: { cls: "is-feature", label: "FEATURE", diff: "v1.0.3 \u2192 v1.1.0", sum: "Adds new bounce presets, 0.6x/1x/1.5x speed pills, and live auto-updates.", cta: "Update Now" },
-    version: { cls: "is-version", label: "MAJOR", diff: "v1.1.0 \u2192 v2.0.0", sum: "Major engine upgrade with refreshed presets and faster timeline writes.", cta: "Update Now" },
-    native: { cls: "is-native", label: "NATIVE", diff: "v1.0.3 \u2192 v1.0.4", sum: "Includes updated TextMotionNative.aex binary — download and restart host.", cta: "Download Release" },
-  };
-  var badgeList = document.getElementById("updater-badge-list");
-  if (badgeList) {
-    badgeList.addEventListener("click", function (ev) {
-      var b = ev.target.closest("button");
-      if (!b) return;
-      var info = BADGE_PREVIEWS[b.getAttribute("data-type")];
-      if (!info) return;
-      badgeList.querySelectorAll(".upd-badge").forEach(function (el) {
-        el.classList.toggle("active", el === b);
-      });
-      var bp = document.getElementById("bp-badge");
-      bp.className = "upd-badge " + info.cls;
-      bp.textContent = info.label;
-      document.getElementById("bp-diff").textContent = info.diff;
-      document.getElementById("bp-sum").textContent = info.sum;
-      document.getElementById("bp-cta").textContent = info.cta;
-    });
+  function tick(now) {
+    const time = (position + (now - lastTick) / 1000) % duration;
+    lastTick = now;
+    draw(time);
+    frame = requestAnimationFrame(tick);
   }
 
-  // Copy command buttons
-  document.querySelectorAll(".copy-btn[data-copy]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var target = document.getElementById(btn.getAttribute("data-copy"));
-      if (!target || !navigator.clipboard) return;
-      navigator.clipboard.writeText(target.textContent).then(function () {
-        var orig = btn.textContent;
-        btn.textContent = "Copied";
-        window.setTimeout(function () { btn.textContent = orig; }, 1400);
-      }).catch(function () {});
-    });
-  });
-
-  // Screenshot lightbox
-  var lb = document.getElementById("lightbox");
-  var lbImg = document.getElementById("lightbox-img");
-  var lbCap = document.getElementById("lightbox-caption");
-  function closeLb() { if (lb) lb.hidden = true; }
-  document.querySelectorAll(".shot-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      lbImg.src = btn.getAttribute("data-shot");
-      lbImg.alt = btn.getAttribute("data-caption");
-      lbCap.textContent = btn.getAttribute("data-caption");
-      lb.hidden = false;
-    });
-  });
-  var lbClose = document.getElementById("lightbox-close");
-  var lbBack = document.getElementById("lightbox-backdrop");
-  if (lbClose) lbClose.addEventListener("click", closeLb);
-  if (lbBack) lbBack.addEventListener("click", closeLb);
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && lb && !lb.hidden) closeLb();
-  });
-
-  // Live latest release badge (silent offline fallback)
-  if (typeof window.fetch === "function") {
-    window.fetch("https://api.github.com/repos/Rajendra-Oad/text-ui/releases/latest", {
-      headers: { Accept: "application/vnd.github+json" },
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (data && data.tag_name) {
-        var lv = document.getElementById("live-version");
-        var navLink = document.getElementById("nav-release-link");
-        if (lv) lv.textContent = data.tag_name;
-        if (navLink) navLink.textContent = "Release " + data.tag_name;
-      }
-    }).catch(function () {});
+  function updatePlayback() {
+    cancelAnimationFrame(frame);
+    if (playing && visible && !document.hidden) {
+      lastTick = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    play.classList.toggle("playing", playing);
+    play.setAttribute("aria-label", playing ? "Pause preview" : "Play preview");
   }
-})();
+
+  function setPlaying(value) {
+    playing = value;
+    updatePlayback();
+  }
+
+  function replay() {
+    draw(0);
+    setPlaying(true);
+  }
+
+  function loadTitle() {
+    compose();
+    draw(reduced.matches ? duration / 2 : 0);
+    setPlaying(!reduced.matches);
+  }
+
+  function edit(open) {
+    if (open) resumeAfterEdit = playing;
+    form.hidden = !open;
+    title.hidden = open;
+    $(".tools").hidden = open;
+    $(".transport").hidden = open;
+    setPlaying(!open && resumeAfterEdit);
+    if (open) {
+      input.value = text;
+      input.select();
+      input.focus();
+      enter(form, 8);
+    } else {
+      $("#edit").focus({ preventScroll: true });
+      fit();
+    }
+  }
+
+  function toggleExpand() {
+    const expanded = player.classList.toggle("expanded");
+    expand.setAttribute("aria-label", expanded ? "Exit expanded preview" : "Expand preview");
+    for (const element of document.querySelectorAll("header, .hero, .split, footer")) element.inert = expanded;
+    expand.focus({ preventScroll: true });
+  }
+
+  setupPresetMenu(value => {
+    preset = value;
+    loadTitle();
+  });
+  $("#sendToPanel").addEventListener("click", () => {
+    if (player.classList.contains("expanded")) toggleExpand();
+    player.dispatchEvent(new CustomEvent("edit-title", { detail: { text, preset } }));
+  });
+  play.addEventListener("click", () => {
+    if (reduced.matches && !playing && position === duration / 2) replay();
+    else setPlaying(!playing);
+  });
+  $("#replay").addEventListener("click", replay);
+  seek.addEventListener("input", () => {
+    setPlaying(false);
+    draw(seek.valueAsNumber);
+  });
+  $("#edit").addEventListener("click", () => edit(true));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    text = input.value.trim() || text;
+    edit(false);
+    loadTitle();
+  });
+  expand.addEventListener("click", toggleExpand);
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || document.querySelector("dialog:modal")) return;
+    if (!form.hidden) edit(false);
+    else if (player.classList.contains("expanded")) toggleExpand();
+  });
+  new ResizeObserver(fit).observe(player);
+  document.fonts.ready.then(fit);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    updatePlayback();
+  }).observe(player);
+  document.addEventListener("visibilitychange", updatePlayback);
+  reduced.addEventListener("change", loadTitle);
+  loadTitle();
+}
+
+const dialog = $("#screenshot");
+document.querySelectorAll("[data-shot]").forEach(button => {
+  button.addEventListener("click", () => {
+    const photo = dialog.querySelector("img");
+    photo.src = "./media/" + button.dataset.shot + ".png";
+    photo.alt = "Text UI " + button.querySelector("strong").textContent + " settings";
+    dialog.showModal();
+    enter(photo, 10);
+  });
+});
+dialog.addEventListener("click", event => {
+  if (event.target !== dialog.querySelector("img")) dialog.close();
+});
+
+// The v1.0.4 release ZIP includes the .bat only. The repository ZIP also has the .command.
+const windowsURL = $("[data-download]").href;
+const windowsCommand = $("#command").textContent;
+function pick(os) {
+  const mac = os === "mac";
+  document.querySelectorAll("[data-os]").forEach(button => button.setAttribute("aria-pressed", button.dataset.os === os));
+  document.querySelectorAll("[data-panel]").forEach(panel => panel.hidden = panel.dataset.panel !== os);
+  document.querySelectorAll("[data-download]").forEach(link => {
+    link.href = mac ? "https://github.com/Rajendra-Oad/text-ui/archive/refs/heads/main.zip" : windowsURL;
+  });
+  $("#filename").textContent = mac ? "text-ui-main.zip" : "text-ui.zip";
+  $("#shell").textContent = mac ? "Terminal" : "PowerShell";
+  $("#command").textContent = mac ? "bash Install-Text-UI.command" : windowsCommand;
+  $(".copy span").textContent = "Copy";
+}
+document.querySelectorAll("[data-os]").forEach(button => {
+  button.addEventListener("click", () => {
+    pick(button.dataset.os);
+    enter($("[data-panel]:not([hidden])"), 5);
+  });
+});
+if (/Mac/.test(navigator.platform)) pick("mac");
+document.querySelectorAll("[data-system]").forEach(link => {
+  link.addEventListener("click", () => pick(link.dataset.system));
+});
+
+const menu = $("#menu");
+function showMenu(open) {
+  menu.setAttribute("aria-expanded", open);
+  $("#navigation").classList.toggle("open", open);
+}
+menu.addEventListener("click", () => showMenu(menu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) showMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    showMenu(false);
+    menu.focus();
+  }
+});
+
+let copyTimer;
+$(".copy").addEventListener("click", async () => {
+  const code = $("pre code");
+  const status = $(".copy span");
+  clearTimeout(copyTimer);
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    status.textContent = "Copied";
+  } catch {
+    const range = new Range();
+    range.selectNodeContents(code);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    status.textContent = "Selected for copying";
+  }
+  copyTimer = setTimeout(() => status.textContent = "Copy", 2000);
+});
+
+setupPreview();
