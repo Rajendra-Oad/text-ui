@@ -315,4 +315,53 @@ $(".copy").addEventListener("click", async () => {
   copyTimer = setTimeout(() => status.textContent = "Copy", 2000);
 });
 
+function setupStarPrompt() {
+  const toast = $("#starToast");
+  if (!toast) return;
+  const closeBtn = toast.querySelector(".toast-close");
+  const starLink = toast.querySelector("a");
+  let timer;
+  let held = false;
+
+  function scheduleHide() {
+    clearTimeout(timer);
+    if (held || toast.hidden) return;
+    timer = setTimeout(hide, 12000);
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    toast.hidden = true;
+  }
+
+  function show() {
+    const wasHidden = toast.hidden;
+    toast.hidden = false;
+    if (wasHidden) enter(toast, 12);
+    scheduleHide();
+  }
+
+  document.querySelectorAll("[data-download]").forEach(link => {
+    link.addEventListener("click", show);
+  });
+  closeBtn.addEventListener("click", hide);
+  starLink.addEventListener("click", () => setTimeout(hide, 200));
+  for (const type of ["pointerenter", "focusin"]) {
+    toast.addEventListener(type, () => {
+      held = true;
+      clearTimeout(timer);
+    });
+  }
+  for (const type of ["pointerleave", "focusout"]) {
+    toast.addEventListener(type, () => {
+      held = toast.matches(":hover, :focus-within");
+      scheduleHide();
+    });
+  }
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !toast.hidden && !document.querySelector("dialog:modal")) hide();
+  });
+}
+
 setupPreview();
+setupStarPrompt();

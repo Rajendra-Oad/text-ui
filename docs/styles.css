@@ -352,6 +352,45 @@ details[open] .down { transform: rotate(180deg) }
 .command > div { color: var(--soft); border-bottom: 1px solid var(--line); padding-block: 10px }
 .copy { color: var(--accent); padding: 5px }
 pre { padding-block: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px }
+.star-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 20px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.star-note .link { margin-top: 0; font-size: 14px; gap: 7px }
+.star-note .link:hover { color: white }
+.star-toast {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 24px;
+  margin-inline: auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(calc(100% - 32px), 476px);
+  padding: 12px 12px 12px 18px;
+  border-radius: 18px;
+  background: #12121bee;
+  backdrop-filter: blur(20px);
+  border: 1px solid #ffffff30;
+  box-shadow: 0 12px 36px #0006;
+}
+.star-toast-copy { display: grid; gap: 2px; min-width: 0; flex: 1; font-size: 13px; color: var(--soft); line-height: 1.35 }
+.star-toast-copy strong { color: var(--ink); font-size: 14px; font-weight: 570; letter-spacing: -.015em }
+.star-toast-actions { display: flex; align-items: center; gap: 6px; flex: none }
+.star-toast .btn.small { height: 34px; padding-inline: 14px; gap: 6px }
+.star-toast .btn .icon { width: 15px; height: 15px }
+.toast-close { width: 34px; height: 34px; border-radius: 50%; color: var(--soft); flex: none }
+.toast-close:hover { background: #ffffff20; color: white }
 footer { gap: 22px; padding-block: 32px; font-size: 13px }
 footer span { margin-right: auto }
 
@@ -409,6 +448,9 @@ footer span { margin-right: auto }
   .intro > p { font-size: 16px }
   li { padding-left: 42px }
   .examples strong { font-size: 14px }
+  .star-toast { bottom: 16px; gap: 10px; padding: 11px 10px 11px 14px; border-radius: 16px }
+  .star-toast-copy { font-size: 12px }
+  .star-toast-copy strong { font-size: 13px }
 }
 @media (prefers-reduced-motion:no-preference) {
   html { scroll-behavior: smooth }
