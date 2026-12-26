@@ -1,0 +1,1062 @@
+(function (global) {
+  'use strict';
+
+  var TM = global.TM = global.TM || {};
+
+  // GitHub repository used for release checks and live CEP updates.
+  var CONFIG = {
+    repoOwner: 'Rajendra-Oad',
+    repoName: 'text-ui',
+    assetZipName: 'text-ui.zip',
+    requestTimeoutMs: 6000,
+    dismissedStorageKey: 'tmDismissedUpdateVersion'
+  };
+
+  var BADGE_META = {
+    bugfix: { label: 'BUG FIX', color: '#B45309' },
+    feature: { label: 'FEATURE', color: '#1D64D8' },
+    version: { label: 'MAJOR', color: '#6D28D9' },
+    native: { label: 'NATIVE', color: '#B91C1C' }
+  };
+
+  var callbacks = {
+    onToast: function () {}
+  };
+
+  var activeUpdate = null;
+  var isUpdating = false;
+  var bannerHideTimer = null;
+
+  function el(id) {
+    return typeof document !== 'undefined' ? document.getElementById(id) : null;
+  }
+
+  function isPlaceholderRepo(owner, name) {
+    return (
+      !owner ||
+      !name ||
+      owner === 'YOUR_GITHUB_OWNER' ||
+      owner.indexOf('YOUR_') === 0 ||
+      name.indexOf('YOUR_') === 0
+    );
+  }
+
+  function getNodeModules(override) {
+    if (override) return override;
+    var req = null;
+    try {
+      if (global.cep_node && typeof global.cep_node.require === 'function') {
+        req = global.cep_node.require;
+      } else if (typeof global.require === 'function' && global.process && global.process.versions && global.process.versions.node) {
+        req = global.require;
+      }
+    } catch (eR) {
+      return null;
+    }
+    if (!req) return null;
+    try {
+      return {
+        fs: req('fs'),
+        path: req('path'),
+        os: req('os'),
+        https: req('https'),
+        http: req('http'),
+        child_process: req('child_process')
+      };
+    } catch (eM) {
+      return null;
+    }
+  }
+
+  function getExtensionDir(opts) {
+    if (opts && opts.extDir) return String(opts.extDir);
+    if (TM.host && typeof TM.host.getExtensionPath === 'function') {
+      var p = TM.host.getExtensionPath();
+      if (p) return String(p);
+    }
+    return '';
+  }
+
+  function parseSemVer(raw) {
+    if (raw === null || raw === undefined) return null;
+    var s = String(raw).trim().replace(/^[vV]/, '');
+    if (!s) return null;
+    var core = s.split(/[-+]/)[0];
+    var m = core.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return null;
+    return {
+      major: Number(m[1]),
+      minor: Number(m[2]),
+      patch: Number(m[3]),
+      raw: s,
+      core: core
+    };
+  }
+
+  function compareSemVer(a, b) {
+    var pa = parseSemVer(a);
+    var pb = parseSemVer(b);
+    if (!pa || !pb) return 0;
+    if (pa.major !== pb.major) return pa.major < pb.major ? -1 : 1;
+    if (pa.minor !== pb.minor) return pa.minor < pb.minor ? -1 : 1;
+    if (pa.patch !== pb.patch) return pa.patch < pb.patch ? -1 : 1;
+    return 0;
+  }
+
+  function normalizeUpdateType(val) {
+    var s = String(val || '').trim().toLowerCase();
+    if (!s) return '';
+    if (s === 'fix' || s === 'bugfix' || s === 'bug' || s === 'patch') return 'bugfix';
+    if (s === 'feat' || s === 'feature' || s === 'minor') return 'feature';
+    if (s === 'major' || s === 'version' || s === 'breaking') return 'version';
+    if (s === 'native' || s === 'installer' || s === 'bundle') return 'native';
+    return '';
+  }
+
+  function extractJsonMetadata(body) {
+    if (!body) return null;
+    var text = String(body);
+    var candidates = [];
+    var fence = text.match(/```json\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) candidates.push(fence[1]);
+    var comment = text.match(/<!--\s*tm-update:\s*(\{[\s\S]*?\})\s*-->/i);
+    if (comment && comment[1]) candidates.push(comment[1]);
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        var obj = JSON.parse(candidates[i]);
+        if (obj && typeof obj === 'object') return obj;
+      } catch (eJ) {}
+    }
+    return null;
+  }
+
+  function extractReleaseNotes(body) {
+    var raw = String(body || '');
+    var cleaned = raw
+      .replace(/```json[\s\S]*?```/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\r\n/g, '\n');
+    var lines = cleaned.split('\n');
+    var meaningful = [];
+    var bullets = [];
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (!ln) continue;
+      if (/^#{1,6}\s+/.test(ln)) continue;
+      var stripped = ln.replace(/^[-*•]\s+/, '').trim();
+      if (!stripped) continue;
+      meaningful.push(stripped);
+      if (/^[-*•]\s+/.test(ln)) {
+        bullets.push(stripped);
+      }
+    }
+    var summary = meaningful.slice(0, 2).join(' ');
+    if (summary.length > 150) {
+      summary = summary.slice(0, 147).replace(/\s+\S*$/, '') + '...';
+    }
+    if (!summary) {
+      summary = 'A new version of Text UI is available.';
+    }
+    return {
+      summary: summary,
+      details: bullets.length ? bullets : meaningful,
+      fullText: cleaned.trim()
+    };
+  }
+
+  function findAssets(release, zipName) {
+    var assets = (release && release.assets) || [];
+    var targetZip = String(zipName || CONFIG.assetZipName).toLowerCase();
+    var zipAsset = null;
+    var hasNativeAsset = false;
+    for (var i = 0; i < assets.length; i++) {
+      var a = assets[i];
+      if (!a || !a.name) continue;
+      var lower = String(a.name).toLowerCase();
+      if (/\.(aex|exe|msi|pkg|dmg)$/.test(lower)) {
+        hasNativeAsset = true;
+      }
+      if (lower === targetZip && !zipAsset) {
+        zipAsset = a;
+      }
+    }
+    if (!zipAsset) {
+      for (var j = 0; j < assets.length; j++) {
+        var b = assets[j];
+        if (!b || !b.name) continue;
+        if (/\.zip$/i.test(String(b.name))) {
+          zipAsset = b;
+          break;
+        }
+      }
+    }
+    return { zipAsset: zipAsset, hasNativeAsset: hasNativeAsset };
+  }
+
+  function classifyUpdate(currentVer, latestVer, release, opts) {
+    var rel = release || {};
+    var cur = parseSemVer(currentVer) || { major: 0, minor: 0, patch: 0, core: '0.0.0' };
+    var lat = parseSemVer(latestVer) || { major: 0, minor: 0, patch: 0, core: '0.0.0' };
+    var assetInfo = findAssets(rel, opts && opts.assetZipName);
+    var meta = extractJsonMetadata(rel.body);
+    var notes = extractReleaseNotes(rel.body);
+
+    var explicitType = '';
+    if (meta && (meta.updateType || meta.type)) {
+      explicitType = normalizeUpdateType(meta.updateType || meta.type);
+    }
+    var titleStr = String(rel.name || rel.title || '');
+    var firstBodyLine = String(rel.body || '').trim().split(/\r?\n/)[0] || '';
+    if (!explicitType) {
+      var tagMatch = (titleStr + '\n' + firstBodyLine).match(/\[(fix|bugfix|bug|patch|feat|feature|minor|major|version|breaking|native|installer|bundle)\]/i);
+      if (tagMatch && tagMatch[1]) {
+        explicitType = normalizeUpdateType(tagMatch[1]);
+      }
+    }
+
+    var requiresRestart = !!(
+      assetInfo.hasNativeAsset ||
+      (meta && meta.requiresRestart) ||
+      explicitType === 'native'
+    );
+
+    var updateType = explicitType;
+    if (requiresRestart) {
+      updateType = 'native';
+    } else if (!updateType) {
+      if (lat.major > cur.major) updateType = 'version';
+      else if (lat.minor > cur.minor) updateType = 'feature';
+      else updateType = 'bugfix';
+    }
+
+    var badge = BADGE_META[updateType] || BADGE_META.bugfix;
+    return {
+      updateType: updateType,
+      badgeLabel: badge.label,
+      badgeColor: badge.color,
+      requiresRestart: requiresRestart,
+      summary: (meta && meta.summary) ? String(meta.summary) : notes.summary,
+      details: notes.details,
+      fullChangelog: notes.fullText,
+      zipAsset: assetInfo.zipAsset,
+      hasNativeAsset: assetInfo.hasNativeAsset,
+      releaseUrl: String(rel.html_url || '')
+    };
+  }
+
+  function getCurrentVersion(opts) {
+    var nodes = getNodeModules(opts && opts.nodeModules);
+    var extDir = getExtensionDir(opts);
+    var manifestVer = '';
+
+    if (extDir && nodes && nodes.fs && nodes.path) {
+      try {
+        var mPath = nodes.path.join(extDir, 'CSXS', 'manifest.xml');
+        if (nodes.fs.existsSync(mPath)) {
+          var xml = nodes.fs.readFileSync(mPath, 'utf8');
+          var mm = String(xml).match(/ExtensionBundleVersion="([^"]+)"/);
+          if (mm) manifestVer = mm[1];
+        }
+      } catch (eN) {}
+    }
+    if (!manifestVer && extDir && global.cep && global.cep.fs) {
+      try {
+        var mf = global.cep.fs.readFile(extDir + '/CSXS/manifest.xml');
+        if (mf && mf.err === 0 && mf.data) {
+          var mc = String(mf.data).match(/ExtensionBundleVersion="([^"]+)"/);
+          if (mc) manifestVer = mc[1];
+        }
+      } catch (eC) {}
+    }
+
+    var fallback = (opts && opts.currentVersion) || manifestVer || TM.BUILD_VERSION || '1.0.0';
+    var parsed = parseSemVer(fallback);
+    return parsed ? parsed.core : String(fallback).replace(/^[vV]/, '').split(/[-+]/)[0];
+  }
+
+  function getDismissedVersion() {
+    try {
+      return global.localStorage ? (global.localStorage.getItem(CONFIG.dismissedStorageKey) || '') : '';
+    } catch (eS) {
+      return '';
+    }
+  }
+
+  function setDismissedVersion(ver) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(CONFIG.dismissedStorageKey, String(ver || ''));
+      }
+    } catch (eS) {}
+  }
+
+  function isDirWritable(extDir, fsMod) {
+    if (!extDir || !fsMod || typeof fsMod.accessSync !== 'function') return false;
+    try {
+      var mode = (fsMod.constants && fsMod.constants.W_OK !== undefined) ? fsMod.constants.W_OK : 2;
+      fsMod.accessSync(extDir, mode);
+      return true;
+    } catch (eW) {
+      return false;
+    }
+  }
+
+  function ensureDirSync(dirPath, fsMod, pathMod) {
+    if (fsMod.existsSync(dirPath)) return;
+    var parent = pathMod.dirname(dirPath);
+    if (parent && parent !== dirPath && !fsMod.existsSync(parent)) {
+      ensureDirSync(parent, fsMod, pathMod);
+    }
+    fsMod.mkdirSync(dirPath);
+  }
+
+  function removeDirRecursiveSync(targetPath, fsMod, pathMod) {
+    if (!targetPath || !fsMod.existsSync(targetPath)) return;
+    var entries = fsMod.readdirSync(targetPath);
+    for (var i = 0; i < entries.length; i++) {
+      var full = pathMod.join(targetPath, entries[i]);
+      var st = fsMod.lstatSync(full);
+      if (st.isDirectory()) {
+        removeDirRecursiveSync(full, fsMod, pathMod);
+      } else {
+        fsMod.unlinkSync(full);
+      }
+    }
+    fsMod.rmdirSync(targetPath);
+  }
+
+  function copyDirRecursiveSync(srcDir, destDir, fsMod, pathMod, relPrefix, shouldSkipFile) {
+    ensureDirSync(destDir, fsMod, pathMod);
+    var entries = fsMod.readdirSync(srcDir);
+    for (var i = 0; i < entries.length; i++) {
+      var name = entries[i];
+      var srcPath = pathMod.join(srcDir, name);
+      var destPath = pathMod.join(destDir, name);
+      var rel = relPrefix ? (relPrefix + '/' + name) : name;
+      var st = fsMod.lstatSync(srcPath);
+      if (st.isDirectory()) {
+        copyDirRecursiveSync(srcPath, destPath, fsMod, pathMod, rel, shouldSkipFile);
+      } else {
+        if (typeof shouldSkipFile === 'function' && shouldSkipFile(rel, destPath)) {
+          continue;
+        }
+        fsMod.copyFileSync(srcPath, destPath);
+      }
+    }
+  }
+
+  function copyDirPreservingUserPresets(srcDir, destDir, fsMod, pathMod) {
+    copyDirRecursiveSync(srcDir, destDir, fsMod, pathMod, '', function (rel, destPath) {
+      var norm = String(rel || '').replace(/\\/g, '/').toLowerCase();
+      if (norm === 'js/presets.user.js' && fsMod.existsSync(destPath)) {
+        return true;
+      }
+      return false;
+    });
+  }
+
+  function resolveExtractedRoot(stageDir, fsMod, pathMod) {
+    if (fsMod.existsSync(pathMod.join(stageDir, 'index.html'))) {
+      return stageDir;
+    }
+    var entries = fsMod.readdirSync(stageDir);
+    for (var i = 0; i < entries.length; i++) {
+      var cand = pathMod.join(stageDir, entries[i]);
+      try {
+        if (fsMod.lstatSync(cand).isDirectory() && fsMod.existsSync(pathMod.join(cand, 'index.html'))) {
+          return cand;
+        }
+      } catch (eD) {}
+    }
+    return stageDir;
+  }
+
+  function fetchLatestRelease(owner, name, opts, cb) {
+    var timeoutMs = (opts && opts.timeoutMs) || CONFIG.requestTimeoutMs;
+    var url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name) + '/releases/latest';
+
+    if (opts && typeof opts.fetchFn === 'function') {
+      var settled = false;
+      var tId = global.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        cb({ ok: false, offline: true, error: 'Request timed out' });
+      }, timeoutMs);
+      try {
+        Promise.resolve(opts.fetchFn(url, { timeoutMs: timeoutMs })).then(function (data) {
+          if (settled) return;
+          settled = true;
+          global.clearTimeout(tId);
+          cb({ ok: true, data: data });
+        }, function (err) {
+          if (settled) return;
+          settled = true;
+          global.clearTimeout(tId);
+          cb({ ok: false, offline: true, error: String((err && err.message) || err || 'Network error') });
+        });
+      } catch (eF) {
+        if (!settled) {
+          settled = true;
+          global.clearTimeout(tId);
+          cb({ ok: false, offline: true, error: String((eF && eF.message) || eF) });
+        }
+      }
+      return;
+    }
+
+    if (typeof global.fetch === 'function') {
+      var controller = (typeof global.AbortController === 'function') ? new global.AbortController() : null;
+      var done = false;
+      var timer = global.setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (controller) {
+          try { controller.abort(); } catch (eA) {}
+        }
+        cb({ ok: false, offline: true, error: 'Update check timed out' });
+      }, timeoutMs);
+
+      var fetchOpts = {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'TextMotionNative-Updater'
+        }
+      };
+      if (controller) fetchOpts.signal = controller.signal;
+
+      global.fetch(url, fetchOpts).then(function (resp) {
+        if (done) return null;
+        if (!resp || !resp.ok) {
+          done = true;
+          global.clearTimeout(timer);
+          cb({ ok: false, offline: true, status: resp ? resp.status : 0, error: 'GitHub API HTTP ' + (resp ? resp.status : 'error') });
+          return null;
+        }
+        return resp.json();
+      }).then(function (json) {
+        if (done || !json) return;
+        done = true;
+        global.clearTimeout(timer);
+        cb({ ok: true, data: json });
+      }, function (err) {
+        if (done) return;
+        done = true;
+        global.clearTimeout(timer);
+        cb({ ok: false, offline: true, error: String((err && err.message) || err || 'Offline') });
+      });
+      return;
+    }
+
+    var nodes = getNodeModules(opts && opts.nodeModules);
+    if (nodes && nodes.https) {
+      var fin = false;
+      var req = nodes.https.get(url, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'TextMotionNative-Updater'
+        },
+        timeout: timeoutMs
+      }, function (res) {
+        var chunks = '';
+        res.on('data', function (c) { chunks += c; });
+        res.on('end', function () {
+          if (fin) return;
+          fin = true;
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            cb({ ok: false, offline: true, status: res.statusCode, error: 'GitHub API HTTP ' + res.statusCode });
+            return;
+          }
+          try {
+            cb({ ok: true, data: JSON.parse(chunks) });
+          } catch (eP) {
+            cb({ ok: false, offline: false, error: 'Invalid release JSON' });
+          }
+        });
+      });
+      req.on('timeout', function () {
+        if (fin) return;
+        fin = true;
+        req.destroy();
+        cb({ ok: false, offline: true, error: 'Update check timed out' });
+      });
+      req.on('error', function (err) {
+        if (fin) return;
+        fin = true;
+        cb({ ok: false, offline: true, error: String((err && err.message) || err) });
+      });
+      return;
+    }
+
+    cb({ ok: false, offline: true, error: 'Network unavailable' });
+  }
+
+  function downloadFileWithProgress(url, destPath, nodes, onProgress, cb, redirectsLeft) {
+    var hops = redirectsLeft === undefined ? 5 : redirectsLeft;
+    if (hops < 0) {
+      cb({ ok: false, error: 'Too many redirects' });
+      return;
+    }
+    var client = /^http:\/\//i.test(url) ? nodes.http : nodes.https;
+    if (!client) {
+      cb({ ok: false, error: 'HTTPS client unavailable' });
+      return;
+    }
+    var settled = false;
+    var req = client.get(url, {
+      headers: { 'User-Agent': 'TextMotionNative-Updater' },
+      timeout: 30000
+    }, function (res) {
+      var code = Number(res.statusCode || 0);
+      if (code >= 300 && code < 400 && res.headers && res.headers.location) {
+        res.resume();
+        settled = true;
+        downloadFileWithProgress(res.headers.location, destPath, nodes, onProgress, cb, hops - 1);
+        return;
+      }
+      if (code < 200 || code >= 300) {
+        res.resume();
+        if (!settled) {
+          settled = true;
+          cb({ ok: false, error: 'Download failed (HTTP ' + code + ')' });
+        }
+        return;
+      }
+      var total = Number(res.headers && res.headers['content-length']) || 0;
+      var received = 0;
+      var out = nodes.fs.createWriteStream(destPath);
+      res.on('data', function (chunk) {
+        received += chunk.length;
+        if (typeof onProgress === 'function' && total > 0) {
+          onProgress(Math.min(100, Math.round((received / total) * 100)));
+        }
+      });
+      res.pipe(out);
+      out.on('finish', function () {
+        out.close(function () {
+          if (!settled) {
+            settled = true;
+            if (typeof onProgress === 'function') onProgress(100);
+            cb({ ok: true, bytes: received });
+          }
+        });
+      });
+      out.on('error', function (err) {
+        if (!settled) {
+          settled = true;
+          cb({ ok: false, error: String((err && err.message) || err) });
+        }
+      });
+    });
+    req.on('timeout', function () {
+      if (!settled) {
+        settled = true;
+        req.destroy();
+        cb({ ok: false, error: 'Download timed out' });
+      }
+    });
+    req.on('error', function (err) {
+      if (!settled) {
+        settled = true;
+        cb({ ok: false, error: String((err && err.message) || err) });
+      }
+    });
+  }
+
+  function extractZip(zipPath, stageDir, nodes, cb) {
+    var cp = nodes.child_process;
+    if (!cp || typeof cp.execFile !== 'function') {
+      cb({ ok: false, error: 'Archive extraction unavailable' });
+      return;
+    }
+    var isWin = !!(global.process && global.process.platform === 'win32');
+    var cmd = isWin ? 'powershell.exe' : 'unzip';
+    var args = isWin
+      ? [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          "Expand-Archive -LiteralPath '" +
+            String(zipPath).replace(/'/g, "''") +
+            "' -DestinationPath '" +
+            String(stageDir).replace(/'/g, "''") +
+            "' -Force"
+        ]
+      : ['-q', '-o', zipPath, '-d', stageDir];
+    cp.execFile(cmd, args, { windowsHide: true }, function (err) {
+      if (err) cb({ ok: false, error: String((err && err.message) || err) });
+      else cb({ ok: true });
+    });
+  }
+
+  function openReleaseUrl(url) {
+    if (!url) return false;
+    try {
+      if (typeof global.CSInterface === 'function') {
+        var csi = new global.CSInterface();
+        if (csi && typeof csi.openURLInDefaultBrowser === 'function') {
+          csi.openURLInDefaultBrowser(url);
+          return true;
+        }
+      }
+    } catch (eC) {}
+    try {
+      if (global.cep && global.cep.util && typeof global.cep.util.openURLInDefaultBrowser === 'function') {
+        global.cep.util.openURLInDefaultBrowser(url);
+        return true;
+      }
+    } catch (eU) {}
+    try {
+      if (typeof global.open === 'function') {
+        global.open(url, '_blank', 'noopener,noreferrer');
+        return true;
+      }
+    } catch (eO) {}
+    return false;
+  }
+
+  function performUpdate(updateInfo, opts, onProgress, onDone) {
+    var nodes = getNodeModules(opts && opts.nodeModules);
+    var extDir = getExtensionDir(opts);
+    var canWrite = !!(nodes && extDir && isDirWritable(extDir, nodes.fs));
+    var hasZip = !!(updateInfo && updateInfo.zipAsset && updateInfo.zipAsset.browser_download_url);
+
+    if (!updateInfo || updateInfo.requiresRestart || !canWrite || !hasZip) {
+      onDone({
+        ok: false,
+        fallbackBrowser: true,
+        reason: updateInfo && updateInfo.requiresRestart
+          ? 'native'
+          : (!canWrite ? 'readonly' : 'no-zip'),
+        releaseUrl: (updateInfo && updateInfo.releaseUrl) || ''
+      });
+      return;
+    }
+
+    var tmpRoot = nodes.os.tmpdir();
+    var stamp = Date.now();
+    var zipPath = nodes.path.join(tmpRoot, 'tm-update-' + updateInfo.latestVersion + '-' + stamp + '.zip');
+    var stageDir = nodes.path.join(tmpRoot, 'tm-update-stage-' + stamp);
+    var backupDir = nodes.path.join(tmpRoot, 'tm-update-backup-' + stamp);
+
+    var progressCb = typeof onProgress === 'function' ? onProgress : function () {};
+    progressCb(0, 'Updating 0%...');
+
+    downloadFileWithProgress(
+      updateInfo.zipAsset.browser_download_url,
+      zipPath,
+      nodes,
+      function (pct) {
+        progressCb(pct, 'Updating ' + pct + '%...');
+      },
+      function (dlRes) {
+        if (!dlRes || !dlRes.ok) {
+          onDone({ ok: false, error: (dlRes && dlRes.error) || 'Download failed' });
+          return;
+        }
+        try {
+          ensureDirSync(stageDir, nodes.fs, nodes.path);
+        } catch (eDir) {
+          onDone({ ok: false, error: 'Could not create staging directory' });
+          return;
+        }
+        progressCb(100, 'Extracting...');
+        extractZip(zipPath, stageDir, nodes, function (exRes) {
+          if (!exRes || !exRes.ok) {
+            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (e0) {}
+            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (e1) {}
+            onDone({ ok: false, error: (exRes && exRes.error) || 'Extraction failed' });
+            return;
+          }
+
+          var backupCreated = false;
+          try {
+            var srcRoot = resolveExtractedRoot(stageDir, nodes.fs, nodes.path);
+            if (!nodes.fs.existsSync(nodes.path.join(srcRoot, 'index.html'))) {
+              throw new Error('Update archive is missing index.html');
+            }
+            copyDirRecursiveSync(extDir, backupDir, nodes.fs, nodes.path, '');
+            backupCreated = true;
+
+            copyDirPreservingUserPresets(srcRoot, extDir, nodes.fs, nodes.path);
+
+            if (!nodes.fs.existsSync(nodes.path.join(extDir, 'index.html'))) {
+              throw new Error('Post-update verification failed: index.html missing');
+            }
+
+            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC1) {}
+            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eC2) {}
+            try { removeDirRecursiveSync(backupDir, nodes.fs, nodes.path); } catch (eC3) {}
+
+            onDone({
+              ok: true,
+              version: updateInfo.latestVersion,
+              message: 'Updated to v' + updateInfo.latestVersion + ' — Reloading...'
+            });
+          } catch (eApply) {
+            var restored = false;
+            if (backupCreated) {
+              try {
+                copyDirRecursiveSync(backupDir, extDir, nodes.fs, nodes.path, '');
+                restored = true;
+              } catch (eRb) {}
+            }
+            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC4) {}
+            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eC5) {}
+            onDone({
+              ok: false,
+              restored: restored,
+              error: String((eApply && eApply.message) || eApply || 'Update failed')
+            });
+          }
+        });
+      }
+    );
+  }
+
+  function checkForUpdates(opts, cb) {
+    var options = opts || {};
+    var done = typeof cb === 'function' ? cb : function () {};
+    var owner = options.repoOwner || CONFIG.repoOwner;
+    var name = options.repoName || CONFIG.repoName;
+    var manual = !!options.manual;
+
+    if (isPlaceholderRepo(owner, name)) {
+      done({
+        ok: false,
+        configured: false,
+        hasUpdate: false,
+        offline: false,
+        error: manual ? 'Set repoOwner in js/services/updater.js to check GitHub releases.' : ''
+      });
+      return;
+    }
+
+    var currentVersion = getCurrentVersion(options);
+    fetchLatestRelease(owner, name, options, function (res) {
+      if (!res || !res.ok || !res.data) {
+        done({
+          ok: false,
+          configured: true,
+          offline: !!(res && res.offline),
+          hasUpdate: false,
+          currentVersion: currentVersion,
+          error: (res && res.error) || 'Could not reach GitHub releases'
+        });
+        return;
+      }
+
+      var release = res.data;
+      var latestParsed = parseSemVer(release.tag_name || release.name);
+      if (!latestParsed) {
+        done({
+          ok: false,
+          configured: true,
+          offline: false,
+          hasUpdate: false,
+          currentVersion: currentVersion,
+          error: 'Latest release tag is not valid SemVer'
+        });
+        return;
+      }
+
+      var cmp = compareSemVer(currentVersion, latestParsed.core);
+      if (cmp >= 0) {
+        done({
+          ok: true,
+          configured: true,
+          hasUpdate: false,
+          currentVersion: currentVersion,
+          latestVersion: latestParsed.core
+        });
+        return;
+      }
+
+      var dismissed = options.ignoreDismissed || manual ? '' : getDismissedVersion();
+      if (dismissed && dismissed === latestParsed.core) {
+        done({
+          ok: true,
+          configured: true,
+          hasUpdate: true,
+          dismissed: true,
+          currentVersion: currentVersion,
+          latestVersion: latestParsed.core
+        });
+        return;
+      }
+
+      var info = classifyUpdate(currentVersion, latestParsed.core, release, options);
+      info.ok = true;
+      info.configured = true;
+      info.hasUpdate = true;
+      info.currentVersion = currentVersion;
+      info.latestVersion = latestParsed.core;
+      info.dismissed = false;
+      done(info);
+    });
+  }
+
+  function hideBanner() {
+    var banner = el('tm-update-banner');
+    if (!banner) return;
+    banner.classList.remove('is-open');
+    if (bannerHideTimer) global.clearTimeout(bannerHideTimer);
+    bannerHideTimer = global.setTimeout(function () {
+      if (!banner.classList.contains('is-open')) {
+        banner.hidden = true;
+      }
+    }, 220);
+  }
+
+  function setBannerProgress(pct, labelText) {
+    var progWrap = el('tm-update-progress');
+    var progFill = el('tm-update-progress-fill');
+    var progLbl = el('tm-update-progress-label');
+    var actBtn = el('tm-update-action');
+    var laterBtn = el('tm-update-later');
+    if (progWrap) progWrap.hidden = false;
+    if (progFill) progFill.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
+    if (progLbl) progLbl.textContent = labelText || ('Updating ' + Math.round(Number(pct) || 0) + '%...');
+    if (actBtn) actBtn.disabled = true;
+    if (laterBtn) laterBtn.disabled = true;
+  }
+
+  function resetBannerProgress() {
+    var progWrap = el('tm-update-progress');
+    var progFill = el('tm-update-progress-fill');
+    var progLbl = el('tm-update-progress-label');
+    var actBtn = el('tm-update-action');
+    var laterBtn = el('tm-update-later');
+    if (progWrap) progWrap.hidden = true;
+    if (progFill) progFill.style.width = '0%';
+    if (progLbl) progLbl.textContent = '';
+    if (actBtn) actBtn.disabled = false;
+    if (laterBtn) laterBtn.disabled = false;
+  }
+
+  function showBanner(info) {
+    var banner = el('tm-update-banner');
+    if (!banner || !info) return;
+    activeUpdate = info;
+    if (bannerHideTimer) {
+      global.clearTimeout(bannerHideTimer);
+      bannerHideTimer = null;
+    }
+
+    var badgeEl = el('tm-update-badge');
+    if (badgeEl) {
+      badgeEl.textContent = info.badgeLabel || 'UPDATE';
+      badgeEl.className = 'tm-update-badge is-' + (info.updateType || 'bugfix');
+    }
+    var diffEl = el('tm-update-diff');
+    if (diffEl) {
+      diffEl.textContent = 'v' + info.currentVersion + ' \u2192 v' + info.latestVersion;
+    }
+    var sumEl = el('tm-update-summary');
+    if (sumEl) {
+      sumEl.textContent = info.summary || 'A new version is available.';
+    }
+    var detToggle = el('tm-update-details-toggle');
+    var detBox = el('tm-update-details');
+    if (detBox) {
+      detBox.textContent = '';
+      var items = info.details || [];
+      if (items.length && typeof document.createElement === 'function') {
+        var ul = document.createElement('ul');
+        ul.className = 'tm-update-notes-list';
+        for (var i = 0; i < items.length; i++) {
+          var li = document.createElement('li');
+          li.textContent = items[i];
+          ul.appendChild(li);
+        }
+        detBox.appendChild(ul);
+      } else if (info.fullChangelog) {
+        detBox.textContent = info.fullChangelog;
+      }
+      detBox.hidden = true;
+      if (detToggle) {
+        detToggle.hidden = !(items.length || info.fullChangelog);
+        detToggle.setAttribute('aria-expanded', 'false');
+        detToggle.textContent = "What's new";
+      }
+    }
+
+    var nodes = getNodeModules();
+    var extDir = getExtensionDir();
+    var canAutoUpdate = !!(
+      nodes &&
+      extDir &&
+      isDirWritable(extDir, nodes.fs) &&
+      !info.requiresRestart &&
+      info.zipAsset &&
+      info.zipAsset.browser_download_url
+    );
+    var actBtn = el('tm-update-action');
+    if (actBtn) {
+      actBtn.textContent = canAutoUpdate ? 'Update Now' : 'Download Release';
+      actBtn.setAttribute('data-mode', canAutoUpdate ? 'auto' : 'download');
+    }
+
+    resetBannerProgress();
+    banner.hidden = false;
+    var reveal = function () {
+      banner.classList.add('is-open');
+    };
+    if (typeof global.requestAnimationFrame === 'function') {
+      global.requestAnimationFrame(reveal);
+    } else {
+      reveal();
+    }
+  }
+
+  function handleActionClick() {
+    if (!activeUpdate || isUpdating) return;
+    var actBtn = el('tm-update-action');
+    var mode = actBtn ? actBtn.getAttribute('data-mode') : 'download';
+    if (mode !== 'auto') {
+      openReleaseUrl(activeUpdate.releaseUrl);
+      return;
+    }
+
+    isUpdating = true;
+    performUpdate(
+      activeUpdate,
+      {},
+      function (pct, lbl) {
+        setBannerProgress(pct, lbl);
+      },
+      function (res) {
+        isUpdating = false;
+        if (res && res.fallbackBrowser) {
+          resetBannerProgress();
+          openReleaseUrl(res.releaseUrl || activeUpdate.releaseUrl);
+          return;
+        }
+        if (res && res.ok) {
+          setBannerProgress(100, res.message || ('Updated to v' + res.version + ' — Reloading...'));
+          callbacks.onToast(res.message || ('Updated to v' + res.version + ' — Reloading...'), false);
+          global.setTimeout(function () {
+            if (global.location && typeof global.location.reload === 'function') {
+              global.location.reload();
+            }
+          }, 900);
+        } else {
+          resetBannerProgress();
+          var errMsg = (res && res.error ? res.error : 'Update failed.') +
+            (res && res.restored ? ' Backup restored.' : '');
+          callbacks.onToast(errMsg + ' Use Download Release to update manually.', true);
+          if (actBtn) {
+            actBtn.textContent = 'Download Release';
+            actBtn.setAttribute('data-mode', 'download');
+          }
+        }
+      }
+    );
+  }
+
+  function bindUI() {
+    var dismissBtn = el('tm-update-dismiss');
+    if (dismissBtn && !dismissBtn._tmBound) {
+      dismissBtn._tmBound = true;
+      dismissBtn.addEventListener('click', function () {
+        if (activeUpdate && activeUpdate.latestVersion) {
+          setDismissedVersion(activeUpdate.latestVersion);
+        }
+        hideBanner();
+      });
+    }
+    var laterBtn = el('tm-update-later');
+    if (laterBtn && !laterBtn._tmBound) {
+      laterBtn._tmBound = true;
+      laterBtn.addEventListener('click', function () {
+        if (activeUpdate && activeUpdate.latestVersion) {
+          setDismissedVersion(activeUpdate.latestVersion);
+        }
+        hideBanner();
+      });
+    }
+    var detToggle = el('tm-update-details-toggle');
+    var detBox = el('tm-update-details');
+    if (detToggle && detBox && !detToggle._tmBound) {
+      detToggle._tmBound = true;
+      detToggle.addEventListener('click', function () {
+        var nextHidden = !detBox.hidden;
+        detBox.hidden = nextHidden;
+        detToggle.setAttribute('aria-expanded', nextHidden ? 'false' : 'true');
+        detToggle.textContent = nextHidden ? "What's new" : 'Hide details';
+      });
+    }
+    var actBtn = el('tm-update-action');
+    if (actBtn && !actBtn._tmBound) {
+      actBtn._tmBound = true;
+      actBtn.addEventListener('click', handleActionClick);
+    }
+    var checkBtn = el('tm-btn-check-updates');
+    if (checkBtn && !checkBtn._tmBound) {
+      checkBtn._tmBound = true;
+      checkBtn.addEventListener('click', function () {
+        checkBtn.disabled = true;
+        var origText = checkBtn.textContent;
+        checkBtn.textContent = 'Checking...';
+        checkForUpdates({ manual: true }, function (res) {
+          checkBtn.disabled = false;
+          checkBtn.textContent = origText;
+          if (res && res.hasUpdate) {
+            showBanner(res);
+          } else if (res && res.ok) {
+            callbacks.onToast('You are up to date (v' + res.currentVersion + ').', false);
+          } else {
+            callbacks.onToast((res && res.error) || 'Could not check for updates (offline).', true);
+          }
+        });
+      });
+    }
+  }
+
+  var api = {
+    CONFIG: CONFIG,
+    BADGE_META: BADGE_META,
+    configure: function (cfg) {
+      if (!cfg) return;
+      for (var k in cfg) {
+        if (Object.prototype.hasOwnProperty.call(cfg, k)) {
+          CONFIG[k] = cfg[k];
+        }
+      }
+    },
+    parseSemVer: parseSemVer,
+    compareSemVer: compareSemVer,
+    classifyUpdate: classifyUpdate,
+    extractReleaseNotes: extractReleaseNotes,
+    getCurrentVersion: getCurrentVersion,
+    isDirWritable: isDirWritable,
+    copyDirPreservingUserPresets: copyDirPreservingUserPresets,
+    checkForUpdates: checkForUpdates,
+    performUpdate: performUpdate,
+    showBanner: showBanner,
+    hideBanner: hideBanner,
+    openReleaseUrl: openReleaseUrl,
+    init: function (opts) {
+      if (opts && typeof opts.onToast === 'function') {
+        callbacks.onToast = opts.onToast;
+      }
+      bindUI();
+      var isDemoMode = !!(
+        global.location &&
+        /[?&]demo=1(?:&|$)/.test(String(global.location.search || ''))
+      );
+      if (!(opts && opts.skipAutoCheck) && !isDemoMode) {
+        checkForUpdates({ manual: false }, function (res) {
+          if (res && res.hasUpdate && !res.dismissed) {
+            showBanner(res);
+          }
+        });
+      }
+    }
+  };
+
+  TM.updater = api;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : global);

@@ -3,51 +3,55 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Text UI — Text Animation Panel for Premiere Pro &amp; After Effects</title>
+    <title>Text UI</title>
     <meta
       name="description"
-      content="Minimalist text animation &amp; motion panel for Adobe Premiere Pro and After Effects with 1-click live GitHub auto-updates."
+      content="Minimalist text animation panel for Adobe Premiere Pro and After Effects with 1-click live updates."
     />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#000000" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <header class="site-nav">
       <div class="container nav-inner">
-        <a class="nav-brand" href="#top">Text UI</a>
+        <a class="nav-brand" href="#overview">Text UI</a>
         <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#overview">Overview</a>
           <a href="#demo">Live Panel</a>
-          <a href="#screenshots">Screenshots</a>
-          <a href="#hosts">Host Apps</a>
-          <a href="#updater">Updater</a>
+          <a href="#gallery">Gallery</a>
+          <a href="#install">Install</a>
         </nav>
         <a
-          class="btn btn-sm btn-ghost"
+          class="nav-cta"
           href="https://github.com/Rajendra-Oad/text-ui/releases/latest"
           target="_blank"
           rel="noopener noreferrer"
           id="nav-release-link"
-          >Releases</a
+          >Download</a
         >
       </div>
     </header>
 
-    <main id="top">
+    <main id="overview">
       <!-- Hero -->
       <section class="hero">
         <div class="container hero-inner">
-          <div class="eyebrow">
-            <span>Adobe CEP 11</span>
-            <span class="dot" aria-hidden="true"></span>
-            <span>Premiere Pro &amp; After Effects</span>
-            <span class="dot" aria-hidden="true"></span>
+          <a
+            class="hero-meta"
+            href="https://github.com/Rajendra-Oad/text-ui/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <span id="live-version">Latest Release</span>
-          </div>
+            <span aria-hidden="true">·</span>
+            <span>Premiere Pro &amp; After Effects</span>
+            <span class="chev" aria-hidden="true">&rsaquo;</span>
+          </a>
           <h1>Text UI</h1>
           <p class="hero-lead">
-            Minimalist text animation &amp; motion panel for Adobe Premiere Pro and After Effects with 1-click live updates.
+            Text animation crafted for narrow docks. Built to preview at 60fps, preserve your presets, and update in one click.
           </p>
-          <div class="hero-cta">
+          <div class="hero-actions">
             <a
               class="btn btn-primary"
               href="https://github.com/Rajendra-Oad/text-ui/releases/latest"
@@ -56,50 +60,20 @@
               >Download Latest Release</a
             >
             <a
-              class="btn btn-secondary"
+              class="link-quiet"
               href="https://github.com/Rajendra-Oad/text-ui"
               target="_blank"
               rel="noopener noreferrer"
-              >View on GitHub</a
+              >View on GitHub <span aria-hidden="true">&rsaquo;</span></a
             >
           </div>
         </div>
       </section>
 
-      <!-- Real Extension Live Demo (zero duplication — exact extension/ code) -->
-      <section id="demo" class="section section-demo">
-        <div class="container demo-layout">
-          <div class="demo-copy">
-            <p class="section-kicker">Real Extension Preview</p>
-            <h2>The exact panel, running live in Chrome</h2>
-            <p class="section-desc">
-              No mockups or rewrites — this iframe loads the real <code>extension/</code> source code directly in browser preview mode. Browse every preset, customize Motion / Style / Layout, save presets to localStorage, and inspect Effects, Plugins, and Settings.
-            </p>
-            <ul class="demo-highlights">
-              <li>100% real preset library, easing curves, and preview renderer.</li>
-              <li>Full 3-tab Customize Inspector (<strong>Motion</strong>, <strong>Style</strong>, <strong>Layout</strong>).</li>
-              <li>Saved presets &amp; JSON import/export work right inside your browser.</li>
-              <li>Keyboard shortcuts: <kbd>Space</kbd> play/pause, <kbd>R</kbd> replay, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</li>
-            </ul>
-            <div class="demo-controls">
-              <div class="width-seg" id="frame-width-seg" role="group" aria-label="Panel dock width">
-                <button type="button" data-width="360" aria-pressed="false">360px</button>
-                <button type="button" class="active" data-width="380" aria-pressed="true">380px</button>
-                <button type="button" data-width="440" aria-pressed="false">440px</button>
-              </div>
-              <a
-                class="btn btn-sm btn-ghost"
-                href="./extension/index.html?demo=1"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Open Fullscreen</a
-              >
-            </div>
-            <p class="demo-note">
-              Timeline buttons (<strong>Apply to Clip</strong> / <strong>Create</strong>) stay disabled outside Premiere Pro &amp; After Effects.
-            </p>
-          </div>
-
+      <!-- Real Extension Centerpiece -->
+      <section id="demo" class="section-stage">
+        <div class="container stage-inner">
+          <div class="stage-glow" aria-hidden="true"></div>
           <div class="live-frame-shell" id="live-frame-shell">
             <iframe
               id="live-panel-frame"
@@ -109,155 +83,174 @@
               loading="eager"
             ></iframe>
           </div>
+          <div class="stage-toolbar">
+            <div class="width-seg" id="frame-width-seg" role="group" aria-label="Panel dock width">
+              <button type="button" data-width="360" aria-pressed="false">360px</button>
+              <button type="button" class="active" data-width="380" aria-pressed="true">380px</button>
+              <button type="button" data-width="440" aria-pressed="false">440px</button>
+            </div>
+            <a
+              class="link-sub"
+              href="./extension/index.html?demo=1"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Open fullscreen <span aria-hidden="true">&nearr;</span></a
+            >
+          </div>
+          <p class="stage-caption">
+            The real <code>extension/</code> panel running live in your browser — all 92 presets, Motion / Style / Layout tabs, and localStorage saves. Timeline actions unlock inside Adobe.
+          </p>
         </div>
       </section>
 
-      <!-- Screenshots Showcase -->
-      <section id="screenshots" class="section">
+      <!-- Quiet 3-Column Highlights -->
+      <section class="section section-pillars">
+        <div class="container pillar-grid">
+          <div class="pillar">
+            <h3>Zero build. Zero bloat.</h3>
+            <p>Pure HTML, CSS, and JavaScript running directly on Adobe CEP. No bundler, no background daemon, instant startup.</p>
+          </div>
+          <div class="pillar">
+            <h3>Non-destructive control.</h3>
+            <p>Switch Text Case freely without losing original capitalization. Your custom presets in <code>js/presets.user.js</code> survive every update.</p>
+          </div>
+          <div class="pillar">
+            <h3>Keyboard first.</h3>
+            <p><code>Space</code> and <code>R</code> control playback, <code>Ctrl+Z</code> / <code>Ctrl+Y</code> undo tweaks, and arrow keys navigate the 9-point anchor grid.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Apple-Style Bento Grid: Host Apps + Auto-Updater + Install -->
+      <section id="install" class="section">
         <div class="container">
           <div class="section-head">
-            <p class="section-kicker">Screenshots</p>
-            <h2>Every view, built for narrow docks</h2>
-            <p class="section-desc">Actual captures of the live CEP panel at 380×720. Click any screenshot to inspect full size.</p>
+            <h2>Designed around how you edit.</h2>
+            <p>One panel for Premiere Pro and After Effects, paired with rollback-safe updates straight from GitHub Releases.</p>
+          </div>
+
+          <div class="bento-grid">
+            <!-- Host Compatibility (wide) -->
+            <article class="bento-card bento-wide">
+              <div class="bento-eyebrow">Host Apps</div>
+              <h3>Premiere Pro &amp; After Effects</h3>
+              <p class="bento-sub">Open via <strong>Window &rarr; Extensions &rarr; Text UI</strong> on Adobe 2023–2025 (manifest widened for 2020–2027+).</p>
+              <div class="host-split">
+                <div class="host-item">
+                  <span class="host-monogram pr" aria-hidden="true">Pr</span>
+                  <div>
+                    <h4>Premiere Pro</h4>
+                    <p>Apply to single or multiple clips, pull clip text into preview, and hot-reload CEP updates with no restart.</p>
+                  </div>
+                </div>
+                <div class="host-item">
+                  <span class="host-monogram ae" aria-hidden="true">Ae</span>
+                  <div>
+                    <h4>After Effects</h4>
+                    <p>Apply to existing layers or click <strong>Create</strong> to build a new animated text layer with MOGRT export built in.</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Auto-Updater (tall) -->
+            <article class="bento-card bento-updater">
+              <div class="bento-eyebrow">1-Click Updates</div>
+              <h3>Know what changed before you click.</h3>
+              <p class="bento-sub">Tap a badge to preview the top-down notification banner.</p>
+              <div class="badge-list" id="updater-badge-list" role="group" aria-label="Update badge types">
+                <button type="button" class="upd-badge is-bugfix active" data-type="bugfix">BUG FIX</button>
+                <button type="button" class="upd-badge is-feature" data-type="feature">FEATURE</button>
+                <button type="button" class="upd-badge is-version" data-type="version">MAJOR</button>
+                <button type="button" class="upd-badge is-native" data-type="native">NATIVE</button>
+              </div>
+              <div class="banner-preview">
+                <div class="bp-top">
+                  <span class="upd-badge is-bugfix" id="bp-badge">BUG FIX</span>
+                  <span class="bp-diff" id="bp-diff">v1.0.2 &rarr; v1.0.3</span>
+                </div>
+                <p class="bp-sum" id="bp-sum">Fixes slider responsiveness and trims changelog noise in release notes.</p>
+                <div class="bp-actions">
+                  <span class="bp-btn-primary" id="bp-cta">Update Now</span>
+                  <span class="bp-btn-ghost">Later</span>
+                </div>
+              </div>
+              <p class="bento-footnote">Backs up before writing, restores on error, and keeps <code>js/presets.user.js</code> untouched.</p>
+            </article>
+
+            <!-- Quick Start Install (wide) -->
+            <article class="bento-card bento-wide">
+              <div class="bento-eyebrow">Install</div>
+              <h3>Ready in under a minute.</h3>
+              <p class="bento-sub">No Admin prompt required. Installs to <code>%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui</code> so 1-click updates work.</p>
+              <ol class="steps">
+                <li>
+                  <span class="step-label">1. Download the release ZIP or clone</span>
+                  <div class="cmd-box">
+                    <code id="cmd-clone">git clone https://github.com/Rajendra-Oad/text-ui.git</code>
+                    <button type="button" class="copy-btn" data-copy="cmd-clone">Copy</button>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-label">2. Double-click <code>Install-Text-UI.bat</code>, or run in PowerShell</span>
+                  <div class="cmd-box">
+                    <code id="cmd-install">powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope</code>
+                    <button type="button" class="copy-btn" data-copy="cmd-install">Copy</button>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-label">3. Open Adobe &rarr; Window &rarr; Extensions &rarr; Text UI</span>
+                </li>
+              </ol>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screenshots Gallery -->
+      <section id="gallery" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Every view, in focus.</h2>
+            <p>Select any capture to inspect full size.</p>
           </div>
           <div class="shot-grid">
             <figure class="shot-card">
               <button type="button" class="shot-btn" data-shot="./assets/01-animations-gallery.png" data-caption="Animations Gallery">
                 <img src="./assets/01-animations-gallery.png" alt="Text UI Animations Gallery" loading="lazy" />
               </button>
-              <figcaption>Animations Gallery</figcaption>
+              <figcaption>Gallery</figcaption>
             </figure>
             <figure class="shot-card">
-              <button type="button" class="shot-btn" data-shot="./assets/02-animations-customize.png" data-caption="Customize Inspector — Motion">
+              <button type="button" class="shot-btn" data-shot="./assets/02-animations-customize.png" data-caption="Customize — Motion">
                 <img src="./assets/02-animations-customize.png" alt="Customize Inspector Motion Tab" loading="lazy" />
               </button>
-              <figcaption>Customize — Motion</figcaption>
+              <figcaption>Motion</figcaption>
             </figure>
             <figure class="shot-card">
-              <button type="button" class="shot-btn" data-shot="./assets/07-customize-style.png" data-caption="Customize Inspector — Style">
+              <button type="button" class="shot-btn" data-shot="./assets/07-customize-style.png" data-caption="Customize — Style">
                 <img src="./assets/07-customize-style.png" alt="Customize Inspector Style Tab" loading="lazy" />
               </button>
-              <figcaption>Customize — Style</figcaption>
+              <figcaption>Style</figcaption>
             </figure>
             <figure class="shot-card">
-              <button type="button" class="shot-btn" data-shot="./assets/08-customize-layout.png" data-caption="Customize Inspector — Layout">
+              <button type="button" class="shot-btn" data-shot="./assets/08-customize-layout.png" data-caption="Customize — Layout">
                 <img src="./assets/08-customize-layout.png" alt="Customize Inspector Layout Tab" loading="lazy" />
               </button>
-              <figcaption>Customize — Layout</figcaption>
+              <figcaption>Layout</figcaption>
             </figure>
             <figure class="shot-card">
-              <button type="button" class="shot-btn" data-shot="./assets/09-auto-updater.png" data-caption="Top-Down GitHub Auto-Updater Banner">
+              <button type="button" class="shot-btn" data-shot="./assets/09-auto-updater.png" data-caption="GitHub Auto-Updater Banner">
                 <img src="./assets/09-auto-updater.png" alt="Text UI Auto-Updater Banner" loading="lazy" />
               </button>
-              <figcaption>Auto-Updater Banner</figcaption>
+              <figcaption>Auto-Updater</figcaption>
             </figure>
             <figure class="shot-card">
-              <button type="button" class="shot-btn" data-shot="./assets/03-settings-status.png" data-caption="Settings, Diagnostics &amp; Check for Updates">
+              <button type="button" class="shot-btn" data-shot="./assets/03-settings-status.png" data-caption="Settings &amp; Diagnostics">
                 <img src="./assets/03-settings-status.png" alt="Text UI Settings and Status" loading="lazy" />
               </button>
-              <figcaption>Settings &amp; Diagnostics</figcaption>
+              <figcaption>Settings</figcaption>
             </figure>
-          </div>
-        </div>
-      </section>
-
-      <!-- Supported Host Apps -->
-      <section id="hosts" class="section">
-        <div class="container">
-          <div class="section-head">
-            <p class="section-kicker">Host Compatibility</p>
-            <h2>Supported Host Apps</h2>
-            <p class="section-desc">One panel, built for Premiere Pro and After Effects via Adobe CEP (CSXS 10–15).</p>
-          </div>
-          <div class="host-grid">
-            <article class="host-card">
-              <div class="host-head">
-                <span class="host-tag pr">Pr</span>
-                <div>
-                  <h3>Adobe Premiere Pro</h3>
-                  <span class="host-menu">Window &rarr; Extensions &rarr; Text UI</span>
-                </div>
-              </div>
-              <ul>
-                <li>Select one or multiple graphic clips and click <strong>Apply to Clip</strong> (or batch apply to all selected clips).</li>
-                <li>Sync live clip text back into the preview stage with the <strong>Clip</strong> button.</li>
-                <li>Preview-only properties (like <code>Word Gap</code>) are labeled honestly so results match expectations.</li>
-                <li>Panel updates hot-reload live with no restart; <code>NATIVE</code> <code>.aex</code> releases prompt a restart.</li>
-              </ul>
-            </article>
-            <article class="host-card">
-              <div class="host-head">
-                <span class="host-tag ae">Ae</span>
-                <div>
-                  <h3>Adobe After Effects</h3>
-                  <span class="host-menu">Window &rarr; Extensions &rarr; Text UI</span>
-                </div>
-              </div>
-              <ul>
-                <li>Apply animations to existing text layers or click <strong>Create</strong> to build a new animated text layer in the active comp.</li>
-                <li>Passes Speed, Stagger, Distance, Motion Blur, typography, and keyframes directly into the builder.</li>
-                <li>Includes built-in MOGRT export under <strong>Motion &rarr; More Settings</strong>.</li>
-                <li>Panel updates hot-reload live in place; <code>NATIVE</code> releases require restarting After Effects.</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Auto-Updater & Install -->
-      <section id="updater" class="section">
-        <div class="container updater-grid">
-          <div class="updater-card">
-            <p class="section-kicker">1-Click Updates</p>
-            <h2>Color-coded GitHub Auto-Updater</h2>
-            <p class="section-desc">
-              Every release is tagged automatically from <code>Rajendra-Oad/text-ui</code>. Click a badge below to preview the top-down notification banner.
-            </p>
-            <div class="badge-list" id="updater-badge-list" role="group" aria-label="Update badge types">
-              <button type="button" class="upd-badge is-bugfix active" data-type="bugfix">BUG FIX</button>
-              <button type="button" class="upd-badge is-feature" data-type="feature">FEATURE</button>
-              <button type="button" class="upd-badge is-version" data-type="version">MAJOR</button>
-              <button type="button" class="upd-badge is-native" data-type="native">NATIVE</button>
-            </div>
-            <div class="banner-preview" id="banner-preview">
-              <div class="bp-top">
-                <span class="upd-badge is-bugfix" id="bp-badge">BUG FIX</span>
-                <span class="bp-diff" id="bp-diff">v1.0.2 &rarr; v1.0.3</span>
-              </div>
-              <p class="bp-sum" id="bp-sum">Fixes slider responsiveness and trims changelog noise in release notes.</p>
-              <div class="bp-actions">
-                <span class="bp-btn-primary" id="bp-cta">Update Now</span>
-                <span class="bp-btn-ghost">Later</span>
-              </div>
-            </div>
-            <p class="updater-note">
-              Saves a rollback backup before copying files, preserves <code>js/presets.user.js</code>, and reloads live with zero terminal commands.
-            </p>
-          </div>
-
-          <div class="install-card">
-            <p class="section-kicker">Quick Start</p>
-            <h2>Install in 3 Steps</h2>
-            <ol class="steps">
-              <li>
-                <strong>Download the latest release ZIP</strong>
-                <div class="cmd-box">
-                  <code id="cmd-clone">git clone https://github.com/Rajendra-Oad/text-ui.git</code>
-                  <button type="button" class="copy-btn" data-copy="cmd-clone">Copy</button>
-                </div>
-              </li>
-              <li>
-                <strong>Double-click <code>Install-Text-UI.bat</code> or run PowerShell</strong>
-                <div class="cmd-box">
-                  <code id="cmd-install">powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope</code>
-                  <button type="button" class="copy-btn" data-copy="cmd-install">Copy</button>
-                </div>
-              </li>
-              <li>
-                <strong>Open Text UI in Adobe</strong>
-                <p>Restart Premiere Pro or After Effects and open <strong>Window &rarr; Extensions &rarr; Text UI</strong>. Installs to <code>%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui</code>.</p>
-              </li>
-            </ol>
           </div>
         </div>
       </section>
@@ -265,9 +258,9 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span><strong>Text UI</strong> · Zero-build Adobe CEP extension</span>
+        <span class="footer-note">Text UI · Not affiliated with Adobe.</span>
         <div class="footer-links">
-          <a href="./extension/index.html?demo=1" target="_blank" rel="noopener noreferrer">Fullscreen Panel</a>
+          <a href="./extension/index.html?demo=1" target="_blank" rel="noopener noreferrer">Fullscreen Demo</a>
           <a href="https://github.com/Rajendra-Oad/text-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/Rajendra-Oad/text-ui/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
           <a href="https://github.com/Rajendra-Oad/text-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
@@ -275,7 +268,6 @@
       </div>
     </footer>
 
-    <!-- Screenshot Lightbox -->
     <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" hidden>
       <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
       <div class="lightbox-dialog">

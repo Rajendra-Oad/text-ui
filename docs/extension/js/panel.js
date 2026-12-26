@@ -1,0 +1,567 @@
+(function (global) {
+  "use strict";
+
+  var TM = (global.TM = global.TM || {});
+
+  function el(tagId) {
+    return document.getElementById(tagId);
+  }
+
+  var toastTimer = null;
+  function showToast(msg, isErr) {
+    var box = el("tm-toast");
+    if (!box) return;
+    box.textContent = msg;
+    box.className = "tm-toast" + (isErr ? " err" : "");
+    box.hidden = false;
+    if (toastTimer) global.clearTimeout(toastTimer);
+    toastTimer = global.setTimeout(function () {
+      box.hidden = true;
+    }, 3800);
+  }
+
+  var mountedTabs = {
+    animations: false,
+    effects: false,
+    plugins: false,
+    presets: false,
+  };
+  var lastBridgeInfo = {
+    host: "BROWSER",
+    loaded: false,
+    error: "",
+    cepActive: false,
+  };
+  var lastHostText = "";
+  var globalShortcutsBound = false;
+
+  function bindGlobalShortcuts() {
+    if (globalShortcutsBound || !document.addEventListener) return;
+    globalShortcutsBound = true;
+    document.addEventListener("keydown", function (ev) {
+      if (!ev || ev.isComposing) return;
+      var tg = ev.target || document.activeElement;
+      var tag = tg && tg.tagName ? tg.tagName.toUpperCase() : "";
+      var inpType =
+        tag === "INPUT" && tg.type ? String(tg.type).toLowerCase() : "";
+      var isTextEntry =
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        (tg && tg.isContentEditable) ||
+        (tag === "INPUT" &&
+          inpType !== "range" &&
+          inpType !== "checkbox" &&
+          inpType !== "radio" &&
+          inpType !== "button" &&
+          inpType !== "submit" &&
+          inpType !== "color" &&
+          inpType !== "file");
+
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !isTextEntry) {
+        var modKey = String(ev.key || "").toLowerCase();
+        if (modKey === "z" && !ev.shiftKey) {
+          if (
+            TM.ui &&
+            TM.ui.animations &&
+            typeof TM.ui.animations.undo === "function"
+          ) {
+            ev.preventDefault();
+            TM.ui.animations.undo();
+          }
+          return;
+        }
+        if (modKey === "y" || (modKey === "z" && ev.shiftKey)) {
+          if (
+            TM.ui &&
+            TM.ui.animations &&
+            typeof TM.ui.animations.redo === "function"
+          ) {
+            ev.preventDefault();
+            TM.ui.animations.redo();
+          }
+          return;
+        }
+      }
+
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || isTextEntry) return;
+
+      var isInteractive =
+        tag === "BUTTON" ||
+        tag === "A" ||
+        (tag === "INPUT" &&
+          (inpType === "checkbox" ||
+            inpType === "radio" ||
+            inpType === "button" ||
+            inpType === "submit")) ||
+        (tg &&
+          tg.getAttribute &&
+          tg.getAttribute("role") === "button");
+
+      if (ev.key === " " || ev.code === "Space") {
+        if (isInteractive) return;
+        ev.preventDefault();
+        if (TM.preview && typeof TM.preview.togglePlay === "function") {
+          TM.preview.togglePlay();
+        }
+      } else if (String(ev.key || "").toLowerCase() === "r") {
+        ev.preventDefault();
+        if (TM.preview && typeof TM.preview.replay === "function") {
+          TM.preview.replay();
+        }
+      }
+    });
+  }
+
+  function inspectActiveClip() {
+    var hostId = TM.host.getHostId();
+    var fn = hostId === "AEFT" ? "ae_inspectLayer" : "tmInspectClip";
+    TM.host.callHost(fn, {}, function (res) {
+      TM.selection.setInspectedClip(res);
+      TM.diagnostics.log("Inspect " + hostId, res);
+      if (mountedTabs.effects && TM.ui.effects.refreshStack) {
+        TM.ui.effects.refreshStack({
+          onInspect: inspectActiveClip,
+          onClearAnimation: clearClipKeys,
+        });
+      }
+      if (!res.ok) showToast(res.message || "Inspect failed", true);
+      else showToast("Inspected active clip/layer.");
+    });
+  }
+
+  function clearClipKeys() {
+    TM.host.callHost("tmClearAnimation", {}, function (res) {
+      showToast(
+        res.ok
+          ? "Cleared " + (res.propertiesCleared || 0) + " animated prop(s)."
+          : res.message || "Clear failed",
+        !res.ok,
+      );
+      if (res.ok) refreshHostState();
+    });
+  }
+
+  function pullTextFromClip() {
+    var hostId = TM.host.getHostId();
+    var selFn = hostId === "AEFT" ? "ae_readComp" : "tmGetSelection";
+    TM.host.callHost(selFn, undefined, function (selRes) {
+      if (selRes && selRes.offline) {
+        showToast(
+          "Open inside Premiere Pro or After Effects to pull clip text.",
+          false,
+        );
+        return;
+      }
+      if (!selRes || !selRes.ok) {
+        showToast((selRes && selRes.message) || "No text clip selected.", true);
+        return;
+      }
+      var extracted =
+        hostId === "AEFT"
+          ? selRes.sourceText || ""
+          : selRes.text && selRes.text.readable
+            ? selRes.text.text
+            : "";
+      if (!extracted) {
+        showToast("Selected clip has no readable Source Text.", true);
+        return;
+      }
+      lastHostText = extracted;
+      var txtInp = el("tm-preview-text");
+      if (txtInp) {
+        txtInp.value = extracted;
+        try {
+          global.localStorage.setItem("tmPreviewText", extracted);
+        } catch (eS) {}
+      }
+      TM.preview.setText(extracted);
+      if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
+        TM.ui.animations.syncCardText(extracted);
+      }
+      showToast("Loaded text from selected clip.");
+    });
+  }
+
+  function refreshHostState() {
+    var hostId = TM.host.getHostId();
+    if (!TM.host.isCEP()) {
+      TM.selection.updateFromHost(null, null);
+      TM.diagnostics.updateStatus(
+        lastBridgeInfo,
+        null,
+        TM.selection.getState(),
+      );
+      return;
+    }
+    TM.host.callHost("tmGetRuntimeInfo", undefined, function (rt) {
+      var selFn = hostId === "AEFT" ? "ae_readComp" : "tmGetSelection";
+      TM.host.callHost(selFn, undefined, function (selRes) {
+        TM.selection.updateFromHost(rt, selRes);
+        TM.diagnostics.updateStatus(
+          lastBridgeInfo,
+          rt,
+          TM.selection.getState(),
+        );
+        var st = TM.selection.getState();
+        if (st.sourceText && st.sourceText !== lastHostText) {
+          lastHostText = st.sourceText;
+          var txtInp = el("tm-preview-text");
+          if (txtInp) {
+            txtInp.value = st.sourceText;
+            TM.preview.setText(st.sourceText);
+            if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
+              TM.ui.animations.syncCardText(st.sourceText);
+            }
+          }
+        }
+      });
+    });
+  }
+
+  function initResizer() {
+    var stageEl = el("tm-stage");
+    var handle = el("tm-stage-resizer");
+    if (!stageEl || !handle) return;
+
+    function setHeight(h) {
+      var clamped = Math.max(72, Math.min(300, Math.round(h)));
+      stageEl.style.height = clamped + "px";
+      if (TM.preview && typeof TM.preview.syncLayoutBox === "function") {
+        TM.preview.syncLayoutBox();
+      }
+      return clamped;
+    }
+
+    function resetHeight() {
+      stageEl.style.height = "";
+      if (TM.preview && typeof TM.preview.syncLayoutBox === "function") {
+        TM.preview.syncLayoutBox();
+      }
+      try {
+        global.localStorage.removeItem("tmStageHeight");
+      } catch (e0) {}
+    }
+
+    try {
+      var saved = Number(global.localStorage.getItem("tmStageHeight"));
+      if (isFinite(saved) && saved >= 72 && saved <= 300) setHeight(saved);
+    } catch (e) {}
+
+    function beginDrag(startY, pointerId) {
+      var startH = stageEl.getBoundingClientRect().height || 170;
+      handle.classList.add("dragging");
+      if (pointerId !== undefined && handle.setPointerCapture) {
+        try {
+          handle.setPointerCapture(pointerId);
+        } catch (eCap) {}
+      }
+      function onMove(mv) {
+        setHeight(startH + (mv.clientY - startY));
+      }
+      function onUp() {
+        handle.classList.remove("dragging");
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerup", onUp);
+        document.removeEventListener("pointercancel", onUp);
+        document.removeEventListener("mousemove", onMove);
+        document.removeEventListener("mouseup", onUp);
+        try {
+          global.localStorage.setItem(
+            "tmStageHeight",
+            String(Math.round(stageEl.getBoundingClientRect().height)),
+          );
+        } catch (e2) {}
+      }
+      document.addEventListener("pointermove", onMove);
+      document.addEventListener("pointerup", onUp);
+      document.addEventListener("pointercancel", onUp);
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
+    }
+
+    handle.addEventListener("pointerdown", function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      ev.preventDefault();
+      beginDrag(ev.clientY, ev.pointerId);
+    });
+
+    handle.addEventListener("dblclick", function (ev) {
+      ev.preventDefault();
+      resetHeight();
+    });
+  }
+
+  function bindSelectionFooter() {
+    TM.selection.onChange(function (sel) {
+      var info = el("tm-sel-info");
+      var infoDetail = el("tm-sel-info-detail");
+      var badge = el("tm-compat-badge");
+      var dot = el("tm-conn-dot");
+      var pill = el("tm-conn-pill");
+      var hdrStatus = el("tm-header-host-status");
+      var applyBtn = el("tm-btn-apply");
+
+      var fpsNote =
+        sel.connected && sel.fps
+          ? " · " + Number(sel.fps).toFixed(2).replace(/\.00$/, "") + "fps"
+          : "";
+      var summaryTxt = (sel.clipName || "No selection") + fpsNote;
+      if (info) info.textContent = summaryTxt;
+      if (infoDetail)
+        infoDetail.textContent = summaryTxt + " — " + sel.compatStatus;
+      if (pill)
+        pill.title =
+          (sel.connected ? "Connected: " : "Preview Mode: ") +
+          summaryTxt +
+          " (" +
+          sel.compatStatus +
+          ")";
+      if (hdrStatus) {
+        var hid = TM.host.getHostId();
+        hdrStatus.textContent = sel.connected
+          ? hid === "PPRO"
+            ? "Premiere"
+            : hid === "AEFT"
+              ? "After Effects"
+              : hid
+          : TM.host.isCEP()
+            ? "Offline"
+            : "Preview";
+      }
+      if (badge) {
+        badge.textContent = sel.compatStatus;
+        badge.className =
+          "tm-status-badge " +
+          (sel.connected
+            ? sel.compatKind === "ok"
+              ? "verified"
+              : sel.compatKind === "err"
+                ? "unsupported"
+                : "req"
+            : "tm-chip-neutral");
+      }
+      if (dot)
+        dot.className =
+          "tm-dot " +
+          (sel.connected
+            ? sel.hasSelection
+              ? "ok"
+              : "warn"
+            : TM.host.isCEP()
+              ? "err"
+              : "warn");
+
+      if (applyBtn) {
+        var hostNow = TM.host.getHostId();
+        var batchCnt = Number(sel.selectedCount || 0);
+        if (!TM.host.isCEP()) {
+          applyBtn.textContent = "Apply to Clip";
+          applyBtn.disabled = true;
+          applyBtn.title = "Open inside Premiere Pro or After Effects to apply";
+        } else {
+          applyBtn.textContent =
+            batchCnt > 1
+              ? "Apply to " +
+                batchCnt +
+                (hostNow === "AEFT" ? " Layers" : " Clips")
+              : "Apply to Clip";
+          applyBtn.disabled = !sel.hasSelection;
+          applyBtn.title = sel.hasSelection
+            ? batchCnt > 1
+              ? "Batch apply animation across all " + batchCnt + " selected timeline items"
+              : ""
+            : "Select a clip/layer or open a composition in host";
+        }
+      }
+
+      if (mountedTabs.effects && TM.ui.effects.refreshStack) {
+        TM.ui.effects.refreshStack({
+          onInspect: inspectActiveClip,
+          onClearAnimation: clearClipKeys,
+        });
+      }
+    });
+  }
+
+  function ensureTabMounted(tabId) {
+    if (mountedTabs[tabId]) return;
+    mountedTabs[tabId] = true;
+    var container = el("tab-" + tabId);
+    if (!container) return;
+    if (tabId === "animations") {
+      TM.ui.animations.mount(container, {
+        onToast: showToast,
+        onRefresh: refreshHostState,
+      });
+    } else if (tabId === "effects") {
+      TM.ui.effects.mount(container, {
+        onInspect: inspectActiveClip,
+        onClearAnimation: clearClipKeys,
+      });
+    } else if (tabId === "plugins") {
+      TM.ui.plugins.mount(container);
+    } else if (tabId === "presets") {
+      TM.ui.presets.mount(container, { onToast: showToast });
+    }
+  }
+
+  function boot() {
+    TM.host.init(function (bridgeInfo) {
+      lastBridgeInfo = bridgeInfo;
+      var hostId = TM.host.getHostId();
+      var caps = TM.capabilities.get(hostId);
+
+      var badge = el("tm-host-badge");
+      if (badge) {
+        badge.textContent = caps.hostLabel;
+        badge.className = "tm-host-badge " + caps.badgeClass;
+      }
+
+      var modeBar = el("tm-stack-mode");
+      if (modeBar) {
+        modeBar.hidden = false;
+        modeBar.addEventListener("click", function (ev) {
+          var b = ev.target.closest ? ev.target.closest("button") : null;
+          if (!b) return;
+          var btns = modeBar.querySelectorAll("button");
+          for (var i = 0; i < btns.length; i++)
+            btns[i].classList.toggle("active", btns[i] === b);
+          TM.ui.animations.setMode(b.getAttribute("data-mode"));
+        });
+      }
+
+      var applyBtn = el("tm-btn-apply");
+      if (applyBtn) applyBtn.textContent = "Apply to Clip";
+
+      TM.preview.init();
+      TM.diagnostics.init();
+      if (TM.updater && typeof TM.updater.init === "function") {
+        TM.updater.init({ onToast: showToast });
+      }
+      bindSelectionFooter();
+      initResizer();
+      if (TM.presets && TM.presets.syncFromHost) {
+        TM.presets.syncFromHost(TM.host, function () {
+          if (mountedTabs.presets && TM.ui.presets && TM.ui.presets.refresh) {
+            TM.ui.presets.refresh();
+          }
+        });
+      }
+
+      var txtInp = el("tm-preview-text");
+      try {
+        var savedTxt = global.localStorage.getItem("tmPreviewText");
+        if (savedTxt && txtInp) txtInp.value = savedTxt;
+      } catch (eT) {}
+      if (txtInp) {
+        TM.preview.setText(txtInp.value);
+        txtInp.addEventListener("input", function () {
+          try {
+            global.localStorage.setItem("tmPreviewText", txtInp.value);
+          } catch (eS) {}
+          TM.preview.setText(txtInp.value);
+          if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
+            TM.ui.animations.syncCardText(txtInp.value);
+          }
+        });
+        txtInp.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === "Escape") txtInp.blur();
+        });
+      }
+
+      var bgGroup = el("tm-bg-group");
+      var colInp = el("tm-preview-color");
+      if (bgGroup) {
+        bgGroup.addEventListener("click", function (ev) {
+          var d = ev.target.closest ? ev.target.closest(".tm-bg-dot") : null;
+          if (!d) return;
+          var all = bgGroup.querySelectorAll(".tm-bg-dot");
+          for (var i = 0; i < all.length; i++)
+            all[i].classList.toggle("active", all[i] === d);
+          var bg = d.getAttribute("data-bg");
+          TM.preview.setBackground(bg);
+          if (
+            bg === "light" &&
+            colInp &&
+            colInp.value.toLowerCase() === "#ffffff"
+          ) {
+            colInp.value = "#141416";
+            var hexEl = el("tm-preview-color-hex");
+            if (hexEl) hexEl.value = "#141416";
+            TM.preview.setTextColor("#141416");
+          }
+        });
+      }
+
+      if (colInp) {
+        colInp.addEventListener("input", function () {
+          var hexOut = el("tm-preview-color-hex");
+          if (hexOut)
+            hexOut.value = String(colInp.value || "#FFFFFF").toUpperCase();
+          TM.preview.setTextColor(colInp.value);
+        });
+      }
+
+      TM.nav.init();
+      TM.nav.onActivate("tools", function () {});
+      TM.nav.onActivate("effects", function () {
+        ensureTabMounted("effects");
+      });
+      TM.nav.onActivate("plugins", function () {
+        ensureTabMounted("plugins");
+      });
+      TM.nav.onActivate("presets", function () {
+        ensureTabMounted("presets");
+      });
+
+      ensureTabMounted("animations");
+      bindGlobalShortcuts();
+
+      if (el("tm-btn-refresh"))
+        el("tm-btn-refresh").addEventListener("click", refreshHostState);
+      if (el("tm-btn-inspect"))
+        el("tm-btn-inspect").addEventListener("click", inspectActiveClip);
+      if (el("tm-btn-pull-clip"))
+        el("tm-btn-pull-clip").addEventListener("click", pullTextFromClip);
+      if (el("tm-btn-reset"))
+        el("tm-btn-reset").addEventListener("click", function () {
+          TM.ui.animations.reset();
+        });
+      if (el("tm-btn-save"))
+        el("tm-btn-save").addEventListener("click", function () {
+          TM.ui.animations.savePreset();
+        });
+      if (el("tm-btn-apply"))
+        el("tm-btn-apply").addEventListener("click", function () {
+          TM.ui.animations.applySelected();
+        });
+      var createBtn = el("tm-btn-create");
+      if (createBtn) {
+        if (hostId === "PPRO") {
+          createBtn.disabled = true;
+          createBtn.title =
+            "Create Layer is After Effects only — use Apply to Clip in Premiere";
+          createBtn.setAttribute("aria-label", createBtn.title);
+        }
+        createBtn.addEventListener("click", function () {
+          if (TM.host.getHostId() === "AEFT") {
+            TM.ui.animations.buildAELayer();
+          } else if (TM.host.getHostId() !== "PPRO") {
+            showToast(
+              "Create builds new animated text layers in After Effects (or open ... > Presets for MOGRTs).",
+              false,
+            );
+          }
+        });
+      }
+
+      refreshHostState();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(window);

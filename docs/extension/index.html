@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Text UI</title>
+        <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="css/studio.css" />
+    </head>
+    <body data-host="BROWSER">
+        <div class="tm-shell" id="tm-shell">
+            <!-- Top Header (38px height): Text UI | Host Status + Diagnostics (...) -->
+            <header class="tm-header">
+                <div class="tm-brand">
+                    <span class="tm-brand-title">Text UI</span>
+                </div>
+                <div class="tm-header-actions">
+                    <span
+                        class="tm-conn-pill"
+                        id="tm-conn-pill"
+                        title="Host status &amp; selection (open ... for details)"
+                    >
+                        <span class="tm-dot" id="tm-conn-dot"></span>
+                        <span
+                            class="tm-header-status"
+                            id="tm-header-host-status"
+                            >Preview</span
+                        >
+                        <span class="tm-sel-sr" id="tm-sel-info"
+                            >Detecting selection...</span
+                        >
+                    </span>
+                    <button
+                        id="tm-btn-settings"
+                        class="tm-icon-btn tm-more-btn"
+                        type="button"
+                        title="Diagnostics, Host Tools, Effects, Plugins &amp; Presets"
+                        aria-label="Diagnostics and Settings"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 16 16"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <circle cx="3.5" cy="8" r="1.25" />
+                            <circle cx="8" cy="8" r="1.25" />
+                            <circle cx="12.5" cy="8" r="1.25" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Top-Down Slide Update Notification Banner (anchored below header, above Preview Stage) -->
+            <aside
+                id="tm-update-banner"
+                class="tm-update-banner"
+                role="region"
+                aria-label="Software update available"
+                hidden
+            >
+                <div class="tm-update-row-top">
+                    <div class="tm-update-meta">
+                        <span
+                            id="tm-update-badge"
+                            class="tm-update-badge is-bugfix"
+                            >BUG FIX</span
+                        >
+                        <span id="tm-update-diff" class="tm-update-diff"
+                            >v1.0.0 &rarr; v1.0.1</span
+                        >
+                    </div>
+                    <button
+                        type="button"
+                        id="tm-update-dismiss"
+                        class="tm-update-dismiss"
+                        aria-label="Dismiss update"
+                        title="Dismiss update"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="tm-update-row-mid">
+                    <p id="tm-update-summary" class="tm-update-summary"></p>
+                    <button
+                        type="button"
+                        id="tm-update-details-toggle"
+                        class="tm-update-details-toggle"
+                        aria-expanded="false"
+                        aria-controls="tm-update-details"
+                    >
+                        What's new
+                    </button>
+                </div>
+                <div
+                    id="tm-update-details"
+                    class="tm-update-details"
+                    hidden
+                ></div>
+                <div
+                    id="tm-update-progress"
+                    class="tm-update-progress"
+                    hidden
+                >
+                    <div class="tm-update-progress-track">
+                        <div
+                            id="tm-update-progress-fill"
+                            class="tm-update-progress-fill"
+                        ></div>
+                    </div>
+                    <span
+                        id="tm-update-progress-label"
+                        class="tm-update-progress-label"
+                    ></span>
+                </div>
+                <div class="tm-update-row-actions">
+                    <button
+                        type="button"
+                        id="tm-update-action"
+                        class="tm-btn tm-btn-sm primary tm-update-action-btn"
+                        data-mode="download"
+                    >
+                        Update Now
+                    </button>
+                    <button
+                        type="button"
+                        id="tm-update-later"
+                        class="tm-btn tm-btn-sm tm-update-later-btn"
+                    >
+                        Later
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Preview Stage (resizable dark canvas + floating circular Play/Replay + Scrubbable Progress Bar + Drag Resizer) -->
+            <section class="tm-preview-section">
+                <div class="tm-stage-card" id="tm-stage-card">
+                    <div id="tm-stage" class="tm-stage bg-dark">
+                        <span
+                            id="tm-preview-copy"
+                            class="tm-preview-copy"
+                            title="Click to edit preview text"
+                            >Go big now</span
+                        >
+                        <div class="tm-stage-controls">
+                            <button
+                                id="tm-preview-play"
+                                class="tm-stage-circle-btn"
+                                type="button"
+                                title="Play / Pause Preview"
+                                aria-label="Pause Preview"
+                                aria-pressed="true"
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 12 12"
+                                    fill="currentColor"
+                                    aria-hidden="true"
+                                >
+                                    <rect
+                                        x="2.5"
+                                        y="2.25"
+                                        width="2.4"
+                                        height="7.5"
+                                        rx="0.6"
+                                    />
+                                    <rect
+                                        x="7.1"
+                                        y="2.25"
+                                        width="2.4"
+                                        height="7.5"
+                                        rx="0.6"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                id="tm-preview-restart"
+                                class="tm-stage-circle-btn"
+                                type="button"
+                                title="Replay Preview"
+                                aria-label="Replay Preview"
+                            >
+                                <svg
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M12.5 8a4.5 4.5 0 1 1-1.35-3.2L12.75 6.2"
+                                    />
+                                    <path d="M12.8 3.2v3h-3" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div
+                            id="tm-stage-progress"
+                            class="tm-stage-progress"
+                            role="slider"
+                            tabindex="0"
+                            aria-label="Animation preview progress"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="0"
+                            aria-valuetext="0%"
+                        >
+                            <div
+                                id="tm-stage-progress-bar"
+                                class="tm-stage-progress-bar"
+                            ></div>
+                            <div
+                                id="tm-stage-keyframe-markers"
+                                class="tm-stage-keyframe-markers"
+                                aria-hidden="true"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+                <div
+                    id="tm-stage-resizer"
+                    class="tm-stage-resizer"
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="Drag to adjust preview height"
+                    title="Drag to adjust preview height · Double-click to reset"
+                >
+                    <span></span>
+                </div>
+            </section>
+
+            <!-- Text Input Row with Embedded Clip Pull Button -->
+            <section class="tm-text-input-section">
+                <div class="tm-text-input-box">
+                    <input
+                        id="tm-preview-text"
+                        class="tm-stage-text-input"
+                        type="text"
+                        value=""
+                        placeholder="Go big now"
+                        aria-label="Preview text"
+                    />
+                    <button
+                        id="tm-btn-pull-clip"
+                        class="tm-clip-pull-btn"
+                        type="button"
+                        title="Pull text from selected timeline clip"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect
+                                x="2.5"
+                                y="3.5"
+                                width="11"
+                                height="9"
+                                rx="1.75"
+                            />
+                            <path d="M5.5 7h5M5.5 9.5h3.5" />
+                        </svg>
+                        <span>Clip</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Scrollable Central Workspace -->
+            <main class="tm-workspace" id="tm-workspace">
+                <!-- Primary View A (Preset Gallery) & View B (Customize Inspector) -->
+                <section
+                    id="tab-animations"
+                    class="tm-animations-root"
+                ></section>
+
+                <!-- Settings, Host Tools, Effects, Plugins & Presets Sheet (toggled via ... button) -->
+                <section class="tm-settings-sheet" id="tm-diag-drawer" hidden>
+                    <div class="tm-settings-hd">
+                        <div class="tm-settings-hd-left">
+                            <span class="tm-page-title">Settings</span>
+                            <span
+                                class="tm-status-badge tm-chip-neutral"
+                                id="tm-build-chip"
+                                >v1.0.0-rc.1</span
+                            >
+                        </div>
+                        <div class="tm-settings-hd-right">
+                            <button
+                                id="tm-btn-refresh"
+                                class="tm-btn tm-btn-sm"
+                                type="button"
+                                title="Refresh selection and host state"
+                            >
+                                Refresh
+                            </button>
+                            <button
+                                id="tm-btn-settings-close"
+                                class="tm-btn tm-btn-sm primary"
+                                type="button"
+                            >
+                                Done
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Secondary Tool Tabs inside Settings -->
+                    <nav class="tm-nav tm-settings-nav" role="tablist">
+                        <button
+                            type="button"
+                            class="tm-tab-btn active"
+                            data-tab="tools"
+                            role="tab"
+                            aria-selected="true"
+                        >
+                            Status
+                        </button>
+                        <button
+                            type="button"
+                            class="tm-tab-btn"
+                            data-tab="effects"
+                            role="tab"
+                            aria-selected="false"
+                        >
+                            Effects
+                        </button>
+                        <button
+                            type="button"
+                            class="tm-tab-btn"
+                            data-tab="plugins"
+                            role="tab"
+                            aria-selected="false"
+                        >
+                            Plugins
+                        </button>
+                        <button
+                            type="button"
+                            class="tm-tab-btn"
+                            data-tab="presets"
+                            role="tab"
+                            aria-selected="false"
+                        >
+                            Presets
+                        </button>
+                    </nav>
+
+                    <section id="tab-tools" class="tm-tools-body">
+                        <div class="tm-panel-box">
+                            <div class="tm-section-hd">
+                                <span class="tm-section-title"
+                                    >Host &amp; Selection</span
+                                >
+                                <div class="tm-hd-badges">
+                                    <span
+                                        id="tm-host-badge"
+                                        class="tm-host-badge"
+                                        >Preview</span
+                                    >
+                                    <span
+                                        class="tm-status-badge tm-chip-neutral"
+                                        id="tm-compat-badge"
+                                        >Idle</span
+                                    >
+                                </div>
+                            </div>
+                            <div class="tm-status-grid">
+                                <span
+                                    class="tm-status-badge tm-chip-neutral"
+                                    id="tm-chip-cep"
+                                    >Preview</span
+                                >
+                                <span
+                                    class="tm-status-badge tm-chip-neutral"
+                                    id="tm-chip-host"
+                                    >Host</span
+                                >
+                                <span
+                                    class="tm-status-badge tm-chip-neutral"
+                                    id="tm-chip-sel"
+                                    >No Clip</span
+                                >
+                            </div>
+                            <div class="tm-note-wrap" id="tm-sel-info-detail">
+                                Detecting selection...
+                            </div>
+                            <div class="tm-form-row">
+                                <span class="tm-label">Apply Mode</span>
+                                <div
+                                    class="tm-seg tm-seg-compact"
+                                    id="tm-stack-mode"
+                                    title="Application mode: Replace Text UI, Add compatible, or Replace touched properties"
+                                >
+                                    <button
+                                        type="button"
+                                        class="active"
+                                        data-mode="replace"
+                                    >
+                                        Replace
+                                    </button>
+                                    <button type="button" data-mode="combine">
+                                        Add
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-mode="replace_props"
+                                    >
+                                        Props
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="tm-action-grid">
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-reset"
+                                >
+                                    Reset Parameters
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-inspect"
+                                >
+                                    Inspect Clip
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="tm-panel-box">
+                            <div class="tm-section-hd">
+                                <span class="tm-section-title"
+                                    >Plugins &amp; Diagnostics</span
+                                >
+                                <span class="tm-row-meta" id="tm-plug-last-scan"
+                                    >Not scanned</span
+                                >
+                            </div>
+                            <div
+                                class="tm-note-wrap tm-plug-summary-box"
+                                id="tm-plug-summary"
+                            >
+                                Loading installed plugin inventory...
+                            </div>
+                            <div class="tm-action-grid">
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-refresh-plugins"
+                                >
+                                    Refresh Plugins
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-inspect-plugin"
+                                >
+                                    Inspect Effect
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-test-plugin"
+                                >
+                                    Test Effect
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-view-fallback"
+                                >
+                                    Fallbacks
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-verify-install"
+                                >
+                                    Verify Install
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn-sm"
+                                    id="tm-btn-run-diag"
+                                >
+                                    Run Diagnostics
+                                </button>
+                            </div>
+                            <button
+                                type="button"
+                                class="tm-btn tm-btn-sm tm-btn-full"
+                                id="tm-btn-export-report"
+                            >
+                                Export Report
+                            </button>
+                            <button
+                                type="button"
+                                class="tm-btn tm-btn-sm tm-btn-full"
+                                id="tm-btn-check-updates"
+                            >
+                                Check for Updates
+                            </button>
+                            <pre class="tm-mono-log" id="tm-diag-log">
+Diagnostics idle.</pre>
+                        </div>
+
+                        <details class="tm-toggle-card tm-probe-details">
+                            <summary class="tm-toggle-card-hd tm-probe-summary">
+                                <span>Paths &amp; Developer Probes</span>
+                                <span
+                                    class="tm-chevron-glyph"
+                                    aria-hidden="true"
+                                    ><svg
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 12 12"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path d="M4.5 3l3 3-3 3" /></svg
+                                ></span>
+                            </summary>
+                            <div class="tm-toggle-card-body">
+                                <pre
+                                    class="tm-mono-log"
+                                    id="tm-diag-paths"
+                                ></pre>
+                                <div class="tm-probe-grid">
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-verify-p1"
+                                    >
+                                        Verify P1
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-discover-fx"
+                                    >
+                                        Discover FX
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p0"
+                                    >
+                                        P0
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p1"
+                                    >
+                                        P1
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p2"
+                                    >
+                                        P2
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p3"
+                                    >
+                                        P3
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p4"
+                                    >
+                                        P4
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p5"
+                                    >
+                                        P5
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-probe-p6"
+                                    >
+                                        P6
+                                    </button>
+                                </div>
+                            </div>
+                        </details>
+                    </section>
+
+                    <section id="tab-effects" hidden></section>
+                    <section id="tab-plugins" hidden></section>
+                    <section id="tab-presets" hidden></section>
+                </section>
+            </main>
+
+            <!-- Sticky Two-Button Footer Bar -->
+            <footer class="tm-footer">
+                <div class="tm-footer-actions">
+                    <button
+                        type="button"
+                        class="tm-btn primary tm-footer-apply"
+                        id="tm-btn-apply"
+                    >
+                        Apply to Clip
+                    </button>
+                    <button
+                        type="button"
+                        class="tm-btn tm-footer-create"
+                        id="tm-btn-create"
+                    >
+                        Create
+                    </button>
+                </div>
+            </footer>
+
+            <div id="tm-toast" class="tm-toast" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <!-- Data & CEP Bridge -->
+        <script src="lib/CSInterface.js"></script>
+        <script src="js/presets.js"></script>
+        <script src="js/presets.user.js"></script>
+        <script src="js/fonts-data.js"></script>
+        <script src="js/inventory-data.js"></script>
+
+        <!-- Core Engine & Bridge Modules -->
+        <script src="js/core/easing.js"></script>
+        <script src="js/core/preset-schema.js"></script>
+        <script src="js/core/effect-registry.js"></script>
+        <script src="js/core/text-segmentation.js"></script>
+        <script src="js/core/caption-timing.js"></script>
+        <script src="js/core/plugin-discovery.js"></script>
+        <script src="js/core/plugin-adapters.js"></script>
+        <script src="js/core/phase5-library.js"></script>
+        <script src="js/core/animation-registry.js"></script>
+        <script src="js/core/catalog-validator.js"></script>
+        <script src="js/core/evaluator.js"></script>
+        <script src="js/core/keyframe-generator.js"></script>
+        <script src="js/core/capabilities.js"></script>
+        <script src="js/core/host-bridge.js"></script>
+        <script src="js/core/selection.js"></script>
+        <script src="js/core/navigation.js"></script>
+
+        <!-- Service Modules -->
+        <script src="js/services/preview-renderer.js"></script>
+        <script src="js/services/application-controller.js"></script>
+        <script src="js/services/parameter-inspector.js"></script>
+        <script src="js/services/effect-stack.js"></script>
+        <script src="js/services/preset-manager.js"></script>
+        <script src="js/services/diagnostics.js"></script>
+        <script src="js/services/updater.js"></script>
+
+        <!-- UI Tab Views -->
+        <script src="js/ui/tab-animations.js"></script>
+        <script src="js/ui/tab-effects.js"></script>
+        <script src="js/ui/tab-plugins.js"></script>
+        <script src="js/ui/tab-presets.js"></script>
+
+        <!-- Orchestrator -->
+        <script src="js/panel.js"></script>
+    </body>
+</html>

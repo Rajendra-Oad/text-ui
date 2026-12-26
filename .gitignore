@@ -16,33 +16,19 @@ node_modules/
 *.log
 *.tmp
 *.bak
+extension-review.txt
 
 # OS metadata
 .DS_Store
 Thumbs.db
 
+# Internal/legacy notes & superseded screenshots (keep docs/ site tracked for GitHub Pages!)
 .agents/
 AGENTS.md
 docs/phase-2-screenshots/
 docs/screenshots/
 artifacts/
-
-.agents/
-AGENTS.md
-docs/
-artifacts/
 CHANGELOG.md
 RELEASE_NOTES.md
 TEST.md
-extension-review.txt
-installer/GUIDE.txt
-
-.agents/
-AGENTS.md
-docs/
-artifacts/
-CHANGELOG.md
-RELEASE_NOTES.md
-TEST.md
-extension-review.txt
 installer/GUIDE.txt
