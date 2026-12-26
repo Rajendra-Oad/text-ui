@@ -1,0 +1,15 @@
+{
+  "name": "text-ui-site",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "http-server . -c-1 -p 4173 -a 127.0.0.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "http-server": "^14.1.1",
+    "motion": "^15.0.3"
+  }
+}

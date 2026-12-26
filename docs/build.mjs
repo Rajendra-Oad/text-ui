@@ -1,0 +1,31 @@
+import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { build } from "esbuild";
+
+// Keep the published page usable directly from disk and in a GitHub Pages subfolder.
+// file: frames get separate origins. Use the same panel HTML as srcdoc for local previews.
+const panel = (await readFile("extension/index.html", "utf8"))
+  // srcdoc has no ?demo=1 flag. Keep the installer updater out of the offline demo.
+  .replace('<script src="js/services/updater.js"></script>', '')
+  .replaceAll('src="', 'src="./extension/')
+  .replace('href="css/', 'href="./extension/css/');
+await writeFile("media/local-panel.js",
+  'document.querySelector("#studio iframe").srcdoc = ' + JSON.stringify(panel) + ";\n");
+
+await build({
+  stdin: { contents: 'export { animate } from "motion/mini"', resolveDir: process.cwd() },
+  bundle: true,
+  format: "iife",
+  globalName: "Motion",
+  minify: true,
+  outfile: "media/motion.js",
+});
+
+for (const [source, destination] of [
+  ["@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "inter.woff2"],
+  ["@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2", "serif.woff2"],
+  ["@fontsource-variable/inter/LICENSE", "Inter-LICENSE.txt"],
+  ["@fontsource/instrument-serif/LICENSE", "Instrument-Serif-LICENSE.txt"],
+  ["motion/LICENSE.md", "Motion-LICENSE.txt"],
+]) {
+  await copyFile("node_modules/" + source, "media/" + destination);
+}
