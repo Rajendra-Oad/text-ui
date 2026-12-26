@@ -1040,7 +1040,11 @@
         callbacks.onToast = opts.onToast;
       }
       bindUI();
-      if (!(opts && opts.skipAutoCheck)) {
+      var isDemoMode = !!(
+        global.location &&
+        /[?&]demo=1(?:&|$)/.test(String(global.location.search || ''))
+      );
+      if (!(opts && opts.skipAutoCheck) && !isDemoMode) {
         checkForUpdates({ manual: false }, function (res) {
           if (res && res.hasUpdate && !res.dismissed) {
             showBanner(res);

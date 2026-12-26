@@ -16,7 +16,7 @@
       <div class="container nav-inner">
         <a class="nav-brand" href="#top">Text UI</a>
         <nav class="nav-links" aria-label="Primary navigation">
-          <a href="#demo">Demo</a>
+          <a href="#demo">Live Panel</a>
           <a href="#screenshots">Screenshots</a>
           <a href="#hosts">Host Apps</a>
           <a href="#updater">Updater</a>
@@ -39,7 +39,7 @@
           <div class="eyebrow">
             <span>Adobe CEP 11</span>
             <span class="dot" aria-hidden="true"></span>
-            <span>Premiere Pro &amp; After Effects 2023–2025</span>
+            <span>Premiere Pro &amp; After Effects</span>
             <span class="dot" aria-hidden="true"></span>
             <span id="live-version">Latest Release</span>
           </div>
@@ -66,236 +66,48 @@
         </div>
       </section>
 
-      <!-- Interactive Live Preview Demo -->
+      <!-- Real Extension Live Demo (zero duplication — exact extension/ code) -->
       <section id="demo" class="section section-demo">
         <div class="container demo-layout">
           <div class="demo-copy">
-            <p class="section-kicker">Interactive Preview</p>
-            <h2>Try the panel right here</h2>
+            <p class="section-kicker">Real Extension Preview</p>
+            <h2>The exact panel, running live in Chrome</h2>
             <p class="section-desc">
-              Test sample animations, swap units and playback speed, scrub the 3px timeline bar, and tune Motion, Style, and Layout controls inside a faithful browser preview of Text UI.
+              No mockups or rewrites — this iframe loads the real <code>extension/</code> source code directly in browser preview mode. Browse every preset, customize Motion / Style / Layout, save presets to localStorage, and inspect Effects, Plugins, and Settings.
             </p>
             <ul class="demo-highlights">
-              <li>Square bottom stage corners keep the 3px progress bar unclipped.</li>
-              <li>Non-destructive Text Case preserves your original capitalization.</li>
-              <li>3-tab Customize Inspector keeps every control uncluttered at 360px.</li>
-              <li>Keyboard shortcuts: <kbd>Space</kbd> play/pause, <kbd>R</kbd> replay, arrow keys on the 9-point grid.</li>
+              <li>100% real preset library, easing curves, and preview renderer.</li>
+              <li>Full 3-tab Customize Inspector (<strong>Motion</strong>, <strong>Style</strong>, <strong>Layout</strong>).</li>
+              <li>Saved presets &amp; JSON import/export work right inside your browser.</li>
+              <li>Keyboard shortcuts: <kbd>Space</kbd> play/pause, <kbd>R</kbd> replay, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</li>
             </ul>
+            <div class="demo-controls">
+              <div class="width-seg" id="frame-width-seg" role="group" aria-label="Panel dock width">
+                <button type="button" data-width="360" aria-pressed="false">360px</button>
+                <button type="button" class="active" data-width="380" aria-pressed="true">380px</button>
+                <button type="button" data-width="440" aria-pressed="false">440px</button>
+              </div>
+              <a
+                class="btn btn-sm btn-ghost"
+                href="./extension/index.html?demo=1"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Open Fullscreen</a
+              >
+            </div>
+            <p class="demo-note">
+              Timeline buttons (<strong>Apply to Clip</strong> / <strong>Create</strong>) stay disabled outside Premiere Pro &amp; After Effects.
+            </p>
           </div>
 
-          <!-- Authentic Text UI Panel Mockup -->
-          <div class="panel-shell" role="region" aria-label="Interactive Text UI panel preview">
-            <div class="panel-header">
-              <span class="panel-brand">Text UI</span>
-              <span class="panel-status">Live Demo</span>
-            </div>
-
-            <div class="panel-stage-wrap">
-              <div class="panel-stage-card" id="demo-stage-card">
-                <div class="panel-stage" id="demo-stage">
-                  <div class="demo-text-layer" id="demo-text-layer"></div>
-                  <div class="stage-controls">
-                    <button
-                      type="button"
-                      class="stage-circle-btn"
-                      id="demo-play-btn"
-                      aria-label="Pause preview"
-                      aria-pressed="true"
-                      title="Play / Pause (Space)"
-                    >
-                      <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                        <rect x="2.5" y="2.2" width="2.4" height="7.6" rx="0.6" />
-                        <rect x="7.1" y="2.2" width="2.4" height="7.6" rx="0.6" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="stage-circle-btn"
-                      id="demo-replay-btn"
-                      aria-label="Replay preview"
-                      title="Replay (R)"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3.5 8a4.5 4.5 0 1 0 1.35-3.2L3.25 6.2" />
-                        <path d="M3.2 3.2v3h3" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div
-                  class="stage-progress"
-                  id="demo-progress"
-                  role="slider"
-                  tabindex="0"
-                  aria-label="Preview playback position"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-valuenow="0"
-                >
-                  <div class="stage-progress-bar" id="demo-progress-bar"></div>
-                </div>
-              </div>
-              <div class="panel-resizer" aria-hidden="true"><span></span></div>
-            </div>
-
-            <div class="panel-input-row">
-              <input
-                type="text"
-                id="demo-text-input"
-                class="panel-input"
-                value="Go big now"
-                maxlength="48"
-                aria-label="Sample preview text"
-                placeholder="Go big now"
-              />
-            </div>
-
-            <!-- Preset Strip -->
-            <div class="panel-presets" id="demo-presets" role="group" aria-label="Sample animations">
-              <button type="button" class="preset-chip active" data-preset="fade-up" aria-pressed="true">Fade Up</button>
-              <button type="button" class="preset-chip" data-preset="pop" aria-pressed="false">Pop</button>
-              <button type="button" class="preset-chip" data-preset="slide" aria-pressed="false">Slide</button>
-              <button type="button" class="preset-chip" data-preset="blur-in" aria-pressed="false">Blur In</button>
-            </div>
-
-            <!-- Compact Toolbar -->
-            <div class="panel-toolbar">
-              <div class="seg" id="demo-unit-seg" role="group" aria-label="Animation unit">
-                <button type="button" data-unit="letter" aria-pressed="false">Letter</button>
-                <button type="button" class="active" data-unit="word" aria-pressed="true">Word</button>
-                <button type="button" data-unit="line" aria-pressed="false">Line</button>
-              </div>
-              <div class="seg seg-speed" id="demo-speed-seg" role="group" aria-label="Playback speed">
-                <button type="button" data-speed="0.6" aria-pressed="false">0.6x</button>
-                <button type="button" class="active" data-speed="1" aria-pressed="true">1x</button>
-                <button type="button" data-speed="1.5" aria-pressed="false">1.5x</button>
-              </div>
-            </div>
-
-            <!-- 3-Tab Customize Inspector -->
-            <div class="cust-tabs" role="tablist" aria-label="Customize Inspector">
-              <button type="button" role="tab" class="active" id="tab-btn-motion" data-tab="motion" aria-selected="true" aria-controls="pane-motion">Motion</button>
-              <button type="button" role="tab" id="tab-btn-style" data-tab="style" aria-selected="false" aria-controls="pane-style">Style</button>
-              <button type="button" role="tab" id="tab-btn-layout" data-tab="layout" aria-selected="false" aria-controls="pane-layout">Layout</button>
-            </div>
-
-            <div class="panel-inspector">
-              <!-- Motion Pane -->
-              <div class="cust-pane" id="pane-motion" role="tabpanel" aria-labelledby="tab-btn-motion">
-                <div class="card">
-                  <div class="curve-row" id="demo-ease-row" role="group" aria-label="Easing curve">
-                    <button type="button" class="curve-pill active" data-ease="smooth">Smooth</button>
-                    <button type="button" class="curve-pill" data-ease="spring">Spring</button>
-                    <button type="button" class="curve-pill" data-ease="overshoot">Overshoot</button>
-                    <button type="button" class="curve-pill" data-ease="bounce">Bounce</button>
-                    <button type="button" class="curve-pill" data-ease="linear">Linear</button>
-                  </div>
-                  <label class="slider-row">
-                    <span>Duration</span>
-                    <input type="range" id="demo-duration" min="0.25" max="1.6" step="0.05" value="0.65" />
-                    <output id="demo-duration-out">0.65s</output>
-                  </label>
-                  <label class="slider-row">
-                    <span>Stagger</span>
-                    <input type="range" id="demo-stagger" min="0" max="0.22" step="0.01" value="0.06" />
-                    <output id="demo-stagger-out">60ms</output>
-                  </label>
-                  <div class="row-inline">
-                    <span class="row-lbl">Order</span>
-                    <div class="seg seg-full" id="demo-order-seg" role="group" aria-label="Stagger order">
-                      <button type="button" class="active" data-order="first">First</button>
-                      <button type="button" data-order="last">Last</button>
-                      <button type="button" data-order="center">Center</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Style Pane -->
-              <div class="cust-pane" id="pane-style" role="tabpanel" aria-labelledby="tab-btn-style" hidden>
-                <div class="card">
-                  <div class="row-inline">
-                    <span class="row-lbl">Text Case</span>
-                    <div class="seg seg-full" id="demo-case-seg" role="group" aria-label="Text Case">
-                      <button type="button" class="active" data-case="original">As Typed</button>
-                      <button type="button" data-case="uppercase">AA</button>
-                      <button type="button" data-case="lowercase">aa</button>
-                      <button type="button" data-case="title">Aa</button>
-                      <button type="button" data-case="sentence">Sent.</button>
-                    </div>
-                  </div>
-                  <div class="row-inline">
-                    <span class="row-lbl">Format</span>
-                    <div class="pill-group" role="group" aria-label="Text formatting">
-                      <button type="button" class="fmt-pill active" data-fmt="bold" aria-pressed="true"><strong>B</strong></button>
-                      <button type="button" class="fmt-pill" data-fmt="italic" aria-pressed="false"><em>I</em></button>
-                      <button type="button" class="fmt-pill" data-fmt="underline" aria-pressed="false"><u>U</u></button>
-                      <button type="button" class="fmt-pill" data-fmt="strike" aria-pressed="false"><s>S</s></button>
-                    </div>
-                  </div>
-                  <div class="row-inline">
-                    <span class="row-lbl">Text Color</span>
-                    <div class="color-group">
-                      <input type="text" id="demo-color-hex" class="hex-input" value="#FFFFFF" maxlength="7" aria-label="Text color hex" />
-                      <input type="color" id="demo-color-picker" class="color-swatch" value="#ffffff" aria-label="Pick text color" />
-                    </div>
-                  </div>
-                  <div class="row-inline">
-                    <span class="row-lbl">Effects</span>
-                    <div class="toggle-group">
-                      <label class="mini-check"><input type="checkbox" id="demo-stroke" />Stroke</label>
-                      <label class="mini-check"><input type="checkbox" id="demo-shadow" />Shadow</label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Layout Pane -->
-              <div class="cust-pane" id="pane-layout" role="tabpanel" aria-labelledby="tab-btn-layout" hidden>
-                <div class="card">
-                  <label class="slider-row">
-                    <span>Line Height</span>
-                    <input type="range" id="demo-line-height" min="0.9" max="2" step="0.05" value="1.2" />
-                    <output id="demo-line-height-out">1.2x</output>
-                  </label>
-                  <label class="slider-row">
-                    <span>Letter Gap</span>
-                    <input type="range" id="demo-letter-gap" min="-2" max="12" step="0.5" value="0" />
-                    <output id="demo-letter-gap-out">0px</output>
-                  </label>
-                  <div class="align-anchor-split">
-                    <div class="align-col">
-                      <span class="row-lbl">Alignment</span>
-                      <div class="seg seg-full" id="demo-align-seg" role="group" aria-label="Text alignment">
-                        <button type="button" data-align="left">Left</button>
-                        <button type="button" class="active" data-align="center">Center</button>
-                        <button type="button" data-align="right">Right</button>
-                      </div>
-                    </div>
-                    <div class="anchor-col">
-                      <span class="row-lbl">Anchor</span>
-                      <div class="pos-grid" id="demo-pos-grid" role="group" aria-label="9-point anchor snap grid">
-                        <button type="button" class="pos-dot" data-x="-34" data-y="-28" aria-label="Snap Top Left" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="0" data-y="-28" aria-label="Snap Top Center" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="34" data-y="-28" aria-label="Snap Top Right" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="-34" data-y="0" aria-label="Snap Middle Left" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot active" data-x="0" data-y="0" aria-label="Snap Center" aria-pressed="true" tabindex="0"></button>
-                        <button type="button" class="pos-dot" data-x="34" data-y="0" aria-label="Snap Middle Right" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="-34" data-y="28" aria-label="Snap Bottom Left" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="0" data-y="28" aria-label="Snap Bottom Center" aria-pressed="false" tabindex="-1"></button>
-                        <button type="button" class="pos-dot" data-x="34" data-y="28" aria-label="Snap Bottom Right" aria-pressed="false" tabindex="-1"></button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="panel-footer">
-              <button type="button" class="panel-btn primary" id="demo-apply-btn">Apply to Clip</button>
-              <button type="button" class="panel-btn" id="demo-create-btn">Create</button>
-            </div>
-            <div class="panel-toast" id="demo-toast" role="status" aria-live="polite" hidden></div>
+          <div class="live-frame-shell" id="live-frame-shell">
+            <iframe
+              id="live-panel-frame"
+              class="live-panel-frame"
+              src="./extension/index.html?demo=1"
+              title="Text UI live CEP panel preview"
+              loading="eager"
+            ></iframe>
           </div>
         </div>
       </section>
@@ -355,7 +167,7 @@
           <div class="section-head">
             <p class="section-kicker">Host Compatibility</p>
             <h2>Supported Host Apps</h2>
-            <p class="section-desc">One panel, built for both Premiere Pro and After Effects 2023–2025 via Adobe CEP 11.</p>
+            <p class="section-desc">One panel, built for Premiere Pro and After Effects via Adobe CEP (CSXS 10–15).</p>
           </div>
           <div class="host-grid">
             <article class="host-card">
@@ -428,14 +240,14 @@
             <h2>Install in 3 Steps</h2>
             <ol class="steps">
               <li>
-                <strong>Download or clone the repo</strong>
+                <strong>Download the latest release ZIP</strong>
                 <div class="cmd-box">
                   <code id="cmd-clone">git clone https://github.com/Rajendra-Oad/text-ui.git</code>
                   <button type="button" class="copy-btn" data-copy="cmd-clone">Copy</button>
                 </div>
               </li>
               <li>
-                <strong>Run the per-user installer (no Admin needed)</strong>
+                <strong>Double-click <code>Install-Text-UI.bat</code> or run PowerShell</strong>
                 <div class="cmd-box">
                   <code id="cmd-install">powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope</code>
                   <button type="button" class="copy-btn" data-copy="cmd-install">Copy</button>
@@ -443,7 +255,7 @@
               </li>
               <li>
                 <strong>Open Text UI in Adobe</strong>
-                <p>Restart Premiere Pro or After Effects and open <strong>Window &rarr; Extensions &rarr; Text UI</strong>. Future CEP updates arrive right inside the panel.</p>
+                <p>Restart Premiere Pro or After Effects and open <strong>Window &rarr; Extensions &rarr; Text UI</strong>. Installs to <code>%APPDATA%\Adobe\CEP\extensions\com.rajendraoad.textui</code>.</p>
               </li>
             </ol>
           </div>
@@ -453,8 +265,9 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span><strong>Text UI</strong> · Zero-build Adobe CEP 11 extension</span>
+        <span><strong>Text UI</strong> · Zero-build Adobe CEP extension</span>
         <div class="footer-links">
+          <a href="./extension/index.html?demo=1" target="_blank" rel="noopener noreferrer">Fullscreen Panel</a>
           <a href="https://github.com/Rajendra-Oad/text-ui" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/Rajendra-Oad/text-ui/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
           <a href="https://github.com/Rajendra-Oad/text-ui/issues" target="_blank" rel="noopener noreferrer">Issues</a>
@@ -474,6 +287,6 @@
       </div>
     </div>
 
-    <script src="./demo.js"></script>
+    <script src="./site.js"></script>
   </body>
 </html>
