@@ -1,0 +1,3813 @@
+{
+  "generatedAt": "2026-12-20T14:58:21.693Z",
+  "buildVersion": "1.0.0-rc.1",
+  "summary": {
+    "totalUniquePresets": 92,
+    "spec60Total": 60,
+    "spec60Covered": 60,
+    "missingFromSpec60Count": 0,
+    "totalValidationErrors": 0
+  },
+  "issues": {
+    "missingIds": [],
+    "duplicateIds": [],
+    "duplicateNames": [],
+    "invalidSchemaVersions": [],
+    "missingCategories": [],
+    "invalidChannels": [],
+    "missingDefaults": [],
+    "invalidDurations": [],
+    "invalidScopes": [],
+    "missingFallbacks": [],
+    "missingPreviews": [],
+    "invalidPluginDeps": [],
+    "conflictingPropertyWrites": [],
+    "invalidPhaseBoundaries": []
+  },
+  "missingFromSpec60": [],
+  "spec60Coverage": [
+    {
+      "num": 1,
+      "specName": "Pop & Drop",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "pop-and-drop",
+      "present": true,
+      "resolvedName": "Pop & Drop"
+    },
+    {
+      "num": 2,
+      "specName": "Hormozi Pop",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "hormozi-pop",
+      "present": true,
+      "resolvedName": "Hormozi Pop"
+    },
+    {
+      "num": 3,
+      "specName": "Snap Zoom",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "snap-zoom",
+      "present": true,
+      "resolvedName": "Snap Zoom"
+    },
+    {
+      "num": 4,
+      "specName": "Slam & Shake",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "slam-and-shake",
+      "present": true,
+      "resolvedName": "Slam & Shake"
+    },
+    {
+      "num": 5,
+      "specName": "Rubber Band",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "rubber-band",
+      "present": true,
+      "resolvedName": "Rubber Band"
+    },
+    {
+      "num": 6,
+      "specName": "Jump Cut Pop",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "jump-cut-pop",
+      "present": true,
+      "resolvedName": "Jump Cut Pop"
+    },
+    {
+      "num": 7,
+      "specName": "Bounce Stack",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "bounce-stack",
+      "present": true,
+      "resolvedName": "Bounce Stack"
+    },
+    {
+      "num": 8,
+      "specName": "Sticker Peel",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "sticker-peel",
+      "present": true,
+      "resolvedName": "Sticker Peel"
+    },
+    {
+      "num": 9,
+      "specName": "Flash Cut",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "flash-cut",
+      "present": true,
+      "resolvedName": "Flash Cut"
+    },
+    {
+      "num": 10,
+      "specName": "Whip Swipe",
+      "specCategory": "A - Viral & Social Media",
+      "presetId": "whip-swipe",
+      "present": true,
+      "resolvedName": "Whip Swipe"
+    },
+    {
+      "num": 11,
+      "specName": "Slow Rise",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "slow-rise",
+      "present": true,
+      "resolvedName": "Slow Rise"
+    },
+    {
+      "num": 12,
+      "specName": "Tracking Fade",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "tracking-fade",
+      "present": true,
+      "resolvedName": "Tracking Fade"
+    },
+    {
+      "num": 13,
+      "specName": "Blur Reveal",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "blur-reveal",
+      "present": true,
+      "resolvedName": "Blur Reveal"
+    },
+    {
+      "num": 14,
+      "specName": "Letterbox Wipe",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "letterbox-wipe",
+      "present": true,
+      "resolvedName": "Letterbox Wipe"
+    },
+    {
+      "num": 15,
+      "specName": "Film Title Drift",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "film-title-drift",
+      "present": true,
+      "resolvedName": "Film Title Drift"
+    },
+    {
+      "num": 16,
+      "specName": "Depth Push",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "depth-push",
+      "present": true,
+      "resolvedName": "Depth Push"
+    },
+    {
+      "num": 17,
+      "specName": "Curtain Reveal",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "curtain-reveal",
+      "present": true,
+      "resolvedName": "Curtain Reveal"
+    },
+    {
+      "num": 18,
+      "specName": "Light Sweep",
+      "specCategory": "B - Cinematic & Premium",
+      "presetId": "light-sweep",
+      "present": true,
+      "resolvedName": "Light Sweep"
+    },
+    {
+      "num": 19,
+      "specName": "Glitch Hit",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "glitch-hit",
+      "present": true,
+      "resolvedName": "Glitch Hit"
+    },
+    {
+      "num": 20,
+      "specName": "Impact Slam",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "impact-slam",
+      "present": true,
+      "resolvedName": "Impact Slam"
+    },
+    {
+      "num": 21,
+      "specName": "Speed Slide",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "speed-slide",
+      "present": true,
+      "resolvedName": "Speed Slide"
+    },
+    {
+      "num": 22,
+      "specName": "Flicker On/Off",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "flicker-on-off",
+      "present": true,
+      "resolvedName": "Flicker On/Off"
+    },
+    {
+      "num": 23,
+      "specName": "Power Up",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "power-up",
+      "present": true,
+      "resolvedName": "Power Up"
+    },
+    {
+      "num": 24,
+      "specName": "Strobe Pop",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "strobe-pop",
+      "present": true,
+      "resolvedName": "Strobe Pop"
+    },
+    {
+      "num": 25,
+      "specName": "Zoom Burst",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "zoom-burst",
+      "present": true,
+      "resolvedName": "Zoom Burst"
+    },
+    {
+      "num": 26,
+      "specName": "Stomp",
+      "specCategory": "C - Impact & Glitch",
+      "presetId": "stomp",
+      "present": true,
+      "resolvedName": "Stomp"
+    },
+    {
+      "num": 27,
+      "specName": "Soft Float",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "soft-float",
+      "present": true,
+      "resolvedName": "Soft Float"
+    },
+    {
+      "num": 28,
+      "specName": "Karaoke Glow",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "karaoke-glow",
+      "present": true,
+      "resolvedName": "Karaoke Glow"
+    },
+    {
+      "num": 29,
+      "specName": "Typewriter Erase",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "typewriter-erase",
+      "present": true,
+      "resolvedName": "Typewriter Erase"
+    },
+    {
+      "num": 30,
+      "specName": "Mask Slide Up",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "mask-slide-up",
+      "present": true,
+      "resolvedName": "Mask Slide Up"
+    },
+    {
+      "num": 31,
+      "specName": "Line Lift",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "line-lift",
+      "present": true,
+      "resolvedName": "Line Lift"
+    },
+    {
+      "num": 32,
+      "specName": "Fade Through Blur",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "fade-through-blur",
+      "present": true,
+      "resolvedName": "Fade Through Blur"
+    },
+    {
+      "num": 33,
+      "specName": "Neon Flicker",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "neon-flicker",
+      "present": true,
+      "resolvedName": "Neon Flicker"
+    },
+    {
+      "num": 34,
+      "specName": "Ticker Tape",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "ticker-tape",
+      "present": true,
+      "resolvedName": "Ticker Tape"
+    },
+    {
+      "num": 35,
+      "specName": "Paper Trail",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "paper-trail",
+      "present": true,
+      "resolvedName": "Paper Trail"
+    },
+    {
+      "num": 36,
+      "specName": "Editorial Reveal",
+      "specCategory": "D - Clean & Editorial",
+      "presetId": "editorial-reveal",
+      "present": true,
+      "resolvedName": "Editorial Reveal"
+    },
+    {
+      "num": 37,
+      "specName": "Lower Third Slide",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "lower-third-slide",
+      "present": true,
+      "resolvedName": "Lower Third Slide"
+    },
+    {
+      "num": 38,
+      "specName": "Box Pop",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "box-pop",
+      "present": true,
+      "resolvedName": "Box Pop"
+    },
+    {
+      "num": 39,
+      "specName": "Underline Draw",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "underline-draw",
+      "present": true,
+      "resolvedName": "Underline Draw"
+    },
+    {
+      "num": 40,
+      "specName": "Clean Fade-Scale",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "clean-fade-scale",
+      "present": true,
+      "resolvedName": "Clean Fade-Scale"
+    },
+    {
+      "num": 41,
+      "specName": "Callout Pop",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "callout-pop",
+      "present": true,
+      "resolvedName": "Callout Pop"
+    },
+    {
+      "num": 42,
+      "specName": "Subscribe Bounce",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "subscribe-bounce",
+      "present": true,
+      "resolvedName": "Subscribe Bounce"
+    },
+    {
+      "num": 43,
+      "specName": "Chapter Title Wipe",
+      "specCategory": "E - Titles & Commercial",
+      "presetId": "chapter-title-wipe",
+      "present": true,
+      "resolvedName": "Chapter Title Wipe"
+    },
+    {
+      "num": 44,
+      "specName": "Flip Up",
+      "specCategory": "F - 3D & Perspective",
+      "presetId": "flip-up",
+      "present": true,
+      "resolvedName": "Flip Up"
+    },
+    {
+      "num": 45,
+      "specName": "Flashcard Flip",
+      "specCategory": "F - 3D & Perspective",
+      "presetId": "flashcard-flip",
+      "present": true,
+      "resolvedName": "Flashcard Flip"
+    },
+    {
+      "num": 46,
+      "specName": "Cube Turn",
+      "specCategory": "F - 3D & Perspective",
+      "presetId": "cube-turn",
+      "present": true,
+      "resolvedName": "Cube Turn"
+    },
+    {
+      "num": 47,
+      "specName": "Spin Pop",
+      "specCategory": "F - 3D & Perspective",
+      "presetId": "spin-pop",
+      "present": true,
+      "resolvedName": "Spin Pop"
+    },
+    {
+      "num": 48,
+      "specName": "Tilt Swing",
+      "specCategory": "F - 3D & Perspective",
+      "presetId": "tilt-swing",
+      "present": true,
+      "resolvedName": "Tilt Swing"
+    },
+    {
+      "num": 49,
+      "specName": "Word Cascade",
+      "specCategory": "G - Kinetic Typography",
+      "presetId": "word-cascade",
+      "present": true,
+      "resolvedName": "Word Cascade"
+    },
+    {
+      "num": 50,
+      "specName": "Letter Wave",
+      "specCategory": "G - Kinetic Typography",
+      "presetId": "letter-wave",
+      "present": true,
+      "resolvedName": "Letter Wave"
+    },
+    {
+      "num": 51,
+      "specName": "Scramble Decode",
+      "specCategory": "G - Kinetic Typography",
+      "presetId": "scramble-decode",
+      "present": true,
+      "resolvedName": "Scramble Decode"
+    },
+    {
+      "num": 52,
+      "specName": "Random Pop",
+      "specCategory": "G - Kinetic Typography",
+      "presetId": "random-pop",
+      "present": true,
+      "resolvedName": "Random Pop"
+    },
+    {
+      "num": 53,
+      "specName": "Reverse Typewriter",
+      "specCategory": "G - Kinetic Typography",
+      "presetId": "reverse-typewriter",
+      "present": true,
+      "resolvedName": "Reverse Typewriter"
+    },
+    {
+      "num": 54,
+      "specName": "Breathing Pulse",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "breathing-pulse",
+      "present": true,
+      "resolvedName": "Breathing Pulse"
+    },
+    {
+      "num": 55,
+      "specName": "Floating Bob",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "floating-bob",
+      "present": true,
+      "resolvedName": "Floating Bob"
+    },
+    {
+      "num": 56,
+      "specName": "Wiggle Jelly",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "wiggle-jelly",
+      "present": true,
+      "resolvedName": "Wiggle Jelly"
+    },
+    {
+      "num": 57,
+      "specName": "Neon Pulse",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "neon-pulse",
+      "present": true,
+      "resolvedName": "Neon Pulse"
+    },
+    {
+      "num": 58,
+      "specName": "Shake Alert",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "shake-alert",
+      "present": true,
+      "resolvedName": "Shake Alert"
+    },
+    {
+      "num": 59,
+      "specName": "Wave Flow",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "wave-flow",
+      "present": true,
+      "resolvedName": "Wave Flow"
+    },
+    {
+      "num": 60,
+      "specName": "Spin Idle",
+      "specCategory": "H - Continuous & Looping",
+      "presetId": "spin-idle",
+      "present": true,
+      "resolvedName": "Spin Idle"
+    }
+  ],
+  "presets": [
+    {
+      "id": "pop-and-drop",
+      "name": "Pop & Drop",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.45,
+      "defaultStagger": 0.035,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "posY"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "snap-zoom",
+      "name": "Snap Zoom",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.38,
+      "defaultStagger": 0.03,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slow-rise",
+      "name": "Slow Rise",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.9,
+      "defaultStagger": 0.04,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "clean-fade-scale",
+      "name": "Clean Fade-Scale",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0.035,
+      "defaultEasing": "quintOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "breathing-pulse",
+      "name": "Breathing Pulse",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1.6,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "scale"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "floating-bob",
+      "name": "Floating Bob",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1.8,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "posY"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "soft-float",
+      "name": "Soft Float",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.85,
+      "defaultStagger": 0.04,
+      "defaultEasing": "sineOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "blur-reveal",
+      "name": "Blur Reveal",
+      "category": "blur",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0.04,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "blur",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "Native Gaussian Blur + Opacity",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "fade-through-blur",
+      "name": "Fade Through Blur",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.65,
+      "defaultStagger": 0.045,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "blur",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "Native Gaussian Blur + Opacity",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "whip-swipe",
+      "name": "Whip Swipe",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.25,
+      "defaultStagger": 0,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "posX",
+        "dirBlurLength",
+        "dirBlurAngle",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "directionalBlur"
+      ],
+      "optionalPlugins": [
+        "s_blurDirectional",
+        "bcc_directionalBlur",
+        "s_blurMotion"
+      ],
+      "nativeFallback": "Native Directional Blur + Transform",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "mask-slide-up",
+      "name": "Mask Slide Up",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word",
+        "line",
+        "character"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.45,
+      "defaultStagger": 0.045,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "maskClipping",
+        "cropFeather"
+      ],
+      "requiredEffects": [
+        "transform",
+        "crop"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "letterbox-wipe",
+      "name": "Letterbox Wipe",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "cropTop",
+        "cropBottom",
+        "cropFeather"
+      ],
+      "requiredEffects": [
+        "crop"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "curtain-reveal",
+      "name": "Curtain Reveal",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "cropLeft",
+        "cropRight",
+        "cropFeather"
+      ],
+      "requiredEffects": [
+        "crop"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "blue-to-white-blur-reveal",
+      "name": "Blue-to-White Blur Reveal",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "range",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0.045,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "blur",
+        "opacity",
+        "color"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "s_glow",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "Native Blur + Y Motion + Opacity (+ AE Text Fill Animator / PPRO Tint approx)",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "word-cascade",
+      "name": "Word Cascade",
+      "category": "typography",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "word",
+        "line",
+        "sentence",
+        "paragraph",
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.35,
+      "defaultStagger": 0.08,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "letter-wave",
+      "name": "Letter Wave",
+      "category": "typography",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character",
+        "word",
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.45,
+      "defaultStagger": 0.035,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "hormozi-pop",
+      "name": "Hormozi Pop",
+      "category": "captions",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "word",
+        "character",
+        "keyword"
+      ],
+      "phases": [
+        "in",
+        "in-out"
+      ],
+      "defaultDuration": 0.18,
+      "defaultStagger": 0.18,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "color"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "karaoke-glow",
+      "name": "Karaoke Glow",
+      "category": "captions",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "word"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.28,
+      "defaultStagger": 0.26,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "opacity",
+        "color",
+        "scale"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "random-pop",
+      "name": "Random Pop",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.36,
+      "defaultStagger": 0.04,
+      "defaultEasing": "backOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "rotation"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "typewriter-erase",
+      "name": "Typewriter Erase",
+      "category": "typography",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.65,
+      "defaultStagger": 0.055,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "reverse-typewriter",
+      "name": "Reverse Typewriter",
+      "category": "exit",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character",
+        "word"
+      ],
+      "phases": [
+        "out",
+        "in",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0.055,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "scramble-decode",
+      "name": "Scramble Decode",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.35,
+      "defaultStagger": 0.045,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity",
+        "blur"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "wave-flow",
+      "name": "Wave Flow",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "character",
+        "word"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 2,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "posY",
+        "rotation",
+        "scale"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slam-and-shake",
+      "name": "Slam & Shake",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0.06,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "shakeIntensity",
+        "shakeFrequency"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_shake"
+      ],
+      "nativeFallback": "Seeded Position X/Y + Rotation decaying keyframes",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Close Approximation)",
+      "aeStatus": "Native (Close Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "glitch-hit",
+      "name": "Glitch Hit",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.42,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity",
+        "glitchIntensity",
+        "rgbSeparation",
+        "distortionAmount"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "bcc_videoGlitch",
+        "glitchify",
+        "s_distort"
+      ],
+      "nativeFallback": "Text-local horizontal displacement + stepped opacity flicker keyframes",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "heavy",
+      "pproStatus": "Native (Partial Approximation)",
+      "aeStatus": "Native (Partial Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "neon-flicker",
+      "name": "Neon Flicker",
+      "category": "typography",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity",
+        "glowIntensity",
+        "glowRadius",
+        "glowColor"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_glow",
+        "bcc_glow",
+        "deep_glow_2"
+      ],
+      "nativeFallback": "AE Native Glow (ADBE Glo2) / PPRO Drop Shadow glow + stepped opacity",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Close Approximation)",
+      "aeStatus": "Native (Close Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "neon-pulse",
+      "name": "Neon Pulse",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1.4,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "scale",
+        "glowIntensity",
+        "glowRadius",
+        "glowColor"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_glow",
+        "bcc_glow",
+        "deep_glow_2"
+      ],
+      "nativeFallback": "AE Native Glow (ADBE Glo2) / PPRO Drop Shadow continuous pulse",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Close Approximation)",
+      "aeStatus": "Native (Close Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "power-up",
+      "name": "Power Up",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0,
+      "defaultEasing": "backOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "glowIntensity",
+        "glowRadius",
+        "glowColor"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_glow",
+        "s_rays",
+        "bcc_lightRays",
+        "bcc_glow"
+      ],
+      "nativeFallback": "Native Scale overshoot + AE Glow / PPRO Drop Shadow",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "heavy",
+      "pproStatus": "Native (Partial Approximation)",
+      "aeStatus": "Native (Partial Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "zoom-burst",
+      "name": "Zoom Burst",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.42,
+      "defaultStagger": 0,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "radialBlur"
+      ],
+      "requiredEffects": [
+        "radialBlur"
+      ],
+      "optionalPlugins": [
+        "bcc_radialBlur",
+        "s_blurMotion"
+      ],
+      "nativeFallback": "Native Radial Blur + Scale 250% -> 100%",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "heavy",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "light-sweep",
+      "name": "Light Sweep",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "loop"
+      ],
+      "defaultDuration": 0.85,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "opacity",
+        "lightSweepPosition",
+        "highlightIntensity",
+        "glowColor"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "bcc_lightSweep",
+        "s_glint"
+      ],
+      "nativeFallback": "AE Native Glow / PPRO Drop Shadow highlight pulse",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Partial Approximation)",
+      "aeStatus": "Native (Partial Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "depth-push",
+      "name": "Depth Push",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.85,
+      "defaultStagger": 0.06,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "blur",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "bcc_lensBlur",
+        "s_blur",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "Native Gaussian Blur + Scale + Opacity",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "rubber-band",
+      "name": "Rubber Band",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.58,
+      "defaultStagger": 0.04,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scaleX",
+        "scaleY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Non-uniform Scale Width/Height keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "jump-cut-pop",
+      "name": "Jump Cut Pop",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.24,
+      "defaultStagger": 0.05,
+      "defaultEasing": "linear",
+      "properties": [
+        "posX",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Stepped Position & Scale keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "bounce-stack",
+      "name": "Bounce Stack",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "line",
+        "word",
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.46,
+      "defaultStagger": 0.12,
+      "defaultEasing": "backOut",
+      "properties": [
+        "posY",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native AE Line Text Animator / PPRO MOGRT-Whole Clip",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "sticker-peel",
+      "name": "Sticker Peel",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.48,
+      "defaultStagger": 0.06,
+      "defaultEasing": "backOut",
+      "properties": [
+        "posY",
+        "scale",
+        "rotation",
+        "opacity",
+        "shadowOpacity",
+        "shadowDistance",
+        "shadowSoftness"
+      ],
+      "requiredEffects": [
+        "dropShadow"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Transform + Drop Shadow keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "flash-cut",
+      "name": "Flash Cut",
+      "category": "reels",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.22,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Text-local Opacity + Scale keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "tracking-fade",
+      "name": "Tracking Fade",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.75,
+      "defaultStagger": 0.03,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "tracking",
+        "opacity",
+        "scaleX"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "AE Text Tracking Animator / PPRO Scale Width approx",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "film-title-drift",
+      "name": "Film Title Drift",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 1.4,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "scale",
+        "tracking",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Slow Scale + Opacity dissolve",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "impact-slam",
+      "name": "Impact Slam",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.52,
+      "defaultStagger": 0,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "posY",
+        "scaleX",
+        "scaleY",
+        "opacity",
+        "shakeIntensity",
+        "shakeFrequency"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_shake"
+      ],
+      "nativeFallback": "Seeded impact shake + Y squash keyframes",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Close Approximation)",
+      "aeStatus": "Native (Close Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "speed-slide",
+      "name": "Speed Slide",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.34,
+      "defaultStagger": 0,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "posX",
+        "skewX",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Exponential horizontal Position keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "flicker-on-off",
+      "name": "Flicker On/Off",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity",
+        "flickerIntensity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_flicker"
+      ],
+      "nativeFallback": "Stepped Opacity keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native (Equivalent)",
+      "aeStatus": "Native (Equivalent)",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "strobe-pop",
+      "name": "Strobe Pop",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in"
+      ],
+      "defaultDuration": 0.36,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Controlled text-local Scale + Opacity pulse",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "stomp",
+      "name": "Stomp",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.35,
+      "defaultStagger": 0.08,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "scale",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Scale overshoot + Y settle keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "line-lift",
+      "name": "Line Lift",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "line",
+        "word",
+        "character",
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.48,
+      "defaultStagger": 0.16,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "AE Line Text Animator / PPRO MOGRT or Whole Graphic",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "ticker-tape",
+      "name": "Ticker Tape",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 2.8,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "posX"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Linear constant-velocity Position X loop",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "paper-trail",
+      "name": "Paper Trail",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.62,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posX",
+        "posY",
+        "rotation",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Position + Rotation + Opacity keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "editorial-reveal",
+      "name": "Editorial Reveal",
+      "category": "aesthetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.65,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "cropLeft",
+        "cropFeather",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "crop"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Feathered Crop / AE Mask reveal",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "lower-third-slide",
+      "name": "Lower Third Slide",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.58,
+      "defaultStagger": 0,
+      "defaultEasing": "quartOut",
+      "properties": [
+        "cropRight",
+        "cropFeather",
+        "posX",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "crop"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Crop Wipe + X Slide on text layer",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "box-pop",
+      "name": "Box Pop",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.44,
+      "defaultStagger": 0.08,
+      "defaultEasing": "backOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Scale overshoot + Opacity keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "underline-draw",
+      "name": "Underline Draw",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "wipeCompletion",
+        "wipeAngle",
+        "wipeFeather",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "linearWipe"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Linear Wipe + Y rise",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "callout-pop",
+      "name": "Callout Pop",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.48,
+      "defaultStagger": 0,
+      "defaultEasing": "backOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "posY"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Staggered Scale + Opacity channels",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "subscribe-bounce",
+      "name": "Subscribe Bounce",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.62,
+      "defaultStagger": 0,
+      "defaultEasing": "springOut",
+      "properties": [
+        "posY",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Spring-eased Y + Scale keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "chapter-title-wipe",
+      "name": "Chapter Title Wipe",
+      "category": "corporate",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.56,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicInOut",
+      "properties": [
+        "wipeCompletion",
+        "wipeAngle",
+        "wipeFeather",
+        "posX"
+      ],
+      "requiredEffects": [
+        "linearWipe"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Linear Wipe + subtle Position X",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "flip-up",
+      "name": "Flip Up",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.52,
+      "defaultStagger": 0,
+      "defaultEasing": "backOut",
+      "properties": [
+        "tilt3d",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "basic3d"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Basic 3D Tilt effect",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "flashcard-flip",
+      "name": "Flashcard Flip",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "backOut",
+      "properties": [
+        "swivel3d",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "basic3d"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Basic 3D Swivel effect",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "cube-turn",
+      "name": "Cube Turn",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.56,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "swivel3d",
+        "posX",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "basic3d"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Basic 3D Swivel + Position X",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "spin-pop",
+      "name": "Spin Pop",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0.06,
+      "defaultEasing": "backOut",
+      "properties": [
+        "rotation",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Rotation + Scale + Opacity keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "tilt-swing",
+      "name": "Tilt Swing",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.78,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "rotation",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Damped oscillatory Rotation keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "wiggle-jelly",
+      "name": "Wiggle Jelly",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1.2,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "rotation",
+        "scaleX",
+        "scaleY"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Seamless periodic Rotation + Non-uniform Scale loop",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "shake-alert",
+      "name": "Shake Alert",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "shakeIntensity",
+        "shakeFrequency"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "s_shake"
+      ],
+      "nativeFallback": "Seeded Position X/Y + Rotation shake keyframes",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native (Close Approximation)",
+      "aeStatus": "Native (Close Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "spin-idle",
+      "name": "Spin Idle",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 4,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "rotation"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Linear 0° -> 360° Rotation loop",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "spring-up",
+      "name": "Spring Up",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.58,
+      "defaultStagger": 0.04,
+      "defaultEasing": "springOut",
+      "properties": [
+        "posY",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Adaptive Spring-sampled Position Y + Scale",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "rgb-glitch",
+      "name": "RGB Glitch",
+      "category": "glitch",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.45,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity",
+        "glitchIntensity",
+        "rgbSeparation",
+        "distortionAmount"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [
+        "bcc_videoGlitch",
+        "glitchify",
+        "s_distort"
+      ],
+      "nativeFallback": "Seeded horizontal displacement + digital opacity flicker (NO RGB split)",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "heavy",
+      "pproStatus": "Native (Partial Approximation)",
+      "aeStatus": "Native (Partial Approximation)",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "podcast-split",
+      "name": "Podcast Split",
+      "category": "captions",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "word",
+        "character"
+      ],
+      "phases": [
+        "in",
+        "in-out"
+      ],
+      "defaultDuration": 0.22,
+      "defaultStagger": 0.16,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "scale",
+        "opacity",
+        "color"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "ink-bleed",
+      "name": "Ink Bleed",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.75,
+      "defaultStagger": 0,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "blur",
+        "distortionAmount",
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "gaussianBlur",
+        "turbulentDisplace"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "s_distort"
+      ],
+      "nativeFallback": "Native Gaussian Blur + Turbulent Displace",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "heavy",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "chatgpt-color-flow",
+      "name": "ChatGPT Color Flow",
+      "category": "typography",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.68,
+      "defaultStagger": 0.04,
+      "defaultEasing": "cubicOut",
+      "properties": [
+        "posY",
+        "blur",
+        "opacity",
+        "color"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "AE Native Text Fill Animator / PPRO Whole-Graphic Blur + Motion (+ Tint approx)",
+      "fallbackQuality": "Partial Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "liquid-text-reveal",
+      "name": "Liquid Text Reveal",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.72,
+      "defaultStagger": 0,
+      "defaultEasing": "sineOut",
+      "properties": [
+        "distortionAmount",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "turbulentDisplace"
+      ],
+      "optionalPlugins": [
+        "displacer_pro",
+        "s_distort"
+      ],
+      "nativeFallback": "Native Turbulent Displace + Position Y",
+      "fallbackQuality": "Close Approximation",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "slide-up",
+      "name": "Slide Up",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slide-down",
+      "name": "Slide Down",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slide-left",
+      "name": "Slide In Left",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posX",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slide-right",
+      "name": "Slide In Right",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posX",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "glide",
+      "name": "Glide",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.75,
+      "defaultStagger": 0,
+      "defaultEasing": "easeInOut",
+      "properties": [
+        "posX",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "rise",
+      "name": "Rise",
+      "category": "slide",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.7,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "apple-blur",
+      "name": "Apple Blur",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word",
+        "line"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.65,
+      "defaultStagger": 0.035,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "posY",
+        "blur",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "gaussianBlur"
+      ],
+      "optionalPlugins": [
+        "s_blur",
+        "bcc_gaussianBlur"
+      ],
+      "nativeFallback": "Native Gaussian Blur + Position Y + Opacity",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "bullet-train",
+      "name": "Bullet Train",
+      "category": "kinetic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.32,
+      "defaultStagger": 0,
+      "defaultEasing": "expoOut",
+      "properties": [
+        "posX",
+        "dirBlurLength",
+        "dirBlurAngle",
+        "scaleX",
+        "scaleY",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "directionalBlur"
+      ],
+      "optionalPlugins": [
+        "s_blurDirectional",
+        "bcc_directionalBlur"
+      ],
+      "nativeFallback": "Native Directional Blur + Non-uniform Scale + Position X",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "moderate",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "approximate"
+    },
+    {
+      "id": "feather-wipe",
+      "name": "Feather Wipe",
+      "category": "cinematic",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.7,
+      "defaultStagger": 0,
+      "defaultEasing": "sineInOut",
+      "properties": [
+        "wipeCompletion",
+        "wipeAngle",
+        "wipeFeather",
+        "posX",
+        "opacity"
+      ],
+      "requiredEffects": [
+        "linearWipe"
+      ],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Feathered Linear Wipe + Position X",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "pop-in",
+      "name": "Pop In",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slam-bounce",
+      "name": "Slam Bounce",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "stomp-slam",
+      "name": "Stomp Slam",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.38,
+      "defaultStagger": 0,
+      "defaultEasing": "overshoot",
+      "properties": [
+        "scale",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "squash-pop",
+      "name": "Squash Pop",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full",
+        "character",
+        "word"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.65,
+      "defaultStagger": 0.04,
+      "defaultEasing": "elasticOut",
+      "properties": [
+        "scaleX",
+        "scaleY",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Non-uniform Scale Width/Height keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "hop-in",
+      "name": "Hop In",
+      "category": "bounce",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.6,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "punch",
+      "name": "Punch",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.4,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "podcast-pop",
+      "name": "Podcast Pop",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.28,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOutQuint",
+      "properties": [
+        "scale",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "flicker-flash",
+      "name": "Flicker Flash",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.45,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "3d-tilt",
+      "name": "3D Tilt",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.75,
+      "defaultStagger": 0,
+      "defaultEasing": "spring",
+      "properties": [
+        "scale",
+        "rotation",
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "tilt-pop",
+      "name": "Tilt Pop",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "scale",
+        "rotation",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "tilt-pop-right",
+      "name": "Tilt Pop Right",
+      "category": "viral",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "in",
+        "out",
+        "in-out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "easeOut",
+      "properties": [
+        "scale",
+        "rotation",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "fade-out",
+      "name": "Fade Out",
+      "category": "exit",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "linear",
+      "properties": [
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "slide-down-out",
+      "name": "Slide Down Out",
+      "category": "exit",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "out"
+      ],
+      "defaultDuration": 0.55,
+      "defaultStagger": 0,
+      "defaultEasing": "easeIn",
+      "properties": [
+        "posY",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "scale-out",
+      "name": "Scale Out",
+      "category": "exit",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "out"
+      ],
+      "defaultDuration": 0.5,
+      "defaultStagger": 0,
+      "defaultEasing": "easeIn",
+      "properties": [
+        "scale",
+        "opacity"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "heartbeat",
+      "name": "Heartbeat",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 0.85,
+      "defaultStagger": 0,
+      "defaultEasing": "easeInOut",
+      "properties": [
+        "scale"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    },
+    {
+      "id": "float-loop",
+      "name": "Yo-Yo Float",
+      "category": "loop",
+      "schemaVersion": 5,
+      "hosts": [
+        "PPRO",
+        "AEFT"
+      ],
+      "scopes": [
+        "full"
+      ],
+      "phases": [
+        "loop"
+      ],
+      "defaultDuration": 1.5,
+      "defaultStagger": 0,
+      "defaultEasing": "easeInOut",
+      "properties": [
+        "posY"
+      ],
+      "requiredEffects": [],
+      "optionalPlugins": [],
+      "nativeFallback": "Native Keyframes",
+      "fallbackQuality": "Equivalent",
+      "performanceCost": "lightweight",
+      "pproStatus": "Native Adobe",
+      "aeStatus": "Native Adobe",
+      "previewFidelity": "exact"
+    }
+  ]
+}

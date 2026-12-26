@@ -1,0 +1,19 @@
+Text Motion Native v1.0.0-rc.1 - CEP 11 Panel
+
+Production Install
+1. Close Adobe Premiere Pro 2023 and Adobe After Effects 2023 before installing or updating.
+2. Run TextMotionNative-Setup-v1.0.0-rc.1.exe (or scripts\install-cep.ps1 from workspace).
+3. Start Premiere Pro 2023 (23.6.0) or After Effects 2023 (23.x).
+4. Open Window > Extensions > Text Motion Native.
+5. Select an editable text graphic or text layer, pick an animation preset, customize parameters, and click Apply Animation.
+
+Package Scope
+This installer deploys only the per-user CEP 11 panel and its native ExtendScript adapters.
+It does not install proprietary third-party plugins, modify unrelated Adobe extensions, or force PlayerDebugMode unless explicitly opted in.
+
+Saved Presets
+- Custom user presets saved in the extension persist to Documents\TextMotion\user-presets.json.
+- js\presets.user.js is also preserved across upgrades and backups are stored under %LOCALAPPDATA%\TextMotionNative\cep-backups.
+
+Release Candidate Notice
+Live interactive host verification on Premiere Pro 23.6.0 and After Effects 23.x is tracked in docs\LIVE_HOST_VERIFICATION.md.

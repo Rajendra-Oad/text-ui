@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionList>
+  <Extension Id="com.textmotionnative.panel">
+    <HostList>
+      <Host Name="PPRO" Port="18742" />
+      <Host Name="AEFT" Port="18743" />
+    </HostList>
+  </Extension>
+</ExtensionList>

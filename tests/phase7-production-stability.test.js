@@ -1,0 +1,494 @@
+'use strict';
+
+var assert = require('assert');
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+var rootDir = path.join(__dirname, '..');
+var extDir = path.join(rootDir, 'extension');
+
+global.window = global;
+require(path.join(extDir, 'js', 'presets.js'));
+require(path.join(extDir, 'js', 'presets.user.js'));
+require(path.join(extDir, 'js', 'inventory-data.js'));
+var easing = require(path.join(extDir, 'js', 'core', 'easing.js'));
+var schema = require(path.join(extDir, 'js', 'core', 'preset-schema.js'));
+var effectRegistry = require(path.join(extDir, 'js', 'core', 'effect-registry.js'));
+var segmentation = require(path.join(extDir, 'js', 'core', 'text-segmentation.js'));
+var captionTiming = require(path.join(extDir, 'js', 'core', 'caption-timing.js'));
+var pluginDiscovery = require(path.join(extDir, 'js', 'core', 'plugin-discovery.js'));
+var pluginAdapters = require(path.join(extDir, 'js', 'core', 'plugin-adapters.js'));
+require(path.join(extDir, 'js', 'core', 'phase5-library.js'));
+var evaluator = require(path.join(extDir, 'js', 'core', 'evaluator.js'));
+var registry = require(path.join(extDir, 'js', 'core', 'animation-registry.js'));
+var keyframeGen = require(path.join(extDir, 'js', 'core', 'keyframe-generator.js'));
+var capabilities = require(path.join(extDir, 'js', 'core', 'capabilities.js'));
+
+console.log('--- Running Phase 7 Production Stability & Release Candidate Tests ---');
+
+// ---------------------------------------------------------------------------
+// 1. Deployment Version Consistency & Installer Definition Validation (7.1, 7.17, 7.22)
+// ---------------------------------------------------------------------------
+assert.strictEqual(capabilities.get('PPRO').hostId, 'PPRO');
+assert.strictEqual(global.TM.BUILD_VERSION, '1.0.0-rc.1', 'Phase 7 RC build must be labeled 1.0.0-rc.1 until live Adobe verification completes');
+
+var manifestXml = fs.readFileSync(path.join(extDir, 'CSXS', 'manifest.xml'), 'utf8');
+assert(/ExtensionBundleVersion="1\.0\.0"/.test(manifestXml), 'CEP manifest must use numeric ExtensionBundleVersion="1.0.0"');
+assert(!/1\.0\.0-rc/.test(manifestXml), 'Adobe CSXS manifest Version attributes must stay numeric (no -rc suffix)');
+
+var issSrc = fs.readFileSync(path.join(rootDir, 'installer', 'TextMotionNative.iss'), 'utf8');
+assert(/#define ProductVersion "1\.0\.0-rc\.1"/.test(issSrc), 'Inno Setup ProductVersion must match 1.0.0-rc.1');
+assert(/OutputBaseFilename=TextMotionNative-Setup-v\{#ProductVersion\}/.test(issSrc), 'Installer output name must include version');
+assert(/Presets\.user\.js|presets\.user\.js/i.test(issSrc) && /onlyifdoesntexist/.test(issSrc), 'Installer must preserve presets.user.js');
+assert(/CurStepChanged/.test(issSrc) && /cep-backups/.test(issSrc), 'Installer must back up existing CEP extension before upgrading');
+
+var recoverPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'recover-cep-production.ps1'), 'utf8');
+assert(recoverPs1.indexOf('jsx\\host.jsx') === -1, 'recover-cep-production.ps1 must not reference obsolete jsx\\host.jsx');
+assert(recoverPs1.indexOf('host\\ppro\\index.jsx') !== -1 && recoverPs1.indexOf('host\\ae\\index.jsx') !== -1);
+
+var verifyPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'verify-cep-install.ps1'), 'utf8');
+assert(verifyPs1.indexOf('phase5-library.js') !== -1 && verifyPs1.indexOf('ExtensionBundleVersion') !== -1 && verifyPs1.indexOf('Duplicate') !== -1);
+
+console.log('PASS: Version Consistency (v1.0.0-rc.1), Numeric CEP Manifest (1.0.0), Installer & Recovery Checks');
+
+// ---------------------------------------------------------------------------
+// 2. Host Connection Honesty (7.2) & Unsupported/Offline Lifecycle
+// ---------------------------------------------------------------------------
+var connCtx = { TM: { host: { getHostId: function () { return 'PPRO'; } } }, window: null };
+connCtx.window = connCtx;
+vm.createContext(connCtx);
+vm.runInContext(fs.readFileSync(path.join(extDir, 'js', 'core', 'selection.js'), 'utf8'), connCtx);
+
+// Runtime missing `version` or `bridge:false` MUST NOT claim Connected
+connCtx.TM.selection.updateFromHost({ ok: true, bridge: false, version: '' }, { ok: false });
+assert.strictEqual(connCtx.TM.selection.getState().connected, false, 'Host missing bridge=true/version must NOT show connected');
+connCtx.TM.selection.updateFromHost({ ok: true, bridge: true, version: '23.6.0', sequence: 'Main', fps: 29.97 }, { ok: true, graphics: 1, clip: 'Hello World', durationSec: 4.0, hasVectorMotion: true });
+assert.strictEqual(connCtx.TM.selection.getState().connected, true, 'Verified PPRO 23.6.0 bridge response must set connected=true');
+
+console.log('PASS: Non-Misleading Host Connection Validation (Premiere 23.6.0)');
+
+// ---------------------------------------------------------------------------
+// 3. Premiere Pro Host Adapter Fixes (7.3, 7.4, 7.5, 7.8):
+//    - tmTestPluginEffect selection via s.sel (fixed s.clips crash)
+//    - coerceVec2 + Motion fallback if Vector Motion Position invalid/non-vector
+//    - findQEClip tolerance > 1 frame at 23.976fps & differing QE item names
+//    - readText multi-component scan
+//    - 8 framerates timing accuracy
+// ---------------------------------------------------------------------------
+function toSec(t) { return (t && typeof t === 'object' && t.seconds !== undefined) ? t.seconds : Number(t || 0); }
+function makeProp(dn, mn, initVal, opts) {
+  opts = opts || {};
+  var keys = [], val = initVal, tv = false;
+  return {
+    displayName: dn, matchName: mn,
+    areKeyframesSupported: function () { return opts.kf !== false; },
+    setTimeVarying: function (b) { tv = !!b; if (!b) keys = []; },
+    isTimeVarying: function () { return tv || keys.length > 0; },
+    getValue: function () { return val; },
+    setValue: function (v) { if (opts.failWrite) throw new Error('Simulated param failure'); val = v; },
+    getValueAtKey: function (tm) {
+      var ts = toSec(tm);
+      for (var i = 0; i < keys.length; i++) if (Math.abs(keys[i].t - ts) < 0.002) return Array.isArray(keys[i].v) ? keys[i].v.slice() : keys[i].v;
+      return val;
+    },
+    getValueAtTime: function (tm) { return keys.length ? this.getValueAtKey(tm) : val; },
+    addKey: function (tm) { tv = true; var ts = toSec(tm); for (var i = 0; i < keys.length; i++) if (Math.abs(keys[i].t - ts) < 0.002) return; keys.push({ t: ts, v: Array.isArray(val) ? val.slice() : val }); },
+    setValueAtKey: function (tm, v) {
+      if (opts.failWrite) throw new Error('Simulated param failure');
+      var ts = toSec(tm);
+      for (var i = 0; i < keys.length; i++) if (Math.abs(keys[i].t - ts) < 0.002) { keys[i].v = v; return; }
+      keys.push({ t: ts, v: v });
+    },
+    setInterpolationTypeAtKey: function () {},
+    removeKey: function (tm) { var ts = toSec(tm); keys = keys.filter(function (k) { return Math.abs(k.t - ts) > 0.002; }); },
+    getKeys: function () { return keys.map(function (k) { return { seconds: k.t }; }); }
+  };
+}
+function mkColl(arr) {
+  var o = { get numItems() { return arr.length; } };
+  for (var i = 0; i < 20; i++) (function (k) { Object.defineProperty(o, k, { get: function () { return arr[k]; }, enumerable: true, configurable: true }); }(i));
+  return o;
+}
+
+var pproJsx = fs.readFileSync(path.join(extDir, 'host', 'ppro', 'index.jsx'), 'utf8');
+function runPproScenario(opts) {
+  opts = opts || {};
+  var rawComps = opts.comps.slice();
+  var clip = {
+    name: opts.clipName || 'Graphic',
+    start: { seconds: opts.startSec || 0 },
+    end: { seconds: (opts.startSec || 0) + (opts.durSec || 4) },
+    inPoint: { seconds: opts.inPointSec || 0 },
+    outPoint: { seconds: (opts.inPointSec || 0) + (opts.durSec || 4) },
+    components: mkColl(rawComps),
+    _rawComps: rawComps
+  };
+  var audioClip = { name: 'Audio Bed', mediaType: 'Audio', start: { seconds: 0 }, end: { seconds: 4 } };
+  var qeItem = {
+    name: opts.qeName || clip.name,
+    start: { secs: opts.qeStartSecs !== undefined ? opts.qeStartSecs : clip.start.seconds },
+    addVideoEffect: function (fx) {
+      if (fx._name === 'Gaussian Blur') {
+        rawComps.push({ displayName: 'Gaussian Blur', matchName: 'AE.ADBE Gaussian Blur 2', properties: mkColl([makeProp('Blurriness', 'AE.ADBE Gaussian Blur 2-0001', 0)]) });
+        return true;
+      }
+      if (fx._name === 'S_Shake') {
+        rawComps.push({ displayName: 'S_Shake', matchName: 'S_Shake', properties: mkColl([makeProp('Amplitude', 'Amplitude', 1)]) });
+        return true;
+      }
+      return false;
+    },
+    removeVideoEffectAt: function (idx) { rawComps.splice(idx, 1); return true; }
+  };
+  var fpsRate = opts.fps || 23.976;
+  var sb = {
+    $: {},
+    Time: function () { this.seconds = 0; },
+    Folder: { myDocuments: { fsName: rootDir } },
+    app: {
+      version: '23.6.0',
+      enableQE: function () {},
+      project: {
+        activeSequence: {
+          name: 'TestSeq', frameSizeHorizontal: 1920, frameSizeVertical: 1080,
+          getSettings: function () { return { videoFrameRate: { seconds: 1 / fpsRate } }; },
+          getSelection: function () { return opts.withLeadingAudio ? [audioClip, clip] : [clip]; }
+        }
+      }
+    },
+    qe: {
+      project: {
+        getVideoEffectByName: function (nm) { return { _name: nm }; },
+        getVideoEffectList: function () { return ['Gaussian Blur', 'S_Shake']; },
+        getActiveSequence: function () {
+          return { numVideoTracks: 1, getVideoTrackAt: function () { return { numItems: 1, getItemAt: function () { return qeItem; } }; } };
+        }
+      }
+    }
+  };
+  vm.createContext(sb);
+  vm.runInContext(pproJsx, sb);
+  return { sb: sb, clip: clip };
+}
+
+// 3a. Test tmTestPluginEffect with leading Audio clip (fixed s.clips crash)
+var plugScenario = runPproScenario({
+  withLeadingAudio: true,
+  comps: [
+    { displayName: 'Motion', matchName: 'AE.ADBE Motion', properties: mkColl([makeProp('Position', 'Pos', [0.5, 0.5]), makeProp('Scale', 'Sc', 100)]) },
+    { displayName: 'Opacity', matchName: 'AE.ADBE Opacity', properties: mkColl([makeProp('Opacity', 'Op', 100)]) }
+  ]
+});
+var testPlugOut = JSON.parse(plugScenario.sb.$._TMN_.testPluginEffect(JSON.stringify({ confirmed: true, pluginId: 's_shake', displayName: 'S_Shake', matchNameCandidates: ['S_Shake'] })));
+assert.strictEqual(testPlugOut.ok, true, 'tmTestPluginEffect must succeed even when selection includes leading Audio clip');
+assert.strictEqual(testPlugOut.insertedAndVerified, true);
+
+// 3b. Vector Motion with broken/scalar Position falls back cleanly to Motion.Position + differing QE name + 23.976fps drift
+var vecFallbackScenario = runPproScenario({
+  fps: 23.976,
+  clipName: 'Title Clip (Hello)',
+  qeName: 'Graphic', // Differing QE TrackItem name!
+  startSec: 2.0,
+  qeStartSecs: 2.0417, // 1 frame delta at 23.976fps (> old 0.04s bug!)
+  inPointSec: 4.5,
+  comps: [
+    { displayName: 'Vector Motion', matchName: 'AE.ADBE Vector Motion', properties: mkColl([makeProp('Position', 'VecPos', 0, { kf: false }), makeProp('Scale', 'VecSc', 100)]) },
+    { displayName: 'Motion', matchName: 'AE.ADBE Motion', properties: mkColl([makeProp('Position', 'MotPos', [0.5, 0.5]), makeProp('Scale', 'MotSc', 100)]) },
+    { displayName: 'Opacity', matchName: 'AE.ADBE Opacity', properties: mkColl([makeProp('Opacity', 'Op', 100)]) },
+    { displayName: 'Custom Text Layer', matchName: 'CustomText', properties: mkColl([makeProp('Source Text', 'ADBE Text Document', JSON.stringify({ textEditValue: 'Hello World' }))]) }
+  ]
+});
+var selMeta = JSON.parse(vecFallbackScenario.sb.$._TMN_.getSelection());
+assert.strictEqual(selMeta.text.readable, true, 'Localized/renamed component with Source Text must be discovered');
+assert.strictEqual(selMeta.text.text, 'Hello World');
+
+var appleBlurPlan = keyframeGen.generate(registry.getById('apple-blur'), { phase: 'in', duration: 0.65 }, { hostId: 'PPRO', fps: 23.976, clipDurationSec: 4.0 });
+var appleRes = JSON.parse(vecFallbackScenario.sb.$._TMN_.applyAnimationPlan(JSON.stringify({ mode: 'replace', plan: appleBlurPlan })));
+assert.strictEqual(appleRes.ok, true, 'Apple Blur at 23.976fps with Vector Motion->Motion fallback & differing QE name failed: ' + JSON.stringify(appleRes));
+assert.strictEqual(appleRes.details[0].motionFallbackUsed, true, 'Must report automatic Vector Motion -> Motion fallback');
+assert.strictEqual(appleRes.details[0].transformComponent, 'Motion');
+assert(appleRes.details[0].effectsApplied.indexOf('gaussianBlur') !== -1, 'QE Gaussian Blur must insert cleanly under 23.976fps timing');
+
+// 3c. Comma string Position ('0.5, 0.5') coerces safely; non-2D Position fails clearly with diagnostic info
+var strPosScenario = runPproScenario({
+  comps: [
+    { displayName: 'Vector Motion', matchName: 'AE.ADBE Vector Motion', properties: mkColl([makeProp('Position', 'VecPos', '0.500, 0.500'), makeProp('Scale', 'VecSc', 100)]) },
+    { displayName: 'Opacity', matchName: 'AE.ADBE Opacity', properties: mkColl([makeProp('Opacity', 'Op', 100)]) }
+  ]
+});
+assert.strictEqual(JSON.parse(strPosScenario.sb.$._TMN_.applyAnimationPlan(JSON.stringify({ mode: 'replace', plan: appleBlurPlan }))).ok, true, 'Comma string Position vector must coerce cleanly');
+
+// 3d. All 8 framerates timing & clip bounds check (7.5)
+var framerates = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
+for (var fi = 0; fi < framerates.length; fi++) {
+  var fps = framerates[fi];
+  var gp = keyframeGen.generate(registry.getById('pop-and-drop'), { phase: 'in-out', duration: 0.45 }, { hostId: 'PPRO', fps: fps, clipDurationSec: 2.5 });
+  assert(gp.totalDuration <= 2.501, 'Timing exceeded clip bounds at ' + fps + 'fps');
+  var opK = gp.tracks.opacity;
+  assert(opK[0].tSec >= 0 && opK[opK.length - 1].tSec <= 2.501, 'Keyframes out of clip range at ' + fps + 'fps');
+}
+
+console.log('PASS: Premiere Adapter Production Hardening (Plugin Test Fix, Vector->Motion Fallback, 23.976fps QE Match, 8 FPS)');
+
+// ---------------------------------------------------------------------------
+// 4. Pipeline Trace, Production Diagnostics Export & PII Safety (7.3, 7.16)
+// ---------------------------------------------------------------------------
+var pipeCtx = {
+  TM: {}, console: console, Math: Math, Date: Date, JSON: JSON,
+  localStorage: { getItem: function () { return null; }, setItem: function () {} },
+  setTimeout: setTimeout, clearTimeout: clearTimeout,
+  document: { body: { setAttribute: function () {} }, getElementById: function () { return null; } },
+  __adobe_cep__: {}, location: { search: '?host=PPRO' }, SystemPath: { EXTENSION: 'ext' },
+  CSInterface: function () {
+    this.getHostEnvironment = function () { return { appName: 'PPRO' }; };
+    this.getSystemPath = function () { return extDir; };
+    this.evalScript = function (scr, cb) {
+      if (scr.indexOf('typeof $._TMN_') === 0) cb('OK|HOST_LOADED');
+      else if (scr.indexOf('$._TMN_.applyAnimationPlan(') === 0) {
+        cb(JSON.stringify({ ok: true, verified: true, applied: 1, details: [{ partialNotices: [] }] }));
+      } else cb(JSON.stringify({ ok: true }));
+    };
+  }
+};
+pipeCtx.window = pipeCtx;
+vm.createContext(pipeCtx);
+[
+  'js/presets.js', 'js/presets.user.js', 'js/inventory-data.js',
+  'js/core/easing.js', 'js/core/preset-schema.js', 'js/core/effect-registry.js',
+  'js/core/text-segmentation.js', 'js/core/caption-timing.js', 'js/core/plugin-discovery.js',
+  'js/core/plugin-adapters.js', 'js/core/phase5-library.js', 'js/core/animation-registry.js',
+  'js/core/evaluator.js', 'js/core/keyframe-generator.js', 'js/core/capabilities.js',
+  'js/core/host-bridge.js', 'js/core/selection.js', 'js/services/diagnostics.js',
+  'js/services/application-controller.js'
+].forEach(function (rel) { vm.runInContext(fs.readFileSync(path.join(extDir, rel), 'utf8'), pipeCtx, { filename: rel }); });
+
+pipeCtx.TM.host.init(function () {});
+pipeCtx.TM.selection.updateFromHost({ ok: true, bridge: true, version: '23.6.0', sequence: 'Main', fps: 30 }, { ok: true, graphics: 1, clip: 'Title', durationSec: 4.0, hasVectorMotion: true });
+
+var pipeRes = null;
+pipeCtx.TM.controller.apply(registry.getById('apple-blur'), { phase: 'in', duration: 0.65 }, { scope: 'full', mode: 'replace' }, function (r) { pipeRes = r; });
+assert(pipeRes && pipeRes.ok && pipeRes.pipelineTrace, 'Controller must attach structured pipelineTrace');
+assert(pipeRes.pipelineTrace.stages.some(function (s) { return s.stage === 'readback' && s.ok === true; }), 'Pipeline trace must confirm readback stage');
+var exported = JSON.parse(pipeCtx.TM.diagnostics.exportReport());
+assert.strictEqual(exported.buildVersion, '1.0.0-rc.1');
+assert.strictEqual(exported.hostVersion, '23.6.0');
+assert(exported.lastPipelineTrace && exported.lastRollbackStatus === 'None needed');
+assert(!/C:\\Users\\dakar/i.test(JSON.stringify(exported)), 'Exported diagnostic report must omit personal Windows username path');
+
+// Version mismatch detection
+pipeCtx.cep = { fs: { readFile: function () { return { err: 0, data: 'ExtensionBundleVersion="0.6.0"' }; } } };
+var deployChk = pipeCtx.TM.diagnostics.verifyDeployment();
+assert.strictEqual(deployChk.versionMatch, false, 'Stale 0.6.0 manifest vs 1.0.0-rc.1 MUST be flagged mismatch');
+
+console.log('PASS: 9-Stage Pipeline Trace, Diagnostics Report (No PII) & Deployment Mismatch Detection');
+
+// ---------------------------------------------------------------------------
+// 5. Memory Leak & Extended Stability Test (100 Switches / 100 Hovers / 100 Params / 10 Mounts) (7.14)
+// ---------------------------------------------------------------------------
+var rafNext = 1;
+var activeRafs = {};
+var htmlText = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
+var leakDom = {};
+function mkLeakEl(tag, id) {
+  var lst = {};
+  var n = {
+    tagName: (tag || 'DIV').toUpperCase(), id: id || '', style: {}, children: [], value: '', checked: true, hidden: false,
+    disabled: false, textContent: '', title: '', attrs: {},
+    classList: { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } },
+    setAttribute: function (k, v) { n.attrs[k] = String(v); }, getAttribute: function (k) { return n.attrs[k] || null; },
+    appendChild: function (c) { n.children.push(c); return c; },
+    addEventListener: function (e, fn) { (lst[e] = lst[e] || []).push(fn); }, removeEventListener: function () {},
+    querySelector: function (q) { return q === '.tm-card-glyph' ? (n._g || (n._g = mkLeakEl('SPAN'))) : (n._t || (n._t = mkLeakEl('DIV'))); },
+    querySelectorAll: function () { return []; }
+  };
+  Object.defineProperty(n, 'innerHTML', { get: function () { return ''; }, set: function (h) { n.children = []; var re = /id="([^"]+)"/g, m; while ((m = re.exec(String(h))) !== null) if (!leakDom[m[1]]) leakDom[m[1]] = mkLeakEl('DIV', m[1]); } });
+  if (id) leakDom[id] = n;
+  return n;
+}
+var lr = /id="([^"]+)"/g, lm; while ((lm = lr.exec(htmlText)) !== null) mkLeakEl('DIV', lm[1]);
+leakDom['tm-preview-text'].value = 'Hello World';
+
+var leakCtx = {
+  TM: {}, console: console, Math: Math, Date: Date, JSON: JSON,
+  localStorage: { getItem: function () { return null; }, setItem: function () {} },
+  performance: { now: function () { return 0; } },
+  requestAnimationFrame: function (cb) { var id = rafNext++; activeRafs[id] = cb; return id; },
+  cancelAnimationFrame: function (id) { delete activeRafs[id]; },
+  setTimeout: setTimeout, clearTimeout: clearTimeout,
+  document: { readyState: 'complete', hidden: false, body: mkLeakEl('BODY'), head: mkLeakEl('HEAD'), getElementById: function (id) { return leakDom[id] || null; }, createElement: function (t) { return mkLeakEl(t); }, querySelectorAll: function () { return []; }, addEventListener: function () {} }
+};
+leakCtx.window = leakCtx;
+vm.createContext(leakCtx);
+[
+  'js/presets.js', 'js/presets.user.js', 'js/inventory-data.js',
+  'js/core/easing.js', 'js/core/preset-schema.js', 'js/core/effect-registry.js',
+  'js/core/text-segmentation.js', 'js/core/caption-timing.js', 'js/core/plugin-discovery.js',
+  'js/core/plugin-adapters.js', 'js/core/phase5-library.js', 'js/core/animation-registry.js',
+  'js/core/evaluator.js', 'js/core/keyframe-generator.js', 'js/core/capabilities.js',
+  'js/core/host-bridge.js', 'js/core/selection.js', 'js/services/preview-renderer.js',
+  'js/services/application-controller.js', 'js/services/parameter-inspector.js',
+  'js/services/preset-manager.js', 'js/services/diagnostics.js', 'js/ui/tab-animations.js'
+].forEach(function (rel) { vm.runInContext(fs.readFileSync(path.join(extDir, rel), 'utf8'), leakCtx, { filename: rel }); });
+
+leakCtx.TM.preview.init();
+for (var mCycle = 0; mCycle < 10; mCycle++) {
+  leakCtx.TM.ui.animations.mount(leakDom['tab-animations'], {});
+}
+assert.strictEqual(leakCtx.TM.selection.getListenerCount(), 1, 'Repeated mounts must NOT leak selection listeners (got ' + leakCtx.TM.selection.getListenerCount() + ')');
+
+var allList = leakCtx.TM.registry.getAll();
+for (var swi = 0; swi < 100; swi++) {
+  var pPick = allList[swi % allList.length];
+  leakCtx.TM.ui.animations.selectById(pPick.id);
+}
+for (var hvi = 0; hvi < 100; hvi++) {
+  var gEl = mkLeakEl('SPAN');
+  leakCtx.TM.preview.playCardGlyph(gEl, allList[hvi % allList.length]);
+  leakCtx.TM.preview.stopCardGlyph(gEl);
+}
+for (var pai = 0; pai < 100; pai++) {
+  leakCtx.TM.preview.playPreset(allList[0], { duration: 0.4 + (pai % 5) * 0.1, blurIntensity: 10 + (pai % 20) });
+}
+assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 1, 'After 100 switches/hovers, only the 1 selected card loop may remain active');
+leakCtx.TM.preview.destroy();
+assert.strictEqual(Object.keys(activeRafs).length, 0, 'destroy() must cancel all active RAF loops (0 leaked frames)');
+
+// ---------------------------------------------------------------------------
+// 6. Compatibility Verification Matrix Validation (7.9)
+// ---------------------------------------------------------------------------
+var matrixPath = path.join(rootDir, 'artifacts', 'phase7', 'animation-verification-matrix.json');
+var matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
+assert.strictEqual(matrix.liveHostVerified, false, 'Matrix must honestly mark liveHostVerified=false until Adobe execution completes');
+assert.strictEqual(matrix.summary.totalPresets, 92, 'Matrix must cover all 92 presets');
+assert.strictEqual(matrix.summary.verifiedNativeInLiveHost, 0, 'No preset may claim Verified Native without live Adobe execution');
+assert.strictEqual(matrix.presets.length, 92);
+
+console.log('PASS: Extended 100x Stability & Leak Prevention (0 Leaked RAFs/Listeners) & Matrix Audit (92 Presets)');
+
+// ---------------------------------------------------------------------------
+// 7. GitHub Auto-Updater Tests (SemVer, Classification, Preset Preservation, Offline)
+// ---------------------------------------------------------------------------
+var os = require('os');
+var updater = require(path.join(extDir, 'js', 'services', 'updater.js'));
+
+// 7a. Manifest enables Node.js & mixed context; install script supports -UserScope & includes updater.js
+assert(/--enable-nodejs/.test(manifestXml) && /--mixed-context/.test(manifestXml), 'manifest.xml must enable --enable-nodejs and --mixed-context');
+var installPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'install-cep.ps1'), 'utf8');
+assert(/-UserScope|\$UserScope/.test(installPs1), 'install-cep.ps1 must expose -UserScope switch');
+assert(installPs1.indexOf('js\\services\\updater.js') !== -1, 'install-cep.ps1 must verify js\\services\\updater.js');
+var htmlForUpdater = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
+assert(htmlForUpdater.indexOf('id="tm-update-banner"') !== -1 && htmlForUpdater.indexOf('id="tm-btn-check-updates"') !== -1, 'index.html must include update banner and Check for Updates button');
+assert(htmlForUpdater.indexOf('js/services/updater.js') !== -1, 'index.html must load js/services/updater.js');
+
+// 7b. SemVer comparison
+assert.strictEqual(updater.compareSemVer('1.0.0', '1.0.1'), -1, '1.0.0 < 1.0.1');
+assert.strictEqual(updater.compareSemVer('1.0.0', '1.2.0'), -1, '1.0.0 < 1.2.0');
+assert.strictEqual(updater.compareSemVer('1.0.0', '2.0.0'), -1, '1.0.0 < 2.0.0');
+assert.strictEqual(updater.compareSemVer('v1.2.3', '1.2.3'), 0, 'v1.2.3 == 1.2.3');
+assert.strictEqual(updater.compareSemVer('2.0.0', '1.9.9'), 1, '2.0.0 > 1.9.9');
+assert.strictEqual(updater.compareSemVer('1.0.0-rc.1', '1.0.0'), 0, 'prerelease stripped for major.minor.patch comparison');
+assert.strictEqual(updater.parseSemVer('invalid-tag'), null, 'invalid SemVer must return null');
+
+// 7c. Update type classification (SemVer fallback, explicit tags, JSON metadata, native assets)
+var cPatch = updater.classifyUpdate('1.0.0', '1.0.1', { name: 'Stability patch', body: '- Fixed scrubbing offset', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }], html_url: 'https://example.com/rel/1.0.1' });
+assert.strictEqual(cPatch.updateType, 'bugfix');
+assert.strictEqual(cPatch.badgeLabel, 'BUG FIX');
+assert.strictEqual(cPatch.badgeColor, '#B45309');
+assert.strictEqual(cPatch.requiresRestart, false);
+
+var cMinor = updater.classifyUpdate('1.0.0', '1.2.0', { name: 'New presets', body: '- Added 6 bounce presets', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }] });
+assert.strictEqual(cMinor.updateType, 'feature');
+assert.strictEqual(cMinor.badgeLabel, 'FEATURE');
+assert.strictEqual(cMinor.badgeColor, '#1D64D8');
+
+var cMajor = updater.classifyUpdate('1.0.0', '2.0.0', { name: 'TextMotion 2.0', body: '- Engine rewrite', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }] });
+assert.strictEqual(cMajor.updateType, 'version');
+assert.strictEqual(cMajor.badgeLabel, 'MAJOR');
+assert.strictEqual(cMajor.badgeColor, '#6D28D9');
+
+var cNative = updater.classifyUpdate('1.0.0', '1.0.2', { name: 'Native runtime update', body: '- Updated Windows installer', assets: [{ name: 'TextMotionNative-Setup.exe', browser_download_url: 'https://example.com/setup.exe' }] });
+assert.strictEqual(cNative.updateType, 'native');
+assert.strictEqual(cNative.badgeLabel, 'NATIVE');
+assert.strictEqual(cNative.badgeColor, '#B91C1C');
+assert.strictEqual(cNative.requiresRestart, true);
+
+var cAex = updater.classifyUpdate('1.0.0', '1.0.3', { name: 'Plugin bundle', body: 'Updated plugin binary', assets: [{ name: 'TextMotion.aex', browser_download_url: 'https://example.com/TextMotion.aex' }] });
+assert.strictEqual(cAex.updateType, 'native');
+assert.strictEqual(cAex.requiresRestart, true);
+
+var cTagOverride = updater.classifyUpdate('1.0.0', '1.0.1', { name: '[feat] Quick caption toggle', body: 'Added shortcut', assets: [] });
+assert.strictEqual(cTagOverride.updateType, 'feature', '[feat] tag must override patch SemVer fallback');
+
+var cJsonOverride = updater.classifyUpdate('1.0.0', '1.0.1', {
+  name: 'Release 1.0.1',
+  body: '<!-- tm-update: {"type":"major","summary":"Breaking preset schema update"} -->\n- Migrates presets',
+  assets: []
+});
+assert.strictEqual(cJsonOverride.updateType, 'version', 'JSON metadata block must override SemVer fallback');
+assert.strictEqual(cJsonOverride.summary, 'Breaking preset schema update');
+
+// 7d. Preserve js/presets.user.js during update copy
+var tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-updater-test-'));
+var tmpSrc = path.join(tmpBase, 'stage');
+var tmpDst = path.join(tmpBase, 'installed');
+try {
+  fs.mkdirSync(path.join(tmpSrc, 'js'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDst, 'js'), { recursive: true });
+  fs.writeFileSync(path.join(tmpSrc, 'index.html'), '<html>new</html>', 'utf8');
+  fs.writeFileSync(path.join(tmpSrc, 'js', 'panel.js'), '// new panel', 'utf8');
+  fs.writeFileSync(path.join(tmpSrc, 'js', 'presets.user.js'), 'window.TM_USER_PRESETS = [];', 'utf8');
+  fs.writeFileSync(path.join(tmpDst, 'index.html'), '<html>old</html>', 'utf8');
+  fs.writeFileSync(path.join(tmpDst, 'js', 'panel.js'), '// old panel', 'utf8');
+  var userSavedContent = 'window.TM_USER_PRESETS = [{ id: "my-custom-1" }];';
+  fs.writeFileSync(path.join(tmpDst, 'js', 'presets.user.js'), userSavedContent, 'utf8');
+
+  updater.copyDirPreservingUserPresets(tmpSrc, tmpDst, fs, path);
+  assert.strictEqual(fs.readFileSync(path.join(tmpDst, 'index.html'), 'utf8'), '<html>new</html>', 'index.html must update');
+  assert.strictEqual(fs.readFileSync(path.join(tmpDst, 'js', 'panel.js'), 'utf8'), '// new panel', 'panel.js must update');
+  assert.strictEqual(fs.readFileSync(path.join(tmpDst, 'js', 'presets.user.js'), 'utf8'), userSavedContent, 'existing presets.user.js MUST be preserved');
+
+  // Fresh install without presets.user.js copies default template
+  var tmpFresh = path.join(tmpBase, 'fresh');
+  updater.copyDirPreservingUserPresets(tmpSrc, tmpFresh, fs, path);
+  assert.strictEqual(fs.readFileSync(path.join(tmpFresh, 'js', 'presets.user.js'), 'utf8'), 'window.TM_USER_PRESETS = [];', 'missing presets.user.js must be created');
+} finally {
+  fs.rmSync(tmpBase, { recursive: true, force: true });
+}
+
+// 7e. Repo configuration, workflow/gitignore checks, placeholder skip & offline fallback
+assert.strictEqual(updater.CONFIG.repoOwner, 'Rajendra-Oad', 'Updater must target Rajendra-Oad');
+assert.strictEqual(updater.CONFIG.repoName, 'text-ui', 'Updater must target text-ui');
+var workflowYml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'release.yml'), 'utf8');
+assert(/v\*\.\*\.\*/.test(workflowYml) && /contents:\s*write/.test(workflowYml) && /softprops\/action-gh-release@v2/.test(workflowYml) && /extension\.zip/.test(workflowYml), 'release.yml must package extension.zip and publish via softprops/action-gh-release@v2');
+var gitignoreSrc = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf8');
+['build/', 'dist/', '*.pdb', '*.obj', '.playwright-mcp/'].forEach(function (entry) {
+  assert(gitignoreSrc.indexOf(entry) !== -1, '.gitignore must include ' + entry);
+});
+
+var offlineDone = false;
+var placeholderDone = false;
+updater.checkForUpdates({ repoOwner: 'YOUR_GITHUB_OWNER', manual: false }, function (r0) {
+  assert.strictEqual(r0.ok, false);
+  assert.strictEqual(r0.configured, false);
+  assert.strictEqual(r0.hasUpdate, false);
+  placeholderDone = true;
+});
+updater.checkForUpdates({
+  currentVersion: '1.0.0',
+  fetchFn: function (url) {
+    assert.strictEqual(url, 'https://api.github.com/repos/Rajendra-Oad/text-ui/releases/latest', 'Updater must fetch Rajendra-Oad/text-ui latest release URL');
+    return Promise.reject(new Error('ENOTFOUND api.github.com'));
+  }
+}, function (r1) {
+  assert.strictEqual(r1.ok, false);
+  assert.strictEqual(r1.offline, true);
+  assert.strictEqual(r1.hasUpdate, false);
+  offlineDone = true;
+  assert.strictEqual(placeholderDone, true);
+  console.log('PASS: GitHub Auto-Updater (SemVer, Classification, presets.user.js Preservation, Offline Fallback)');
+  console.log('ALL PHASE 7 PRODUCTION STABILITY TESTS PASSED.');
+});
+setTimeout(function () {
+  assert.strictEqual(offlineDone, true, 'Offline update check callback must settle gracefully');
+}, 100);

@@ -1,0 +1,130 @@
+{
+  "generatedAt": "2026-12-20T08:37:48.859Z",
+  "buildVersion": "1.0.0-rc.1",
+  "liveHostVerified": false,
+  "installerCompiled": false,
+  "allAutomatedPassed": false,
+  "checks": [
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase1-engine.test.js",
+      "exitCode": 0,
+      "durationMs": 172,
+      "stdoutTail": [
+        "PASS: After Effects mock adapter (7 Phase 1 presets, Bezier ease, readback verify, rollback, inspect)",
+        "PASS: Browser UI boot, contextual controls, Source Text sync, and Controller->HostBridge->VM pipeline",
+        "ALL PHASE 1 ENGINE TESTS PASSED."
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase2-effects.test.js",
+      "exitCode": 0,
+      "durationMs": 139,
+      "stdoutTail": [
+        "PASS: Capability gating after negative host effect discovery",
+        "PASS: Preview Renderer (blur + color + clipPath) & Application Controller End-to-End",
+        "ALL PHASE 2 TESTS PASSED"
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase3-text-animation.test.js",
+      "exitCode": 0,
+      "durationMs": 183,
+      "stdoutTail": [
+        "  250 chars (228 units, 30 frames + plan): 12.65 ms",
+        "  500 chars (455 units, 30 frames + plan): 23.94 ms",
+        "ALL PHASE 3 TEXT ANIMATION TESTS PASSED"
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase4-plugin-integration.test.js",
+      "exitCode": 0,
+      "durationMs": 169,
+      "stdoutTail": [
+        "PASS: After Effects VM (Discovery, Ownership Isolation, Custom Type Reject & Clean Rollback)",
+        "PASS: Preview Parity (RGB vs Honest Native Fallback), Settings Plugins UI & v0.7.0-p4 Metadata",
+        "ALL PHASE 4 PLUGIN INTEGRATION TESTS PASSED."
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase5-animation-library.test.js",
+      "exitCode": 0,
+      "durationMs": 269,
+      "stdoutTail": [
+        "  500 chars (417 units): 1.17 ms",
+        "PASS: Minimal Wireframe UI Layout, Apple Blur Defaults (650ms/35ms/20), 6-Card Grid & Settings Sheet Toggle",
+        "ALL PHASE 5 ANIMATION LIBRARY TESTS PASSED."
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase6-gallery.test.js",
+      "exitCode": 0,
+      "durationMs": 3961,
+      "stdoutTail": [
+        "--- Running Phase 6 Gallery UI & Acceptance Tests ---",
+        "PASS: Phase 6 Wireframe UI, Readouts, Settings Subtabs, Saved Config & Responsive Dark Layout",
+        "ALL PHASE 6 GALLERY TESTS PASSED."
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe tests/phase7-production-stability.test.js",
+      "exitCode": 0,
+      "durationMs": 478,
+      "stdoutTail": [
+        "PASS: 9-Stage Pipeline Trace, Diagnostics Report (No PII) & Deployment Mismatch Detection",
+        "PASS: Extended 100x Stability & Leak Prevention (0 Leaked RAFs/Listeners) & Matrix Audit (92 Presets)",
+        "ALL PHASE 7 PRODUCTION STABILITY TESTS PASSED."
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe scripts/audit-catalog.js",
+      "exitCode": 0,
+      "durationMs": 128,
+      "stdoutTail": [
+        "Catalog audit complete -> D:\\coding\\TextMotionNative\\artifacts\\phase5\\animation-catalog.json",
+        "Summary: {\"totalUniquePresets\":92,\"spec60Total\":60,\"spec60Covered\":60,\"missingFromSpec60Count\":0,\"totalValidationErrors\":0}"
+      ]
+    },
+    {
+      "command": "C:\\nvm4w\\nodejs\\node.exe scripts/audit-phase7-matrix.js",
+      "exitCode": 0,
+      "durationMs": 134,
+      "stdoutTail": [
+        "Phase 7 matrix complete -> D:\\coding\\TextMotionNative\\artifacts\\phase7\\animation-verification-matrix.json",
+        "Summary: {\"totalPresets\":92,\"premiereHostTestingRequired\":78,\"premierePartiallySupported\":7,\"premierePreviewOnlyMogrtRequired\":7,\"premiereUnsupported\":0,\"aeHostTestingRequired\":85,\"aePartiallySupported\":7,\"aeUnsupported\":0,\"pluginEnhancedPresets\":21,\"verifiedNativeInLiveHost\":0}"
+      ]
+    },
+    {
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/test-host-path-resolution.ps1",
+      "exitCode": 0,
+      "durationMs": 726,
+      "stdoutTail": [
+        "Active host-bridge, Premiere/AE host adapters, and index.html script resolution verified."
+      ]
+    },
+    {
+      "command": "powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1",
+      "exitCode": 2,
+      "durationMs": 521,
+      "stdoutTail": [
+        "Inno Setup compiler (ISCC.exe) was not found in Program Files.",
+        "Install Inno Setup 6, then rerun: powershell -ExecutionPolicy Bypass -File .\\scripts\\build-installer.ps1 -Compile"
+      ]
+    },
+    {
+      "command": "D:/coding/TextMotionNative/build/native/TextMotionNativeMathTests.exe",
+      "exitCode": 0,
+      "durationMs": 13,
+      "stdoutTail": [
+        ""
+      ]
+    },
+    {
+      "command": "Syntax & ES3 (33 JS, 4 JSX)",
+      "exitCode": 0,
+      "durationMs": 0,
+      "stdoutTail": [
+        "PASS"
+      ]
+    }
+  ]
+}

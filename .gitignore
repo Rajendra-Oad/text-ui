@@ -1,0 +1,22 @@
+# Build outputs & compiler artifacts
+build/
+dist/
+*.pdb
+*.obj
+*.ilk
+*.exp
+*.lib
+*.exe
+*.aex
+*.dll
+
+# Local tooling & test artifacts
+.playwright-mcp/
+node_modules/
+*.log
+*.tmp
+*.bak
+
+# OS metadata
+.DS_Store
+Thumbs.db
