@@ -15,10 +15,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Package extension.zip
+      - name: Package text-ui.zip
         run: |
           cd extension
-          zip -r ../extension.zip . \
+          zip -r ../text-ui.zip . \
             -x ".DS_Store" \
             -x "*/.DS_Store" \
             -x "__MACOSX/*" \
@@ -29,10 +29,10 @@ jobs:
             -x "Thumbs.db" \
             -x "*/Thumbs.db"
           cd ..
-          unzip -l extension.zip | grep -q "index.html"
+          unzip -l text-ui.zip | grep -q "index.html"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: extension.zip
+          files: text-ui.zip
           generate_release_notes: true

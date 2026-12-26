@@ -7,7 +7,7 @@
   var CONFIG = {
     repoOwner: 'Rajendra-Oad',
     repoName: 'text-ui',
-    assetZipName: 'extension.zip',
+    assetZipName: 'text-ui.zip',
     requestTimeoutMs: 6000,
     dismissedStorageKey: 'tmDismissedUpdateVersion'
   };
