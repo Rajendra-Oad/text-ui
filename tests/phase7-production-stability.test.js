@@ -391,18 +391,18 @@ assert.strictEqual(updater.compareSemVer('1.0.0-rc.1', '1.0.0'), 0, 'prerelease 
 assert.strictEqual(updater.parseSemVer('invalid-tag'), null, 'invalid SemVer must return null');
 
 // 7c. Update type classification (SemVer fallback, explicit tags, JSON metadata, native assets)
-var cPatch = updater.classifyUpdate('1.0.0', '1.0.1', { name: 'Stability patch', body: '- Fixed scrubbing offset', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }], html_url: 'https://example.com/rel/1.0.1' });
+var cPatch = updater.classifyUpdate('1.0.0', '1.0.1', { name: 'Stability patch', body: '- Fixed scrubbing offset', assets: [{ name: 'text-ui.zip', browser_download_url: 'https://example.com/text-ui.zip' }], html_url: 'https://example.com/rel/1.0.1' });
 assert.strictEqual(cPatch.updateType, 'bugfix');
 assert.strictEqual(cPatch.badgeLabel, 'BUG FIX');
 assert.strictEqual(cPatch.badgeColor, '#B45309');
 assert.strictEqual(cPatch.requiresRestart, false);
 
-var cMinor = updater.classifyUpdate('1.0.0', '1.2.0', { name: 'New presets', body: '- Added 6 bounce presets', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }] });
+var cMinor = updater.classifyUpdate('1.0.0', '1.2.0', { name: 'New presets', body: '- Added 6 bounce presets', assets: [{ name: 'text-ui.zip', browser_download_url: 'https://example.com/text-ui.zip' }] });
 assert.strictEqual(cMinor.updateType, 'feature');
 assert.strictEqual(cMinor.badgeLabel, 'FEATURE');
 assert.strictEqual(cMinor.badgeColor, '#1D64D8');
 
-var cMajor = updater.classifyUpdate('1.0.0', '2.0.0', { name: 'TextMotion 2.0', body: '- Engine rewrite', assets: [{ name: 'extension.zip', browser_download_url: 'https://example.com/extension.zip' }] });
+var cMajor = updater.classifyUpdate('1.0.0', '2.0.0', { name: 'TextMotion 2.0', body: '- Engine rewrite', assets: [{ name: 'text-ui.zip', browser_download_url: 'https://example.com/text-ui.zip' }] });
 assert.strictEqual(cMajor.updateType, 'version');
 assert.strictEqual(cMajor.badgeLabel, 'MAJOR');
 assert.strictEqual(cMajor.badgeColor, '#6D28D9');
@@ -460,7 +460,7 @@ try {
 assert.strictEqual(updater.CONFIG.repoOwner, 'Rajendra-Oad', 'Updater must target Rajendra-Oad');
 assert.strictEqual(updater.CONFIG.repoName, 'text-ui', 'Updater must target text-ui');
 var workflowYml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'release.yml'), 'utf8');
-assert(/v\*\.\*\.\*/.test(workflowYml) && /contents:\s*write/.test(workflowYml) && /softprops\/action-gh-release@v2/.test(workflowYml) && /extension\.zip/.test(workflowYml), 'release.yml must package extension.zip and publish via softprops/action-gh-release@v2');
+assert(/v\*\.\*\.\*/.test(workflowYml) && /contents:\s*write/.test(workflowYml) && /softprops\/action-gh-release@v2/.test(workflowYml) && /text-ui\.zip/.test(workflowYml), 'release.yml must package text-ui.zip and publish via softprops/action-gh-release@v2');
 var gitignoreSrc = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf8');
 ['build/', 'dist/', '*.pdb', '*.obj', '.playwright-mcp/'].forEach(function (entry) {
   assert(gitignoreSrc.indexOf(entry) !== -1, '.gitignore must include ' + entry);

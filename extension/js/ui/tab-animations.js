@@ -391,12 +391,6 @@
     },
   ];
 
-  var SPEED_CURVE_ICONS = {
-    0.6: '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5C5.2 9.5 6 6.2 8 6.2C10 6.2 10.8 9.5 14 9.5"/></svg>',
-    1: '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5C4.8 9.5 5.6 4 8 4C10.4 4 11.2 9.5 14 9.5"/></svg>',
-    1.5: '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5C5.2 9.5 6.6 2 8 2C9.4 2 10.8 9.5 14 9.5"/></svg>',
-  };
-
   function parseAnyCssColor(input, fallbackHex) {
     if (TM.color && typeof TM.color.parse === "function") {
       var parsed = TM.color.parse(String(input || ""));
@@ -2704,15 +2698,9 @@
       '      <button type="button" data-target="line">Line</button>' +
       "    </div>" +
       '    <div class="tm-seg tm-seg-compact tm-seg-speed" id="tm-speed-seg" aria-label="Speed">' +
-      '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">' +
-      SPEED_CURVE_ICONS["0.6"] +
-      "</button>" +
-      '      <button type="button" class="active" data-speed="1" title="Normal (1.0x)" aria-label="Normal speed 1.0x">' +
-      SPEED_CURVE_ICONS["1"] +
-      "</button>" +
-      '      <button type="button" data-speed="1.5" title="Fast (1.5x)" aria-label="Fast speed 1.5x">' +
-      SPEED_CURVE_ICONS["1.5"] +
-      "</button>" +
+      '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">0.6x</button>' +
+      '      <button type="button" class="active" data-speed="1" title="Normal (1x)" aria-label="Normal speed 1x">1x</button>' +
+      '      <button type="button" data-speed="1.5" title="Fast (1.5x)" aria-label="Fast speed 1.5x">1.5x</button>' +
       "    </div>" +
       "  </div>" +
       '  <div class="tm-filter-customize-row" id="tm-filter-row">' +

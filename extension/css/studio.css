@@ -407,15 +407,6 @@ textarea:focus-visible,
     overflow: hidden;
 }
 
-.tm-logo-glyph {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-}
-
 .tm-brand-title {
     font-size: var(--font-title);
     font-weight: 700;
@@ -926,7 +917,7 @@ textarea:focus-visible,
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
     min-width: 0;
     margin-bottom: var(--space-2);
@@ -981,9 +972,10 @@ textarea:focus-visible,
         background 110ms ease,
         color 110ms ease;
 }
-.tm-seg-speed svg {
-    display: block;
-    flex: 0 0 auto;
+.tm-seg.tm-seg-compact.tm-seg-speed button {
+    padding: 0 4px;
+    font-size: var(--font-caption);
+    font-variant-numeric: tabular-nums;
 }
 .tm-seg.tm-seg-compact button:hover:not(:disabled):not(.active),
 .tm-seg-compact button:hover:not(:disabled):not(.active) {
@@ -3877,10 +3869,6 @@ textarea:focus-visible,
         padding: 0 2px;
         font-size: var(--font-caption);
         height: 22px;
-    }
-    .tm-seg-speed svg {
-        width: 12px;
-        height: 9px;
     }
     .tm-probe-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

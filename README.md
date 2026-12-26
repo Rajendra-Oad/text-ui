@@ -46,7 +46,7 @@ git tag v1.0.1
 git push origin main --tags
 ```
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) automatically packages `extension.zip` and publishes the GitHub Release.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) automatically packages `text-ui.zip` and publishes the GitHub Release.
 
 ## Experimental Native Plug-in & Installer
 
