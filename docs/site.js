@@ -363,5 +363,80 @@ function setupStarPrompt() {
   });
 }
 
+function setupGitHubStars() {
+  const link = $("#navStar");
+  const badge = $("#starCount");
+  if (!link || !badge) return;
+  const cacheKey = "text-ui-stars";
+  const ttl = 15 * 60 * 1000;
+  let lastFetch = 0;
+  let refreshOnReturn = false;
+
+  function render(count) {
+    if (!Number.isInteger(count) || count <= 0) {
+      badge.hidden = true;
+      link.setAttribute("aria-label", "Star Text UI on GitHub");
+      return;
+    }
+    const label = count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(count);
+    badge.textContent = label;
+    badge.hidden = false;
+    link.setAttribute("aria-label", "Star Text UI on GitHub (" + count + (count === 1 ? " star)" : " stars)"));
+  }
+
+  function readCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      return raw && Number.isInteger(raw.count) && Number.isFinite(raw.ts) ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function refresh(force = false) {
+    const cached = readCache();
+    if (!force && cached && Date.now() - cached.ts < ttl) {
+      render(cached.count);
+      return;
+    }
+    if (Date.now() - lastFetch < 3000) return;
+    lastFetch = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch("https://api.github.com/repos/Rajendra-Oad/text-ui", {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: controller.signal
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Number.isInteger(data.stargazers_count)) return;
+      render(data.stargazers_count);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ count: data.stargazers_count, ts: Date.now() }));
+      } catch {}
+    } catch {
+      // Offline, blocked, or rate-limited: leave cached value or clean Star label.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const cached = readCache();
+  if (cached) render(cached.count);
+  refresh();
+
+  document.querySelectorAll('#navStar, .star-note a, #starToast a').forEach(el => {
+    el.addEventListener("click", () => { refreshOnReturn = true; });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && refreshOnReturn) {
+      refreshOnReturn = false;
+      refresh(true);
+    }
+  });
+}
+
 setupPreview();
 setupStarPrompt();
+setupGitHubStars();

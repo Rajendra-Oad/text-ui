@@ -55,9 +55,35 @@ header {
 nav { position: absolute; left: 50%; transform: translateX(-50%); gap: 34px }
 nav, footer { color: var(--soft); font-size: 14px; font-weight: 480 }
 nav a:hover, footer a:hover, .link:hover, .copy:hover { color: white }
-.github { font-size: 21px; padding: 7px; color: #dedee5 }
-.github:hover { color: var(--accent) }
-.actions { gap: 14px }
+.github {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding-inline: 14px;
+  gap: 7px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 520;
+  letter-spacing: -.015em;
+  color: #e6e5ee;
+  background: #19191e;
+  border: 1px solid #36353f;
+  white-space: nowrap;
+}
+.github svg { width: 17px; height: 17px }
+.github:hover { color: white; background: #292834; border-color: #646273; transform: translateY(-2px) }
+.github:active { transform: scale(.975) }
+.star-count {
+  padding-left: 8px;
+  margin-left: 1px;
+  border-left: 1px solid #ffffff26;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.github:hover .star-count { color: white }
+.actions { gap: 10px }
 #menu, #menu .close { display: none }
 .platforms, .platforms a { display: flex; align-items: center; justify-content: center; gap: 6px }
 .platforms { margin-top: 17px; color: var(--soft); font-size: 13px }
@@ -396,7 +422,9 @@ footer span { margin-right: auto }
   .wrap { width: 92% }
   .split { padding-inline: 0; gap: 5%; grid-template-columns: 1fr 1.1fr }
   .examples button { font-size: 13px }
-  nav { gap: 20px }
+  nav { gap: 18px }
+  .github { padding-inline: 11px; font-size: 13px }
+  .star-count { padding-left: 6px; font-size: 12px }
 }
 @media (max-width: 760px) {
   :root { --bar: 64px }
