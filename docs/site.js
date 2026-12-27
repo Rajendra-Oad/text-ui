@@ -3,18 +3,40 @@
 const $ = selector => document.querySelector(selector);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-function enter(element, offset, delay = 0) {
-  if (reduced.matches || !window.Motion) return;
+const power3Out = [0.22, 1, 0.36, 1];
+
+function enter(element, offset, delay = 0, duration = 0.65) {
+  if (!element || reduced.matches || !window.Motion) return;
   Motion.animate(element, {
     opacity: [0, 1],
     transform: ["translateY(" + offset + "px)", "translateY(0)"]
-  }, { duration: .55, delay, ease: [.2, .7, .2, 1] });
+  }, { duration, delay, ease: power3Out });
 }
 
-enter($("h1"), 18);
-enter($(".hero p"), 12, .08);
-enter($(".hero .actions"), 10, .14);
-enter($(".platforms"), 7, .18);
+function setupOpening() {
+  if (reduced.matches || !window.Motion) return;
+  const header = $("header");
+  if (header) {
+    Motion.animate(header, {
+      opacity: [0, 1],
+      transform: ["translateX(-50%) translateY(-10px)", "translateX(-50%) translateY(0)"]
+    }, { duration: 0.58, ease: power3Out });
+  }
+  enter($(".hero .eyebrow"), 14, 0.05, 0.6);
+  enter($("h1"), 24, 0.12, 0.74);
+  enter($(".hero p:not(.eyebrow)"), 16, 0.22, 0.66);
+  enter($(".hero .actions"), 14, 0.30, 0.62);
+  enter($(".platforms"), 10, 0.38, 0.56);
+  const player = $("#preview .player");
+  if (player) {
+    Motion.animate(player, {
+      opacity: [0, 1],
+      transform: ["translateY(22px) scale(0.985)", "translateY(0) scale(1)"]
+    }, { duration: 0.82, delay: 0.34, ease: power3Out });
+  }
+}
+
+setupOpening();
 
 function setupPresetMenu(onSelect) {
   const picker = $(".preset-picker");
@@ -577,12 +599,42 @@ function setupFooterWordmark() {
   });
 }
 
+function setupScrollReveals() {
+  if (reduced.matches || !("IntersectionObserver" in window)) return;
+  const groups = [
+    ["#try h2", "#try .intro > p", "#try .examples button", "#openStudio", "#try .dock"],
+    ["#install .intro", "#install .switch", "#install ol li", "#install details", "#install .star-note"],
+    [".footer-top", ".footer-mark", ".footer-bottom"]
+  ];
+  const targets = [];
+  for (const selectors of groups) {
+    let step = 0;
+    for (const sel of selectors) {
+      document.querySelectorAll(sel).forEach(el => {
+        el.classList.add("reveal");
+        el.style.setProperty("--delay", Math.min(step * 65, 320) + "ms");
+        targets.push(el);
+        step++;
+      });
+    }
+  }
+  const io = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in");
+      io.unobserve(entry.target);
+    }
+  }, { threshold: 0.08, rootMargin: "0px 0px -5% 0px" });
+  targets.forEach(el => io.observe(el));
+}
+
 function whenIdle(fn) {
   if ("requestIdleCallback" in window) requestIdleCallback(fn, { timeout: 1200 });
   else setTimeout(fn, 1);
 }
 
 setupPreview();
+setupScrollReveals();
 whenIdle(() => {
   setupStarPrompt();
   setupGitHubStars();
