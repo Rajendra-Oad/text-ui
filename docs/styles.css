@@ -90,7 +90,8 @@ button, a, .glass { transition: transform .14s ease, opacity .16s ease }
 .skip-link:focus-visible { transform: translateY(0) }
 main:focus { outline: none }
 svg { width: 1.15em; height: 1.15em; flex: none; display: block }
-.icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8 }
+.icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5 }
+.icon.sharp { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 1.5 }
 .wrap { width: min(1120px, 89%); margin-inline: auto }
 header {
   position: fixed;
@@ -108,7 +109,8 @@ header {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 header .wrap.bar { width: 100%; height: var(--size-md); margin: 0; justify-content: space-between; position: relative }
-.brand { color: var(--ink); font-size: 18px; font-weight: 680; letter-spacing: -.04em; gap: 8px }
+.brand { color: var(--ink); font-size: 17.5px; font-weight: 660; letter-spacing: -.035em; gap: 8px }
+.brand-mark { width: 18px; height: 18px; flex: none; display: block }
 nav {
   position: absolute;
   left: 50%;
@@ -168,7 +170,7 @@ footer a:hover, .link:hover, .copy:hover { color: var(--ink) }
 .platforms { margin-top: 12px; color: var(--soft); font-size: 13px }
 .platforms a { color: #e4e4e7; padding-block: 3px }
 .platforms a:hover { color: var(--accent) }
-.platforms svg { width: 14px; height: 14px }
+.platforms svg { width: 15px; height: 15px }
 .btn {
   height: var(--size-lg);
   padding: 0 20px;
@@ -180,8 +182,8 @@ footer a:hover, .link:hover, .copy:hover { color: var(--ink) }
   color: var(--bg);
   white-space: nowrap;
 }
-.btn .icon { stroke-width: 2; width: 16px; height: 16px }
-.small { height: var(--size-md); font-size: 13.5px; padding-inline: 15px; gap: 6px }
+.btn .icon { stroke-width: 1.5; width: 15px; height: 15px }
+.small { height: var(--size-md); font-size: 13.5px; padding-inline: 16px; gap: 6px }
 .small .icon { width: 15px; height: 15px }
 .primary {
   background: #ffffff;
