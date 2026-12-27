@@ -466,9 +466,9 @@ function setupActiveNav() {
 }
 
 function setupFooterWordmark() {
-  const wrap = $("#footerMark");
+  const footer = $("#siteFooter");
   const link = $("#footerWordmark");
-  if (!wrap || !link || reduced.matches) return;
+  if (!footer || !link || reduced.matches) return;
 
   const text = link.textContent;
   const chars = [];
@@ -490,7 +490,6 @@ function setupFooterWordmark() {
   }
   link.classList.add("is-split");
 
-  const radius = 190;
   let frame = null;
 
   function step() {
@@ -502,7 +501,7 @@ function setupFooterWordmark() {
       const p = item.current;
       const hue = 294 - (index / Math.max(1, chars.length - 1)) * 38;
       item.el.style.setProperty("--p", p.toFixed(3));
-      item.el.style.setProperty("--wght", Math.round(540 + p * 320));
+      item.el.style.setProperty("--wght", Math.round(540 + p * 340));
       item.el.style.setProperty("--hue", hue.toFixed(1));
     });
     frame = moving ? requestAnimationFrame(step) : null;
@@ -512,12 +511,13 @@ function setupFooterWordmark() {
     if (!frame) frame = requestAnimationFrame(step);
   }
 
-  wrap.addEventListener("pointermove", event => {
+  footer.addEventListener("pointermove", event => {
     if (event.pointerType === "touch") return;
-    const rect = wrap.getBoundingClientRect();
-    wrap.style.setProperty("--mx", (event.clientX - rect.left) + "px");
-    wrap.style.setProperty("--my", (event.clientY - rect.top) + "px");
-    wrap.style.setProperty("--glow", "1");
+    const rect = footer.getBoundingClientRect();
+    const radius = Math.max(200, rect.width * 0.22);
+    footer.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+    footer.style.setProperty("--my", (event.clientY - rect.top) + "px");
+    footer.style.setProperty("--glow", "1");
     for (const item of chars) {
       const cr = item.el.getBoundingClientRect();
       const dx = event.clientX - (cr.left + cr.width / 2);
@@ -530,12 +530,12 @@ function setupFooterWordmark() {
   });
 
   function reset() {
-    wrap.style.setProperty("--glow", "0");
+    footer.style.setProperty("--glow", "0");
     for (const item of chars) item.target = 0;
     kick();
   }
 
-  wrap.addEventListener("pointerleave", reset);
+  footer.addEventListener("pointerleave", reset);
   link.addEventListener("blur", reset);
   reduced.addEventListener("change", () => {
     if (reduced.matches) reset();

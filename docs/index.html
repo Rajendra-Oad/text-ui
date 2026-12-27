@@ -211,10 +211,10 @@ cd text-ui
       </div>
     </section>
   </main>
-  <footer class="site-footer wrap">
-    <div class="footer-top">
-      <div class="footer-brand-col">
-        <a class="brand" href="#top">Text UI</a>
+  <footer class="site-footer" id="siteFooter">
+    <div class="footer-top wrap">
+      <div class="footer-col footer-about">
+        <h3>About</h3>
         <p class="footer-tagline">Free, open-source text animation extension for Adobe Premiere Pro and After Effects.</p>
         <p class="footer-disclaimer">Windows &amp; macOS · Not affiliated with Adobe.</p>
       </div>
@@ -239,7 +239,7 @@ cd text-ui
       <a href="#top" class="footer-wordmark" id="footerWordmark" aria-label="Text UI — Back to top" title="Back to top">Text UI</a>
     </div>
 
-    <div class="footer-bottom">
+    <div class="footer-bottom wrap">
       <p class="footer-legal">© 2026 Rajendra Oad · <a href="https://github.com/Rajendra-Oad/text-ui/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p>
       <p class="credit-note">Design inspired by and referenced from <a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Plugin for Premiere Pro)</a> by Adobe Basics.</p>
     </div>
@@ -249,14 +249,26 @@ cd text-ui
       <strong>License &amp; Credits</strong>
       <button type="button" class="toast-close" aria-label="Close credits"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
     </div>
-    <ul class="credits-list">
-      <li><a href="https://github.com/Rajendra-Oad/text-ui/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Text UI</a><span>MIT License</span></li>
-      <li><a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Adobe Basics)</a><span>Design reference</span></li>
-      <li><a href="./media/Inter-LICENSE.txt" target="_blank" rel="noopener noreferrer">Inter</a><span>SIL Open Font License</span></li>
-      <li><a href="./media/Instrument-Serif-LICENSE.txt" target="_blank" rel="noopener noreferrer">Instrument Serif</a><span>SIL Open Font License</span></li>
-      <li><a href="./media/Motion-LICENSE.txt" target="_blank" rel="noopener noreferrer">Motion</a><span>MIT License</span></li>
-      <li><a href="https://images.unsplash.com/photo-1506905925346-21bda4d32df4" target="_blank" rel="noopener noreferrer">Mountain photo</a><span>Unsplash License</span></li>
-    </ul>
+    <div class="credits-body">
+      <p class="credits-group">Project &amp; References</p>
+      <ul class="credits-list">
+        <li><a href="https://github.com/Rajendra-Oad/text-ui/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Text UI</a><span>MIT License</span></li>
+        <li><a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Adobe Basics)</a><span>Design reference</span></li>
+        <li><a href="https://astryx.atmeta.com/" target="_blank" rel="noopener noreferrer">Astryx</a><span>UI sizing reference</span></li>
+        <li><a href="https://reactbits.dev/" target="_blank" rel="noopener noreferrer">React Bits</a><span>Effect inspiration</span></li>
+      </ul>
+      <p class="credits-group">Libraries &amp; Fonts</p>
+      <ul class="credits-list">
+        <li><a href="./extension/lib/CSInterface.js" target="_blank" rel="noopener noreferrer">Adobe CSInterface v11</a><span>Adobe Systems</span></li>
+        <li><a href="./media/Motion-LICENSE.txt" target="_blank" rel="noopener noreferrer">Motion</a><span>MIT License</span></li>
+        <li><a href="./media/Inter-LICENSE.txt" target="_blank" rel="noopener noreferrer">Inter</a><span>SIL Open Font License</span></li>
+        <li><a href="./media/Instrument-Serif-LICENSE.txt" target="_blank" rel="noopener noreferrer">Instrument Serif</a><span>SIL Open Font License</span></li>
+      </ul>
+      <p class="credits-group">Media</p>
+      <ul class="credits-list">
+        <li><a href="https://images.unsplash.com/photo-1506905925346-21bda4d32df4" target="_blank" rel="noopener noreferrer">Mountain photo</a><span>Unsplash License</span></li>
+      </ul>
+    </div>
   </dialog>
   <div id="starToast" class="star-toast" role="status" aria-live="polite" hidden>
     <div class="star-toast-copy">
