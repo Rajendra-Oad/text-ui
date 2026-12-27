@@ -538,6 +538,7 @@
 
       ensureTabMounted("animations");
       bindGlobalShortcuts();
+      initOnboarding();
 
       if (el("tm-btn-refresh"))
         el("tm-btn-refresh").addEventListener("click", refreshHostState);
@@ -579,6 +580,64 @@
 
       refreshHostState();
     });
+  }
+
+  function initOnboarding() {
+    var ONBOARD_KEY = "textui_onboarding_seen";
+    var overlay = el("tm-onboarding-overlay");
+    var helpBtn = el("tm-btn-help");
+    var gotItBtn = el("tm-onboarding-got-it");
+    if (!overlay) return;
+
+    function isSeen() {
+      try {
+        return global.localStorage.getItem(ONBOARD_KEY) === "1";
+      } catch (e) {
+        return false;
+      }
+    }
+    function markSeen() {
+      try {
+        global.localStorage.setItem(ONBOARD_KEY, "1");
+      } catch (e) {}
+    }
+    function openOverlay() {
+      overlay.hidden = false;
+      if (gotItBtn && typeof gotItBtn.focus === "function") {
+        try {
+          gotItBtn.focus();
+        } catch (e) {}
+      }
+    }
+    function closeOverlay() {
+      markSeen();
+      overlay.hidden = true;
+      if (helpBtn && typeof helpBtn.focus === "function") {
+        try {
+          helpBtn.focus();
+        } catch (e) {}
+      }
+    }
+
+    if (helpBtn) {
+      helpBtn.addEventListener("click", openOverlay);
+    }
+    if (gotItBtn) {
+      gotItBtn.addEventListener("click", closeOverlay);
+    }
+    overlay.addEventListener("click", function (ev) {
+      if (ev.target === overlay) closeOverlay();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !overlay.hidden) {
+        ev.preventDefault();
+        closeOverlay();
+      }
+    });
+
+    if (!isSeen()) {
+      openOverlay();
+    }
   }
 
   if (document.readyState === "loading") {

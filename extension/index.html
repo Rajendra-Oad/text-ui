@@ -32,6 +32,15 @@
                         >
                     </span>
                     <button
+                        id="tm-btn-help"
+                        class="tm-icon-btn tm-help-btn"
+                        type="button"
+                        title="How to use"
+                        aria-label="How to use Text UI"
+                    >
+                        ?
+                    </button>
+                    <button
                         id="tm-btn-settings"
                         class="tm-icon-btn tm-more-btn"
                         type="button"
@@ -635,6 +644,43 @@ Diagnostics idle.</pre>
             </footer>
 
             <div id="tm-toast" class="tm-toast" role="status" aria-live="polite" hidden></div>
+
+            <!-- Compact Monochrome First-Open Onboarding Overlay -->
+            <div
+                id="tm-onboarding-overlay"
+                class="tm-onboarding-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="tm-onboarding-title"
+                hidden
+            >
+                <div class="tm-onboarding-card">
+                    <h2 id="tm-onboarding-title" class="tm-onboarding-title">
+                        How to Use Text UI
+                    </h2>
+                    <ol class="tm-onboarding-steps">
+                        <li>
+                            <span class="tm-onboarding-num" aria-hidden="true">1</span>
+                            <span>Select a text/graphic clip on your timeline.</span>
+                        </li>
+                        <li>
+                            <span class="tm-onboarding-num" aria-hidden="true">2</span>
+                            <span>Hover to preview, click to apply (In / Out / Loop).</span>
+                        </li>
+                        <li>
+                            <span class="tm-onboarding-num" aria-hidden="true">3</span>
+                            <span>Click <strong>Remove animation</strong> anytime to reset cleanly.</span>
+                        </li>
+                    </ol>
+                    <button
+                        type="button"
+                        id="tm-onboarding-got-it"
+                        class="tm-onboarding-btn"
+                    >
+                        Got it
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- Data & CEP Bridge -->

@@ -461,6 +461,9 @@ assert(installPs1.indexOf('js\\services\\updater.js') !== -1, 'install-cep.ps1 m
 assert(installPs1.indexOf('js\\services\\local-scanner.js') !== -1, 'install-cep.ps1 must verify js\\services\\local-scanner.js');
 var htmlForUpdater = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
 assert(htmlForUpdater.indexOf('id="tm-update-banner"') !== -1 && htmlForUpdater.indexOf('id="tm-btn-check-updates"') !== -1, 'index.html must include update banner and Check for Updates button');
+assert(htmlForUpdater.indexOf('id="tm-onboarding-overlay"') !== -1 && htmlForUpdater.indexOf('id="tm-onboarding-got-it"') !== -1 && htmlForUpdater.indexOf('id="tm-btn-help"') !== -1, 'index.html must include onboarding overlay, Got it button, and header ? button');
+assert(fs.readFileSync(path.join(extDir, 'js', 'panel.js'), 'utf8').indexOf('textui_onboarding_seen') !== -1, 'panel.js must persist onboarding state under textui_onboarding_seen');
+assert.strictEqual(updater.compareSemVer('1.0.5', 'v1.0.5'), 0, '1.0.5 must equal v1.0.5 (no stuck update banner)');
 assert(htmlForUpdater.indexOf('js/services/updater.js') !== -1, 'index.html must load js/services/updater.js');
 assert(htmlForUpdater.indexOf('js/services/local-scanner.js') !== -1, 'index.html must load js/services/local-scanner.js');
 
