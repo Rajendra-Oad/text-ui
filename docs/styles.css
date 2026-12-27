@@ -91,18 +91,24 @@ nav {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  gap: 4px;
-  padding: 4px;
+  height: var(--size-md);
+  gap: 2px;
+  padding: 3px;
   border-radius: var(--radius-full);
-  background: oklch(1 0 0 / 0.035);
-  border: 1px solid oklch(1 0 0 / 0.07);
+  background: oklch(1 0 0 / 0.04);
+  border: 1px solid oklch(1 0 0 / 0.08);
 }
 nav, footer { color: var(--soft); font-size: 13.5px; font-weight: 490 }
 nav a {
-  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
   padding-inline: 14px;
   border-radius: var(--radius-full);
+  line-height: 1;
   letter-spacing: -.01em;
+  white-space: nowrap;
 }
 nav a:hover { color: var(--ink); background: var(--overlay-hover) }
 nav a[aria-current="true"] { color: var(--ink); background: var(--overlay-pressed) }
@@ -493,16 +499,22 @@ pre { padding-block: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-
 .star-toast .btn .icon { width: 14px; height: 14px }
 .toast-close { width: var(--size-sm); height: var(--size-sm); border-radius: 50%; color: var(--soft); flex: none }
 .toast-close:hover { background: var(--overlay-pressed); color: white }
-footer { flex-wrap: wrap; row-gap: 14px; column-gap: 20px; padding-block: 28px 24px; font-size: 13px }
-footer span { margin-right: auto }
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 28px;
+  font-size: 13px;
+}
+.footer-meta { display: grid; gap: 6px; min-width: 0 }
+.footer-id { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+.footer-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; flex: none }
 .credit-note {
-  flex: 0 0 100%;
-  order: 10;
-  padding-top: 14px;
-  border-top: 1px solid oklch(1 0 0 / 0.06);
   font-size: 12px;
   color: var(--soft);
-  opacity: .85;
+  opacity: .78;
+  line-height: 1.45;
 }
 .credit-note a {
   text-decoration: underline;
@@ -566,8 +578,9 @@ footer button:hover { color: white }
   .hero br { display: block }
   .hero p { max-width: 24em; margin-block: 20px 24px; line-height: 1.8 }
   .transport { gap: 6px; font-size: 12px }
-  footer { flex-wrap: wrap; gap: 17px }
-  footer span { order: 3; width: 100%; text-align: center }
+  footer { flex-direction: column; align-items: center; text-align: center; gap: 16px }
+  .footer-meta { justify-items: center }
+  .footer-id, .footer-links { justify-content: center; gap: 10px 16px }
   .credit-note { text-align: center }
 }
 @media (max-width: 600px) {
@@ -575,7 +588,7 @@ footer button:hover { color: white }
   #menu { display: flex; width: 36px; height: 36px; border-radius: var(--radius-full); font-size: 18px }
   #menu[aria-expanded=true] .icon:first-child { display: none }
   #menu[aria-expanded=true] .close { display: block }
-  nav { display: none; position: absolute; top: calc(100% + 6px); right: 0; margin: 0; padding: 6px; width: 184px; background: var(--popover); backdrop-filter: blur(22px); border: 1px solid var(--line-strong); border-radius: var(--radius-container); box-shadow: 0 14px 40px oklch(0 0 0 / 0.45) }
+  nav { display: none; position: absolute; top: calc(100% + 6px); right: 0; margin: 0; padding: 6px; width: 184px; height: auto; background: var(--popover); backdrop-filter: blur(22px); border: 1px solid var(--line-strong); border-radius: var(--radius-container); box-shadow: 0 14px 40px oklch(0 0 0 / 0.45) }
   nav.open { display: grid; gap: 2px; justify-content: stretch }
   nav a { height: 38px; padding-inline: 12px; justify-content: start; border-radius: var(--radius-element); color: var(--ink) }
   nav a:hover { background: var(--overlay-hover) }
