@@ -50,7 +50,7 @@ Source: "{#SourceRoot}\js\presets.user.js"; DestDir: "{app}\js"; Flags: onlyifdo
 Source: "{#SourceRoot}\host\*"; DestDir: "{app}\host"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\jsx\*"; DestDir: "{app}\jsx"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\lib\CSInterface.js"; DestDir: "{app}\lib"; Flags: ignoreversion
-Source: "{#SourceRoot}\.debug"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall; Tasks: devmode
+Source: "{#SourceRoot}\.debug"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall skipifsourcedoesntexist; Tasks: devmode
 Source: "GUIDE.txt"; DestDir: "{app}"; Flags: ignoreversion uninsneveruninstall
 
 [Dirs]

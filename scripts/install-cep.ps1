@@ -27,7 +27,7 @@ $required   = @(
     'js\core\easing.js', 'js\core\preset-schema.js', 'js\core\effect-registry.js', 'js\core\text-segmentation.js', 'js\core\caption-timing.js', 'js\core\plugin-discovery.js', 'js\core\plugin-adapters.js', 'js\core\phase5-library.js', 'js\core\animation-registry.js', 'js\core\catalog-validator.js', 'js\core\evaluator.js', 'js\core\keyframe-generator.js',
     'js\core\capabilities.js', 'js\core\host-bridge.js', 'js\core\selection.js', 'js\core\navigation.js',
     'js\services\preview-renderer.js', 'js\services\application-controller.js', 'js\services\parameter-inspector.js', 'js\services\effect-stack.js',
-    'js\services\preset-manager.js', 'js\services\diagnostics.js', 'js\services\updater.js',
+    'js\services\preset-manager.js', 'js\services\diagnostics.js', 'js\services\updater.js', 'js\services\local-scanner.js',
     'js\ui\tab-animations.js', 'js\ui\tab-effects.js', 'js\ui\tab-plugins.js', 'js\ui\tab-presets.js',
     'lib\CSInterface.js', 'jsx\bootstrap.jsx', 'host\ppro\index.jsx', 'host\ae\index.jsx', 'CSXS\manifest.xml'
 )

@@ -9,7 +9,7 @@ global.window = global;
 
 require(path.join(extDir, 'js', 'presets.js'));
 require(path.join(extDir, 'js', 'presets.user.js'));
-require(path.join(extDir, 'js', 'inventory-data.js'));
+global.TM_INVENTORY = require(path.join(rootDir, 'tests', 'fixtures', 'mock-inventory.js'));
 require(path.join(extDir, 'js', 'core', 'easing.js'));
 require(path.join(extDir, 'js', 'core', 'preset-schema.js'));
 require(path.join(extDir, 'js', 'core', 'effect-registry.js'));

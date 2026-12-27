@@ -34,6 +34,7 @@ $relativeFiles = @(
   'js\services\preset-manager.js',
   'js\services\diagnostics.js',
   'js\services\updater.js',
+  'js\services\local-scanner.js',
   'js\ui\tab-animations.js',
   'js\ui\tab-effects.js',
   'js\ui\tab-plugins.js',
@@ -42,8 +43,7 @@ $relativeFiles = @(
   'host\ppro\index.jsx',
   'host\ae\index.jsx',
   'lib\CSInterface.js',
-  'CSXS\manifest.xml',
-  '.debug'
+  'CSXS\manifest.xml'
 )
 
 if (-not (Test-Path -LiteralPath $target)) { throw "Installed CEP extension not found: $target" }

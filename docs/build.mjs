@@ -4,8 +4,9 @@ import { build } from "esbuild";
 // Keep the published page usable directly from disk and in a GitHub Pages subfolder.
 // file: frames get separate origins. Use the same panel HTML as srcdoc for local previews.
 const panel = (await readFile("extension/index.html", "utf8"))
-  // srcdoc has no ?demo=1 flag. Keep the installer updater out of the offline demo.
+  // srcdoc has no ?demo=1 flag. Keep the installer updater & local CEP scanner out of the offline demo.
   .replace('<script src="js/services/updater.js"></script>', '')
+  .replace('<script src="js/services/local-scanner.js"></script>', '')
   .replaceAll('src="', 'src="./extension/')
   .replace('href="css/', 'href="./extension/css/');
 await writeFile("media/local-panel.js",

@@ -5,9 +5,15 @@
 // sourceCode: 'u' = user/downloaded, 's' = system, 'a' = adobe
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-const OUT_FILE = path.join(__dirname, '..', 'extension', 'js', 'fonts-data.js');
+// Default to os.tmpdir() so personal machine font paths are never written into extension/ by accident.
+// Runtime font scanning now happens dynamically inside CEP via extension/js/services/local-scanner.js.
+const WRITE_LOCAL_EXT = process.argv.includes('--local-unsafe');
+const OUT_FILE = WRITE_LOCAL_EXT
+  ? path.join(__dirname, '..', 'extension', 'js', 'fonts-data.js')
+  : path.join(os.tmpdir(), 'text-ui-fonts-data.local.js');
 const FONT_EXT = /\.(ttf|otf|ttc|otc)$/i;
 
 function readUtf16BE(buf, off, len) {

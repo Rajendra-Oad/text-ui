@@ -56,7 +56,7 @@ if (typeof JSON.parse !== "function") {
       .replace(/\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})/g, "@")
       .replace(
         /"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g,
-        "]",
+        "]"
       )
       .replace(/(?:^|:|,)(?:\s*\[)+/g, "");
     if (!/^[\],:{}\s]*$/.test(chk)) {
@@ -90,7 +90,7 @@ function tmErr(message, code, extra) {
     ok: false,
     code: code || "AE_ERROR",
     message: String(message),
-    error: String(message),
+    error: String(message)
   };
   if (extra) {
     for (var k in extra) {
@@ -184,7 +184,7 @@ TMAE.writeIndex = function (data) {
   tmp.encoding = "UTF-8";
   if (!tmp.open("w")) {
     throw new Error(
-      "Cannot write index.json. Enable Edit > Preferences > Scripting & Expressions > Allow Scripts to Write Files and Access Network.",
+      "Cannot write index.json. Enable Edit > Preferences > Scripting & Expressions > Allow Scripts to Write Files and Access Network."
     );
   }
   tmp.write(JSON.stringify(data));
@@ -200,25 +200,25 @@ TMAE.BUILDERS = [
     id: "letter-fade-up",
     name: "Letter Fade Up",
     category: "letter",
-    params: ["Text", "Speed", "Stagger", "Distance", "Text Color"],
+    params: ["Text", "Speed", "Stagger", "Distance", "Text Color"]
   },
   {
     id: "word-fade-up",
     name: "Word Fade Up",
     category: "word",
-    params: ["Text", "Speed", "Stagger", "Distance", "Text Color"],
+    params: ["Text", "Speed", "Stagger", "Distance", "Text Color"]
   },
   {
     id: "typewriter",
     name: "Typewriter",
     category: "letter",
-    params: ["Text", "Speed", "Text Color"],
+    params: ["Text", "Speed", "Text Color"]
   },
   {
     id: "letter-scale-pop",
     name: "Letter Scale Pop",
     category: "letter",
-    params: ["Text", "Speed", "Stagger", "Text Color"],
+    params: ["Text", "Speed", "Stagger", "Text Color"]
   },
   {
     id: "box-pop",
@@ -230,8 +230,8 @@ TMAE.BUILDERS = [
       "Text Color",
       "Box Color",
       "Padding",
-      "Roundness",
-    ],
+      "Roundness"
+    ]
   },
   {
     id: "karaoke-box",
@@ -243,27 +243,27 @@ TMAE.BUILDERS = [
       "Text Color",
       "Box Color",
       "Padding",
-      "Roundness",
-    ],
+      "Roundness"
+    ]
   },
   {
     id: "odds-split",
     name: "Odds Split",
     category: "letter",
-    params: ["Text", "Speed", "Distance", "Text Color"],
+    params: ["Text", "Speed", "Distance", "Text Color"]
   },
   {
     id: "decoder",
     name: "Decoder Reveal",
     category: "letter",
-    params: ["Text", "Speed", "Text Color"],
+    params: ["Text", "Speed", "Text Color"]
   },
   {
     id: "gradient-fill",
     name: "Gradient Fill",
     category: "captions",
-    params: ["Text", "Speed", "Text Color", "Box Color"],
-  },
+    params: ["Text", "Speed", "Text Color", "Box Color"]
+  }
 ];
 
 TMAE.addSlider = function (layer, name, val) {
@@ -293,7 +293,7 @@ TMAE.snapshotProp = function (prop, label) {
     prop: prop,
     numKeys: prop.numKeys || 0,
     staticVal: null,
-    keys: [],
+    keys: []
   };
   try {
     if (snap.numKeys > 0) {
@@ -302,7 +302,7 @@ TMAE.snapshotProp = function (prop, label) {
           t: prop.keyTime(i),
           v: TMAE.cloneVal(prop.keyValue(i)),
           inType: prop.keyInInterpolationType(i),
-          outType: prop.keyOutInterpolationType(i),
+          outType: prop.keyOutInterpolationType(i)
         });
       }
     } else {
@@ -330,7 +330,7 @@ TMAE.rollbackSnapshots = function (snaps) {
             sn.prop.setInterpolationTypeAtKey(
               idx,
               sn.keys[j].inType,
-              sn.keys[j].outType,
+              sn.keys[j].outType
             );
           } catch (eTi) {}
         }
@@ -426,14 +426,14 @@ TMAE.applyEaseToKey = function (
   interp,
   bezier,
   dims,
-  easeInfluence,
+  easeInfluence
 ) {
   try {
     if (interp === "hold") {
       prop.setInterpolationTypeAtKey(
         keyIdx,
         KeyframeInterpolationType.HOLD,
-        KeyframeInterpolationType.HOLD,
+        KeyframeInterpolationType.HOLD
       );
       return;
     }
@@ -445,7 +445,7 @@ TMAE.applyEaseToKey = function (
       prop.setInterpolationTypeAtKey(
         keyIdx,
         KeyframeInterpolationType.BEZIER,
-        KeyframeInterpolationType.BEZIER,
+        KeyframeInterpolationType.BEZIER
       );
       if (interp === "continuous") {
         try {
@@ -485,7 +485,7 @@ TMAE.applyEaseToKey = function (
     prop.setInterpolationTypeAtKey(
       keyIdx,
       KeyframeInterpolationType.LINEAR,
-      KeyframeInterpolationType.LINEAR,
+      KeyframeInterpolationType.LINEAR
     );
   } catch (eInt) {}
 };
@@ -505,7 +505,7 @@ TMAE.writeAndVerify = function (prop, entries, dims, tol, kfMeta) {
   }
   if (prop.numKeys < entries.length) {
     throw new Error(
-      "Expected >= " + entries.length + " keyframes, found " + prop.numKeys,
+      "Expected >= " + entries.length + " keyframes, found " + prop.numKeys
     );
   }
   // Readback verify start & end keys
@@ -523,7 +523,7 @@ TMAE.writeAndVerify = function (prop, entries, dims, tol, kfMeta) {
     }
     if (!matched) {
       throw new Error(
-        "Key readback mismatch near " + target.tAbs.toFixed(3) + "s",
+        "Key readback mismatch near " + target.tAbs.toFixed(3) + "s"
       );
     }
   }
@@ -534,22 +534,22 @@ TMAE.EFFECT_DEFS = {
     matchNames: ["ADBE Gaussian Blur 2", "ADBE Gaussian Blur"],
     props: {
       blurriness: ["ADBE Gaussian Blur 2-0001", "ADBE Gaussian Blur-0001"],
-      repeatEdgePixels: ["ADBE Gaussian Blur 2-0003"],
-    },
+      repeatEdgePixels: ["ADBE Gaussian Blur 2-0003"]
+    }
   },
   directionalBlur: {
     matchNames: ["ADBE Motion Blur"],
     props: {
       direction: ["ADBE Motion Blur-0001"],
-      blurLength: ["ADBE Motion Blur-0002"],
-    },
+      blurLength: ["ADBE Motion Blur-0002"]
+    }
   },
   radialBlur: {
     matchNames: ["ADBE Radial Blur"],
     props: {
       amount: ["ADBE Radial Blur-0001"],
-      center: ["ADBE Radial Blur-0002"],
-    },
+      center: ["ADBE Radial Blur-0002"]
+    }
   },
   transform: {
     matchNames: ["ADBE Geometry2"],
@@ -557,16 +557,16 @@ TMAE.EFFECT_DEFS = {
       position: ["ADBE Geometry2-0002"],
       scaleHeight: ["ADBE Geometry2-0004"],
       rotation: ["ADBE Geometry2-0007"],
-      opacity: ["ADBE Geometry2-0008"],
-    },
+      opacity: ["ADBE Geometry2-0008"]
+    }
   },
   linearWipe: {
     matchNames: ["ADBE Linear Wipe"],
     props: {
       completion: ["ADBE Linear Wipe-0001"],
       wipeAngle: ["ADBE Linear Wipe-0002"],
-      feather: ["ADBE Linear Wipe-0003"],
-    },
+      feather: ["ADBE Linear Wipe-0003"]
+    }
   },
   dropShadow: {
     matchNames: ["ADBE Drop Shadow"],
@@ -575,45 +575,45 @@ TMAE.EFFECT_DEFS = {
       opacity: ["ADBE Drop Shadow-0002"],
       direction: ["ADBE Drop Shadow-0003"],
       distance: ["ADBE Drop Shadow-0004"],
-      softness: ["ADBE Drop Shadow-0005"],
-    },
+      softness: ["ADBE Drop Shadow-0005"]
+    }
   },
   basic3d: {
     matchNames: ["ADBE Basic 3D"],
     props: {
       swivel: ["ADBE Basic 3D-0001"],
       tilt: ["ADBE Basic 3D-0002"],
-      distanceToImage: ["ADBE Basic 3D-0003"],
-    },
+      distanceToImage: ["ADBE Basic 3D-0003"]
+    }
   },
   turbulentDisplace: {
     matchNames: ["ADBE Turbulent Displace"],
     props: {
       amount: ["ADBE Turbulent Displace-0002"],
       size: ["ADBE Turbulent Displace-0003"],
-      evolution: ["ADBE Turbulent Displace-0006"],
-    },
+      evolution: ["ADBE Turbulent Displace-0006"]
+    }
   },
   lumetriColor: {
     matchNames: ["ADBE Lumetri"],
-    props: {},
+    props: {}
   },
   tint: {
     matchNames: ["ADBE Tint"],
     props: {
       mapBlackTo: ["ADBE Tint-0001"],
       mapWhiteTo: ["ADBE Tint-0002"],
-      amountToTint: ["ADBE Tint-0003"],
-    },
+      amountToTint: ["ADBE Tint-0003"]
+    }
   },
   glow: {
     matchNames: ["ADBE Glo2", "ADBE Glow"],
     props: {
       threshold: ["ADBE Glo2-0001", "ADBE Glow-0001"],
       radius: ["ADBE Glo2-0002", "ADBE Glow-0002"],
-      intensity: ["ADBE Glo2-0003", "ADBE Glow-0003"],
-    },
-  },
+      intensity: ["ADBE Glo2-0003", "ADBE Glow-0003"]
+    }
+  }
 };
 
 TMAE.findGroupProp = function (group, candidates) {
@@ -641,7 +641,7 @@ TMAE.ensureEffect = function (layer, effectId, reuseExisting, addedPropsLog) {
     throw new Error(
       'EFFECT_UNAVAILABLE: Layer "' +
         layer.name +
-        '" has no ADBE Effect Parade.',
+        '" has no ADBE Effect Parade.'
     );
   }
 
@@ -660,7 +660,7 @@ TMAE.ensureEffect = function (layer, effectId, reuseExisting, addedPropsLog) {
             effectGroup: cur,
             matchName: cur.matchName,
             reused: true,
-            props: reusedProps,
+            props: reusedProps
           };
         }
       }
@@ -693,7 +693,7 @@ TMAE.ensureEffect = function (layer, effectId, reuseExisting, addedPropsLog) {
         def.matchNames.join("/") +
         '" on layer "' +
         layer.name +
-        '".',
+        '".'
     );
   }
   try {
@@ -703,7 +703,7 @@ TMAE.ensureEffect = function (layer, effectId, reuseExisting, addedPropsLog) {
     addedPropsLog.push({
       kind: "effect",
       prop: added,
-      label: added.name || chosenMn,
+      label: added.name || chosenMn
     });
   }
   var resolvedProps = {};
@@ -716,7 +716,7 @@ TMAE.ensureEffect = function (layer, effectId, reuseExisting, addedPropsLog) {
     effectGroup: added,
     matchName: chosenMn,
     reused: false,
-    props: resolvedProps,
+    props: resolvedProps
   };
 };
 
@@ -724,7 +724,7 @@ TMAE.ensureMask = function (layer, maskName, addedPropsLog) {
   var maskParade = layer.property("ADBE Mask Parade");
   if (!maskParade) {
     throw new Error(
-      'EFFECT_UNAVAILABLE: Layer "' + layer.name + '" has no ADBE Mask Parade.',
+      'EFFECT_UNAVAILABLE: Layer "' + layer.name + '" has no ADBE Mask Parade.'
     );
   }
   for (var i = 1; i <= maskParade.numProperties; i++) {
@@ -755,7 +755,7 @@ TMAE.ensureTextAnimator = function (layer, animName, addedPropsLog) {
   var anims = tp.property("ADBE Text Animators");
   if (!anims) {
     throw new Error(
-      "PROPERTY_UNAVAILABLE: ADBE Text Animators missing on layer.",
+      "PROPERTY_UNAVAILABLE: ADBE Text Animators missing on layer."
     );
   }
   for (var i = 1; i <= anims.numProperties; i++) {
@@ -798,19 +798,19 @@ TMAE.makeRectShape = function (x0, y0, x1, y1) {
     [x0, y0],
     [x1, y0],
     [x1, y1],
-    [x0, y1],
+    [x0, y1]
   ];
   sh.inTangents = [
     [0, 0],
     [0, 0],
     [0, 0],
-    [0, 0],
+    [0, 0]
   ];
   sh.outTangents = [
     [0, 0],
     [0, 0],
     [0, 0],
-    [0, 0],
+    [0, 0]
   ];
   sh.closed = true;
   return sh;
@@ -822,7 +822,7 @@ TMAE.applyTextDesignToLayer = function (
   plan,
   snaps,
   animated,
-  partialNotices,
+  partialNotices
 ) {
   var typ = plan.typography || null;
   var sp = plan.spacing || null;
@@ -871,12 +871,12 @@ TMAE.applyTextDesignToLayer = function (
       }
       if (typ.underline) {
         partialNotices.push(
-          "After Effects ExtendScript TextDocument does not expose underline, underline mode, or underline thickness natively (Preview only); enable underline in Character panel if desired.",
+          "After Effects ExtendScript TextDocument does not expose underline, underline mode, or underline thickness natively (Preview only); enable underline in Character panel if desired."
         );
       }
       if (typ.strikethrough) {
         partialNotices.push(
-          "Strikethrough is not exposed natively in After Effects ExtendScript TextDocument (Preview only).",
+          "Strikethrough is not exposed natively in After Effects ExtendScript TextDocument (Preview only)."
         );
       }
       if (typ.color) {
@@ -906,13 +906,13 @@ TMAE.applyTextDesignToLayer = function (
         try {
           doc.autoLeading = false;
           doc.leading = Math.round(
-            (Number(doc.fontSize) || 64) * Number(sp.lineHeight),
+            (Number(doc.fontSize) || 64) * Number(sp.lineHeight)
           );
         } catch (eLd) {}
       }
       if (sp.wordGap !== undefined && Math.abs(Number(sp.wordGap)) > 0.5) {
         partialNotices.push(
-          "After Effects TextDocument does not expose direct word-spacing pixels natively; Word Gap is preview-only.",
+          "After Effects TextDocument does not expose direct word-spacing pixels natively; Word Gap is preview-only."
         );
       }
     }
@@ -929,7 +929,7 @@ TMAE.applyTextDesignToLayer = function (
     }
     if (lay && (Number(lay.maxWordsPerLine) > 0 || lay.autoWrap)) {
       partialNotices.push(
-        "Line wrap / Words-per-Line applies to Preview and AE Create Layer; existing AE layer copy is preserved during Apply.",
+        "Line wrap / Words-per-Line applies to Preview and AE Create Layer; existing AE layer copy is preserved during Apply."
       );
     }
     srcDocProp.setValue(doc);
@@ -1038,7 +1038,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       if (srcDocProp) {
         srcExprSnap = {
           prop: srcDocProp,
-          prevExpr: String(srcDocProp.expression || ""),
+          prevExpr: String(srcDocProp.expression || "")
         };
       }
     } catch (eSrc) {}
@@ -1104,7 +1104,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       restPos = [
         Math.round(cw * (0.5 + nx)),
         Math.round(ch * (0.5 + ny)),
-        restPos.length >= 3 ? restPos[2] : 0,
+        restPos.length >= 3 ? restPos[2] : 0
       ];
       if (!transformPosNeeded && posProp) {
         try {
@@ -1169,7 +1169,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             "window",
             midSec,
             wMin,
-            wMax,
+            wMax
           );
         }
         if (hasRot && rotProp && !skipLayerTransformBecauseAnimator) {
@@ -1193,7 +1193,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         plan,
         snaps,
         animated,
-        partialNotices,
+        partialNotices
       );
     }
 
@@ -1206,7 +1206,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           if (isFinite(Number(plan.motionBlur.shutterAngle))) {
             mbComp.shutterAngle = Math.max(
               0,
-              Math.min(720, Math.round(Number(plan.motionBlur.shutterAngle))),
+              Math.min(720, Math.round(Number(plan.motionBlur.shutterAngle)))
             );
           }
         }
@@ -1220,7 +1220,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var animsGrp = tpGrp ? tpGrp.property("ADBE Text Animators") : null;
       if (!animsGrp) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Text Animators unavailable on text layer.",
+          "PROPERTY_UNAVAILABLE: ADBE Text Animators unavailable on text layer."
         );
       }
       if (mode === "replace") {
@@ -1241,7 +1241,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         addedProps.push({
           kind: "animator",
           prop: animNode,
-          label: animNode.name,
+          label: animNode.name
         });
 
         var apGrp = animNode.property("ADBE Text Animator Properties");
@@ -1308,7 +1308,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           }
           if (!canTextBlur) {
             partialNotices.push(
-              "ADBE Text Blur unsupported on this build; using layer-level ADBE Gaussian Blur 2 fallback.",
+              "ADBE Text Blur unsupported on this build; using layer-level ADBE Gaussian Blur 2 fallback."
             );
           }
         }
@@ -1329,13 +1329,13 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           var exAmt = exSel.property("ADBE Text Expressible Amount");
           if (!exAmt) {
             throw new Error(
-              "PROPERTY_UNAVAILABLE: ADBE Text Expressible Amount not found.",
+              "PROPERTY_UNAVAILABLE: ADBE Text Expressible Amount not found."
             );
           }
           exAmt.expression = String(selSpec.expression || "100");
           if (String(exAmt.expression || "").length === 0) {
             throw new Error(
-              "EXPRESSION_VERIFY_FAILED: Expression Selector readback empty.",
+              "EXPRESSION_VERIFY_FAILED: Expression Selector readback empty."
             );
           }
           animated.push("selector.expressible");
@@ -1363,7 +1363,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
               advGrp
                 .property("ADBE Text Smoothness")
                 .setValue(
-                  selSpec.smoothness !== undefined ? selSpec.smoothness : 100,
+                  selSpec.smoothness !== undefined ? selSpec.smoothness : 100
                 );
             } catch (eSm) {}
             try {
@@ -1387,19 +1387,19 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             throw new Error(
               'PROPERTY_UNAVAILABLE: Selector property "' +
                 pKeyName +
-                '" not found.',
+                '" not found.'
             );
           }
           var selKeys = selSpec.keys || [
             { tSec: 0, value: 0 },
-            { tSec: 0.6, value: 100 },
+            { tSec: 0.6, value: 100 }
           ];
           var selEntries = [];
           for (var ski = 0; ski < selKeys.length; ski++) {
             selEntries.push({
               tAbs: inSec + selKeys[ski].tSec,
               val: selKeys[ski].value,
-              interpolation: "linear",
+              interpolation: "linear"
             });
           }
           TMAE.writeAndVerify(selKeyProp, selEntries, 1, 0.5);
@@ -1415,11 +1415,11 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           if (act.kind === "sourceTextExpression" && srcDocProp) {
             if (srcExprSnap && srcExprSnap.prevExpr && mode !== "replace") {
               throw new Error(
-                "EXPRESSION_CONFLICT: Source Text already has a user expression. Use Replace mode to overwrite.",
+                "EXPRESSION_CONFLICT: Source Text already has a user expression. Use Replace mode to overwrite."
               );
             }
             var poolStr = String(
-              act.charPool || "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%&*",
+              act.charPool || "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%&*"
             ).replace(/"/g, "");
             var scExpr =
               "var orig = value;\n" +
@@ -1457,7 +1457,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             srcDocProp.expression = scExpr;
             if (!srcDocProp.expression) {
               throw new Error(
-                "EXPRESSION_VERIFY_FAILED: Source Text expression did not persist.",
+                "EXPRESSION_VERIFY_FAILED: Source Text expression did not persist."
               );
             }
             animated.push("sourceText.scrambleExpression");
@@ -1471,7 +1471,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         throw new Error(
           'Layer "' +
             layer.name +
-            '" has Separated Dimensions on Position; unseparate or use individual axes.',
+            '" has Separated Dimensions on Position; unseparate or use individual axes.'
         );
       }
       var pxList = tr.posX || [];
@@ -1508,7 +1508,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + ts,
           val: nv,
           interpolation: tArr[i].interpolation,
-          bezier: tArr[i].bezier,
+          bezier: tArr[i].bezier
         });
       }
       TMAE.writeAndVerify(posProp, posEntries, 1, 1.0);
@@ -1532,7 +1532,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + st,
           val: sv,
           interpolation: sList[si].interpolation,
-          bezier: sList[si].bezier,
+          bezier: sList[si].bezier
         });
       }
       TMAE.writeAndVerify(scaleProp, scEntries, restScale.length, 0.5);
@@ -1547,7 +1547,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + tr.rotation[ri].tSec,
           val: restRot + tr.rotation[ri].value,
           interpolation: tr.rotation[ri].interpolation,
-          bezier: tr.rotation[ri].bezier,
+          bezier: tr.rotation[ri].bezier
         });
       }
       TMAE.writeAndVerify(rotProp, rEntries, 1, 0.25);
@@ -1560,13 +1560,13 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       for (var oi = 0; oi < tr.opacity.length; oi++) {
         var ov = Math.max(
           0,
-          Math.min(100, (restOp / 100) * tr.opacity[oi].value),
+          Math.min(100, (restOp / 100) * tr.opacity[oi].value)
         );
         oEntries.push({
           tAbs: inSec + tr.opacity[oi].tSec,
           val: ov,
           interpolation: tr.opacity[oi].interpolation,
-          bezier: tr.opacity[oi].bezier,
+          bezier: tr.opacity[oi].bezier
         });
       }
       TMAE.writeAndVerify(opProp, oEntries, 1, 0.5);
@@ -1586,7 +1586,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       if (!rect || !rect.width || !rect.height) {
         rect = { left: -240, top: -60, width: 480, height: 120 };
         partialNotices.push(
-          "sourceRectAtTime unavailable; used fallback layer bounds rectangle.",
+          "sourceRectAtTime unavailable; used fallback layer bounds rectangle."
         );
       }
     }
@@ -1612,8 +1612,8 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           rect.left - pad,
           rect.top - pad,
           rect.left + rect.width + pad,
-          rect.top + rect.height + pad,
-        ),
+          rect.top + rect.height + pad
+        )
       );
       if (mFeather) {
         mFeather.setValue([fPad, fPad]);
@@ -1625,7 +1625,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         var anRes = TMAE.ensureTextAnimator(
           layer,
           "TM_SlideAnimator",
-          addedProps,
+          addedProps
         );
         var anProps = anRes.animator.property("ADBE Text Animator Properties");
         var anPos =
@@ -1637,7 +1637,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         }
         var pySlide = tr.posY || [
           { tSec: 0, value: 90, interpolation: "linear" },
-          { tSec: Math.min(0.45, layerDur), value: 0, interpolation: "linear" },
+          { tSec: Math.min(0.45, layerDur), value: 0, interpolation: "linear" }
         ];
         var anEntries = [];
         for (var ai = 0; ai < pySlide.length; ai++) {
@@ -1648,7 +1648,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             tAbs: inSec + pySlide[ai].tSec,
             val: [pxV, pySlide[ai].value, 0],
             interpolation: pySlide[ai].interpolation,
-            bezier: pySlide[ai].bezier,
+            bezier: pySlide[ai].bezier
           });
         }
         TMAE.writeAndVerify(anPos, anEntries, 3, 1.0);
@@ -1657,7 +1657,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         keyCount += anEntries.length;
       } else {
         partialNotices.push(
-          "Non-TextLayer Mask Slide Up animated via Transform + stationary Mask; verify layer mask/track matte ordering in comp.",
+          "Non-TextLayer Mask Slide Up animated via Transform + stationary Mask; verify layer mask/track matte ordering in comp."
         );
       }
     }
@@ -1722,12 +1722,12 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           shIdx,
           refTrack[ci].interpolation,
           refTrack[ci].bezier,
-          1,
+          1
         );
       }
       if (rmShape.numKeys < refTrack.length) {
         throw new Error(
-          "KEYFRAME_READBACK_FAILED: Mask Shape keyframe verification failed.",
+          "KEYFRAME_READBACK_FAILED: Mask Shape keyframe verification failed."
         );
       }
       effectsApplied.push("nativeMask");
@@ -1745,7 +1745,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var gbProp = gb.props.blurriness;
       if (!gbProp) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Gaussian Blur 2 Blurriness not found.",
+          "PROPERTY_UNAVAILABLE: ADBE Gaussian Blur 2 Blurriness not found."
         );
       }
       if (gb.props.repeatEdgePixels) {
@@ -1763,7 +1763,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + tr.blur[gi].tSec,
           val: Math.max(0, Number(tr.blur[gi].value)),
           interpolation: tr.blur[gi].interpolation,
-          bezier: tr.blur[gi].bezier,
+          bezier: tr.blur[gi].bezier
         });
       }
       TMAE.writeAndVerify(gbProp, gbEntries, 1, 0.75);
@@ -1778,7 +1778,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var dbDir = db.props.direction;
       if (!dbLen) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Motion Blur Blur Length not found.",
+          "PROPERTY_UNAVAILABLE: ADBE Motion Blur Blur Length not found."
         );
       }
       snaps.push(TMAE.snapshotProp(dbLen, "fx.dirBlur.len"));
@@ -1800,7 +1800,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + tr.dirBlurLength[di].tSec,
           val: Math.max(0, Number(tr.dirBlurLength[di].value)),
           interpolation: tr.dirBlurLength[di].interpolation,
-          bezier: tr.dirBlurLength[di].bezier,
+          bezier: tr.dirBlurLength[di].bezier
         });
       }
       TMAE.writeAndVerify(dbLen, dbEntries, 1, 1.0);
@@ -1814,7 +1814,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var rbAmt = rb.props.amount;
       if (!rbAmt) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Radial Blur Amount not found.",
+          "PROPERTY_UNAVAILABLE: ADBE Radial Blur Amount not found."
         );
       }
       snaps.push(TMAE.snapshotProp(rbAmt, "fx.radialBlur.amount"));
@@ -1827,7 +1827,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + tr.radialBlur[rbi].tSec,
           val: Math.max(0, Number(tr.radialBlur[rbi].value)),
           interpolation: tr.radialBlur[rbi].interpolation,
-          bezier: tr.radialBlur[rbi].bezier,
+          bezier: tr.radialBlur[rbi].bezier
         });
       }
       TMAE.writeAndVerify(rbAmt, rbEntries, 1, 1.0);
@@ -1851,7 +1851,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           grEntries.push({
             tAbs: inSec + tr.glowRadius[gri].tSec,
             val: Math.max(0, Number(tr.glowRadius[gri].value)),
-            interpolation: tr.glowRadius[gri].interpolation,
+            interpolation: tr.glowRadius[gri].interpolation
           });
         }
         TMAE.writeAndVerify(glRad, grEntries, 1, 1.0);
@@ -1870,9 +1870,9 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             tAbs: inSec + glowTrack[gii].tSec,
             val: Math.max(
               0,
-              Math.min(10, Number(glowTrack[gii].value) * 0.035),
+              Math.min(10, Number(glowTrack[gii].value) * 0.035)
             ),
-            interpolation: glowTrack[gii].interpolation,
+            interpolation: glowTrack[gii].interpolation
           });
         }
         TMAE.writeAndVerify(glInt, giEntries, 1, 0.25);
@@ -1895,9 +1895,9 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             tAbs: inSec + tr.shadowOpacity[dsoi].tSec,
             val: Math.max(
               0,
-              Math.min(255, tr.shadowOpacity[dsoi].value * 2.55),
+              Math.min(255, tr.shadowOpacity[dsoi].value * 2.55)
             ),
-            interpolation: tr.shadowOpacity[dsoi].interpolation,
+            interpolation: tr.shadowOpacity[dsoi].interpolation
           });
         }
         TMAE.writeAndVerify(ds.props.opacity, dsoEntries, 1, 2.5);
@@ -1914,7 +1914,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           dsdEntries.push({
             tAbs: inSec + tr.shadowDistance[dsdi].tSec,
             val: Math.max(0, tr.shadowDistance[dsdi].value),
-            interpolation: tr.shadowDistance[dsdi].interpolation,
+            interpolation: tr.shadowDistance[dsdi].interpolation
           });
         }
         TMAE.writeAndVerify(ds.props.distance, dsdEntries, 1, 1.0);
@@ -1928,28 +1928,28 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       if (dsStat.props.shadowColor && stTypAe.shadowColor) {
         try {
           dsStat.props.shadowColor.setValue(
-            TMAE.hexToRgb01(String(stTypAe.shadowColor)),
+            TMAE.hexToRgb01(String(stTypAe.shadowColor))
           );
         } catch (eAeSc) {}
       }
       if (dsStat.props.opacity && stTypAe.shadowOpacity !== undefined) {
         try {
           dsStat.props.opacity.setValue(
-            Math.max(0, Math.min(255, Math.round(Number(stTypAe.shadowOpacity) * 2.55))),
+            Math.max(0, Math.min(255, Math.round(Number(stTypAe.shadowOpacity) * 2.55)))
           );
         } catch (eAeSo) {}
       }
       if (dsStat.props.distance && stTypAe.shadowDistance !== undefined) {
         try {
           dsStat.props.distance.setValue(
-            Math.max(0, Math.min(1000, Number(stTypAe.shadowDistance))),
+            Math.max(0, Math.min(1000, Number(stTypAe.shadowDistance)))
           );
         } catch (eAeSd) {}
       }
       if (dsStat.props.softness && stTypAe.shadowSoftness !== undefined) {
         try {
           dsStat.props.softness.setValue(
-            Math.max(0, Math.min(1000, Number(stTypAe.shadowSoftness))),
+            Math.max(0, Math.min(1000, Number(stTypAe.shadowSoftness)))
           );
         } catch (eAeSs) {}
       }
@@ -1961,7 +1961,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var lw = TMAE.ensureEffect(layer, "linearWipe", true, addedProps);
       if (!lw.props.completion) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Linear Wipe Completion not found.",
+          "PROPERTY_UNAVAILABLE: ADBE Linear Wipe Completion not found."
         );
       }
       if (lw.props.wipeAngle && tr.wipeAngle && tr.wipeAngle.length) {
@@ -1972,7 +1972,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       if (lw.props.feather && tr.wipeFeather && tr.wipeFeather.length) {
         try {
           lw.props.feather.setValue(
-            Math.max(0, Number(tr.wipeFeather[0].value)),
+            Math.max(0, Number(tr.wipeFeather[0].value))
           );
         } catch (eWf) {}
       }
@@ -1986,7 +1986,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           tAbs: inSec + tr.wipeCompletion[lwi].tSec,
           val: Math.max(0, Math.min(100, tr.wipeCompletion[lwi].value)),
           interpolation: tr.wipeCompletion[lwi].interpolation,
-          bezier: tr.wipeCompletion[lwi].bezier,
+          bezier: tr.wipeCompletion[lwi].bezier
         });
       }
       TMAE.writeAndVerify(lw.props.completion, lwEntries, 1, 1.0);
@@ -2008,7 +2008,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             tAbs: inSec + tr.tilt3d[b3ti].tSec,
             val: tr.tilt3d[b3ti].value,
             interpolation: tr.tilt3d[b3ti].interpolation,
-            bezier: tr.tilt3d[b3ti].bezier,
+            bezier: tr.tilt3d[b3ti].bezier
           });
         }
         TMAE.writeAndVerify(b3.props.tilt, b3tEntries, 1, 1.0);
@@ -2026,7 +2026,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
             tAbs: inSec + tr.swivel3d[b3si].tSec,
             val: tr.swivel3d[b3si].value,
             interpolation: tr.swivel3d[b3si].interpolation,
-            bezier: tr.swivel3d[b3si].bezier,
+            bezier: tr.swivel3d[b3si].bezier
           });
         }
         TMAE.writeAndVerify(b3.props.swivel, b3sEntries, 1, 1.0);
@@ -2040,7 +2040,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       var td = TMAE.ensureEffect(layer, "turbulentDisplace", true, addedProps);
       if (!td.props.amount) {
         throw new Error(
-          "PROPERTY_UNAVAILABLE: ADBE Turbulent Displace Amount not found.",
+          "PROPERTY_UNAVAILABLE: ADBE Turbulent Displace Amount not found."
         );
       }
       if (td.props.size) {
@@ -2057,7 +2057,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         tdEntries.push({
           tAbs: inSec + tr.distortionAmount[tdi].tSec,
           val: Math.max(0, tr.distortionAmount[tdi].value),
-          interpolation: tr.distortionAmount[tdi].interpolation,
+          interpolation: tr.distortionAmount[tdi].interpolation
         });
       }
       TMAE.writeAndVerify(td.props.amount, tdEntries, 1, 1.0);
@@ -2078,7 +2078,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         addedProps,
         effectsApplied,
         animated,
-        partialNotices,
+        partialNotices
       );
     }
 
@@ -2087,10 +2087,10 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         var colAnim = TMAE.ensureTextAnimator(
           layer,
           "TM_ColorAnimator",
-          addedProps,
+          addedProps
         );
         var colProps = colAnim.animator.property(
-          "ADBE Text Animator Properties",
+          "ADBE Text Animator Properties"
         );
         var fillCol =
           colProps.property("ADBE Text Fill Color") ||
@@ -2107,7 +2107,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           colEntries.push({
             tAbs: inSec + tr.color[ki].tSec,
             val: rgba,
-            interpolation: tr.color[ki].interpolation || "linear",
+            interpolation: tr.color[ki].interpolation || "linear"
           });
         }
         TMAE.writeAndVerify(fillCol, colEntries, 4, 0.05);
@@ -2116,7 +2116,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
         keyCount += colEntries.length;
       } else {
         partialNotices.push(
-          "Selected layer is not a TextLayer; native ADBE Text Fill Color animator skipped.",
+          "Selected layer is not a TextLayer; native ADBE Text Fill Color animator skipped."
         );
       }
     }
@@ -2131,7 +2131,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       );
       if (!allowTextCaseUpdate && String(srcDocProp.value.text || "") !== origTextSnapshot) {
         throw new Error(
-          "TEXT_PRESERVATION_FAILED: Original Source Text changed unexpectedly during apply.",
+          "TEXT_PRESERVATION_FAILED: Original Source Text changed unexpectedly during apply."
         );
       }
     }
@@ -2147,7 +2147,7 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       removedKeys: removed,
       inPointSec: inSec,
       durationSec: layerDur,
-      verified: true,
+      verified: true
     };
   } catch (errLayer) {
     TMAE.rollbackSnapshots(snaps);
@@ -2177,7 +2177,7 @@ TMAE.buildLayer = function (comp, opts) {
   var fontName = String(
     typ.fontPs && typ.fontPs !== "system"
       ? typ.fontPs
-      : opts.font || "Arial-BoldMT",
+      : opts.font || "Arial-BoldMT"
   );
   var fontSize = Math.max(12, Number(typ.fontSize || opts.size) || 64);
   var dur = Math.max(0.2, Number(kfOpts.inDuration || opts.duration) || 0.8);
@@ -2266,22 +2266,22 @@ TMAE.buildLayer = function (comp, opts) {
 
   if (typ.underline) {
     partialNotices.push(
-      "Underline mode/thickness is preview-only in After Effects ExtendScript TextDocument.",
+      "Underline mode/thickness is preview-only in After Effects ExtendScript TextDocument."
     );
   }
   if (typ.strikethrough) {
     partialNotices.push(
-      "Strikethrough is not exposed natively in After Effects ExtendScript TextDocument (Preview only).",
+      "Strikethrough is not exposed natively in After Effects ExtendScript TextDocument (Preview only)."
     );
   }
   if (sp.wordGap !== undefined && Math.abs(Number(sp.wordGap)) > 0.5) {
     partialNotices.push(
-      "Word Gap is preview-only in After Effects ExtendScript TextDocument.",
+      "Word Gap is preview-only in After Effects ExtendScript TextDocument."
     );
   }
   if (reqPhase === "out") {
     partialNotices.push(
-      "AE builder templates animate the In phase by default; Out-only timing is best applied via Apply to Clip.",
+      "AE builder templates animate the In phase by default; Out-only timing is best applied via Apply to Clip."
     );
   }
 
@@ -2297,7 +2297,7 @@ TMAE.buildLayer = function (comp, opts) {
       if (isFinite(Number(mbOpts.shutterAngle))) {
         comp.shutterAngle = Math.max(
           0,
-          Math.min(720, Math.round(Number(mbOpts.shutterAngle))),
+          Math.min(720, Math.round(Number(mbOpts.shutterAngle)))
         );
       }
     } catch (eMb) {}
@@ -2329,7 +2329,7 @@ TMAE.buildLayer = function (comp, opts) {
           prop.setInterpolationTypeAtKey(
             hk,
             KeyframeInterpolationType.HOLD,
-            KeyframeInterpolationType.HOLD,
+            KeyframeInterpolationType.HOLD
           );
         }
       } else if (
@@ -2340,7 +2340,7 @@ TMAE.buildLayer = function (comp, opts) {
           prop.setInterpolationTypeAtKey(
             lk,
             KeyframeInterpolationType.LINEAR,
-            KeyframeInterpolationType.LINEAR,
+            KeyframeInterpolationType.LINEAR
           );
         }
       } else if (typeof KeyframeEase !== "undefined") {
@@ -2419,12 +2419,12 @@ TMAE.buildLayer = function (comp, opts) {
     var padCtrl = TMAE.addSlider(
       layer,
       "Padding",
-      Math.max(0, Number(opts.padding) || 24),
+      Math.max(0, Number(opts.padding) || 24)
     );
     var roundCtrl = TMAE.addSlider(
       layer,
       "Roundness",
-      Math.max(0, Number(opts.roundness) || 16),
+      Math.max(0, Number(opts.roundness) || 16)
     );
     var boxLayer = comp.layers.addShape();
     boxLayer.name = "TM_Box_BG";
@@ -2461,12 +2461,12 @@ TMAE.buildLayer = function (comp, opts) {
     var kPad = TMAE.addSlider(
       layer,
       "Padding",
-      Math.max(0, Number(opts.padding) || 20),
+      Math.max(0, Number(opts.padding) || 20)
     );
     var kRound = TMAE.addSlider(
       layer,
       "Roundness",
-      Math.max(0, Number(opts.roundness) || 12),
+      Math.max(0, Number(opts.roundness) || 12)
     );
     adv.property("ADBE Text Range Type2").setValue(3);
     adv.property("ADBE Text Range Shape").setValue(1);
@@ -2545,7 +2545,7 @@ TMAE.buildLayer = function (comp, opts) {
     try {
       var ds = fxParade.addProperty("ADBE Drop Shadow");
       ds.property("ADBE Drop Shadow-0001").setValue(
-        TMAE.hexToRgb01(opts.shadowColor || typ.shadowColor || "#000000"),
+        TMAE.hexToRgb01(opts.shadowColor || typ.shadowColor || "#000000")
       );
       var bShOp =
         opts.shadowOpacity !== undefined
@@ -2554,13 +2554,13 @@ TMAE.buildLayer = function (comp, opts) {
             ? Number(typ.shadowOpacity)
             : 75;
       ds.property("ADBE Drop Shadow-0002").setValue(
-        Math.max(0, Math.min(255, Math.round(bShOp * 2.55))),
+        Math.max(0, Math.min(255, Math.round(bShOp * 2.55)))
       );
       ds.property("ADBE Drop Shadow-0004").setValue(
-        Math.max(0, Number(opts.shadowDist !== undefined ? opts.shadowDist : typ.shadowDistance) || 12),
+        Math.max(0, Number(opts.shadowDist !== undefined ? opts.shadowDist : typ.shadowDistance) || 12)
       );
       ds.property("ADBE Drop Shadow-0005").setValue(
-        Math.max(0, Number(opts.shadowSoft !== undefined ? opts.shadowSoft : typ.shadowSoftness) || 18),
+        Math.max(0, Number(opts.shadowSoft !== undefined ? opts.shadowSoft : typ.shadowSoftness) || 18)
       );
     } catch (eDs) {}
   }
@@ -2568,7 +2568,7 @@ TMAE.buildLayer = function (comp, opts) {
     try {
       var gl = fxParade.addProperty("ADBE Glo2");
       gl.property("ADBE Glo2-0003").setValue(
-        Math.max(1, Number(opts.glowAmt) || 25),
+        Math.max(1, Number(opts.glowAmt) || 25)
       );
       gl.property("ADBE Glo2-0004").setValue(1.5);
     } catch (eGl) {}
@@ -2577,7 +2577,7 @@ TMAE.buildLayer = function (comp, opts) {
     try {
       var bl = fxParade.addProperty("ADBE Gaussian Blur 2");
       bl.property("ADBE Gaussian Blur 2-0001").setValue(
-        Math.max(0, Number(opts.blurAmt) || 8),
+        Math.max(0, Number(opts.blurAmt) || 8)
       );
     } catch (eBl) {}
   }
@@ -2587,7 +2587,7 @@ TMAE.buildLayer = function (comp, opts) {
     Speed: speedCtrl,
     Stagger: staggerCtrl,
     Distance: distCtrl,
-    "Text Color": colorCtrl,
+    "Text Color": colorCtrl
   };
   if (typeof startProp !== "undefined") applyBuildKeyframesEase(startProp);
   if (typeof offPop !== "undefined") applyBuildKeyframesEase(offPop);
@@ -2625,7 +2625,7 @@ function tmGetRuntimeInfo() {
       fps: isComp ? item.frameRate : 30,
       frame: isComp ? [item.width, item.height] : null,
       libraryPath: TMAE.libraryPath(),
-      bridge: true,
+      bridge: true
     });
   } catch (e) {
     return tmErr("AE host bridge failed: " + e, "AE_BRIDGE_FAILED");
@@ -2673,13 +2673,13 @@ function tmAEReadComp() {
             var cyPx = lPos[1] + (rect.top + rect.height * 0.5 - lAnc[1]);
             anc = [
               Number((cxPx / comp.width).toFixed(4)),
-              Number((cyPx / comp.height).toFixed(4)),
+              Number((cyPx / comp.height).toFixed(4))
             ];
             bnd = {
               left: rect.left,
               top: rect.top,
               width: rect.width,
-              height: rect.height,
+              height: rect.height
             };
           }
         }
@@ -2699,7 +2699,7 @@ function tmAEReadComp() {
         isTextLayer: isTxt,
         sourceText: txt,
         textAnchorNorm: anc,
-        textBounds: bnd,
+        textBounds: bnd
       };
     }
 
@@ -2730,7 +2730,7 @@ function tmAEReadComp() {
       isTextLayer: isText,
       sourceText: textVal,
       textAnchorNorm: anchorNorm,
-      textBounds: boundsObj,
+      textBounds: boundsObj
     });
   } catch (e) {
     return tmErr(e, "COMP_FAILED");
@@ -2754,7 +2754,7 @@ function tmAEInspectLayer() {
         var item = {
           name: p.name,
           matchName: p.matchName,
-          keyframesSupported: !!p.canVaryOverTime,
+          keyframesSupported: !!p.canVaryOverTime
         };
         try {
           if (p.propertyValueType !== PropertyValueType.NO_VALUE) {
@@ -2781,7 +2781,7 @@ function tmAEInspectLayer() {
         matchName: tf.matchName,
         component: "Transform",
         properties: tfProps,
-        props: tfProps,
+        props: tfProps
       });
     }
     var fx = layer.property("ADBE Effect Parade");
@@ -2794,7 +2794,7 @@ function tmAEInspectLayer() {
           matchName: ef.matchName,
           component: ef.name,
           properties: efProps,
-          props: efProps,
+          props: efProps
         });
       }
     }
@@ -2811,7 +2811,7 @@ function tmAEInspectLayer() {
             matchName: an.matchName,
             component: an.name,
             properties: anProps,
-            props: anProps,
+            props: anProps
           });
         }
       }
@@ -2824,7 +2824,7 @@ function tmAEInspectLayer() {
       inPointSec: layer.inPoint,
       outPointSec: layer.outPoint,
       durationSec: layer.outPoint - layer.inPoint,
-      components: comps,
+      components: comps
     });
   } catch (e) {
     return tmErr(e, "AE_INSPECT_FAILED");
@@ -2847,7 +2847,7 @@ function tmAEApplyAnimationPlan(payloadStr) {
     if (!sel || sel.length === 0) {
       return tmErr(
         "Select one or more text/AV layers in the composition first (or use Build New Layer).",
-        "NO_LAYER",
+        "NO_LAYER"
       );
     }
     app.beginUndoGroup("Text Motion: Apply Animation");
@@ -2871,7 +2871,7 @@ function tmAEApplyAnimationPlan(payloadStr) {
             ? failures[0].error
             : "Failed to apply to selected layer(s).",
           "AE_APPLY_FAILED",
-          { failures: failures },
+          { failures: failures }
         );
       }
       return tmOk({
@@ -2880,7 +2880,7 @@ function tmAEApplyAnimationPlan(payloadStr) {
         failed: failures.length,
         details: results,
         failures: failures,
-        verified: true,
+        verified: true
       });
     } finally {
       app.endUndoGroup();
@@ -2900,7 +2900,7 @@ function tmAEBuild(payloadStr) {
       return tmOk({
         layerName: built.layer.name,
         comp: comp.name,
-        partialNotices: built.partialNotices || [],
+        partialNotices: built.partialNotices || []
       });
     } finally {
       app.endUndoGroup();
@@ -2921,7 +2921,7 @@ function tmAEExportTemplate(payloadStr) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "") ||
-        "tpl-" + new Date().getTime(),
+        "tpl-" + new Date().getTime()
     );
     var category = String(opts.category || "letter");
 
@@ -2932,7 +2932,7 @@ function tmAEExportTemplate(payloadStr) {
         "Text",
         "Speed",
         "Distance",
-        "Text Color",
+        "Text Color"
       ];
       var paramsMeta = [];
       for (var i = 0; i < exposed.length; i++) {
@@ -2948,14 +2948,14 @@ function tmAEExportTemplate(payloadStr) {
           prop.addToMotionGraphicsTemplateAs(comp, cName);
           if (cName === "Text") paramsMeta.push({ name: "Text", type: "text" });
           else if (cName === "Text Color" || cName === "Box Color")
-            paramsMeta.push({ name: cName, type: "color", default: [1, 1, 1] });
+            paramsMeta.push({ name: cName, type: "color", "default": [1, 1, 1] });
           else if (cName === "Speed")
             paramsMeta.push({
               name: "Speed",
               type: "slider",
               min: 0.2,
               max: 5,
-              default: 1,
+              "default": 1
             });
           else
             paramsMeta.push({
@@ -2963,7 +2963,7 @@ function tmAEExportTemplate(payloadStr) {
               type: "slider",
               min: 0,
               max: 300,
-              default: 60,
+              "default": 60
             });
         }
       }
@@ -2973,7 +2973,7 @@ function tmAEExportTemplate(payloadStr) {
       if (!ok) {
         return tmErr(
           "exportAsMotionGraphicsTemplate returned false.",
-          "EXPORT_FALSE",
+          "EXPORT_FALSE"
         );
       }
 
@@ -2984,7 +2984,7 @@ function tmAEExportTemplate(payloadStr) {
           var pngFile = new File(pngPath);
           var sampleTime = Math.min(
             comp.duration,
-            comp.time + (Number(opts.duration) || 0.8) * 0.6,
+            comp.time + (Number(opts.duration) || 0.8) * 0.6
           );
           comp.saveFrameToPng(sampleTime, pngFile);
           if (pngFile.exists) {
@@ -3001,7 +3001,7 @@ function tmAEExportTemplate(payloadStr) {
         file: tplId + ".mogrt",
         preview: previewName,
         builtWith: { app: "AEFT", version: String(app.version || "23.x") },
-        params: paramsMeta,
+        params: paramsMeta
       };
       var replaced = false;
       for (var j = 0; j < idx.templates.length; j++) {
@@ -3071,7 +3071,7 @@ function tmProbeP3() {
       probe: "P3",
       hasExportFn: typeof comp.exportAsMotionGraphicsTemplate,
       hasTemplateNameProp: typeof comp.motionGraphicsTemplateName,
-      outPath: outPath,
+      outPath: outPath
     };
     try {
       comp.motionGraphicsTemplateName = "TM Probe P3";
@@ -3114,14 +3114,14 @@ function tmProbeP4() {
         canColor:
           typeof cl.canAddToMotionGraphicsTemplate === "function"
             ? cl.canAddToMotionGraphicsTemplate(comp)
-            : "no_fn",
+            : "no_fn"
       };
       try {
         out.addTextResult = src.addToMotionGraphicsTemplateAs(comp, "Text");
         out.addSliderResult = sl.addToMotionGraphicsTemplateAs(comp, "Speed");
         out.addColorResult = cl.addToMotionGraphicsTemplateAs(
           comp,
-          "Text Color",
+          "Text Color"
         );
       } catch (eAdd) {
         out.addError = String(eAdd);
@@ -3143,7 +3143,7 @@ function tmProbeP5() {
     if (!sel || !sel.length) {
       return tmErr(
         "Select a text layer with animators in AE first.",
-        "NO_LAYER",
+        "NO_LAYER"
       );
     }
     var layer = sel[0];
@@ -3176,7 +3176,7 @@ function tmProbeP5() {
         name: a.name,
         matchName: a.matchName,
         props: props,
-        selectors: sels,
+        selectors: sels
       });
     }
     return tmOk({ probe: "P5", layer: layer.name, animators: list });
@@ -3221,7 +3221,7 @@ function tmProbeP6() {
       libraryPath: dir,
       writeOk: writeOk,
       writeError: writeErr,
-      png: pngRes,
+      png: pngRes
     });
   } catch (e) {
     return tmErr(e, "PROBE_P6_FAILED");
@@ -3251,7 +3251,7 @@ function tmAEListSFX() {
       if (files[i] instanceof File) {
         out.push({
           name: decodeURI(files[i].name),
-          path: files[i].fsName.replace(/\\/g, "/"),
+          path: files[i].fsName.replace(/\\/g, "/")
         });
       }
     }
@@ -3269,7 +3269,7 @@ function tmAEPlaceSFX(payloadStr) {
     if (data.browse) {
       var picked = File.openDialog(
         "Select an SFX audio file (.wav, .mp3)",
-        "Audio:*.wav;*.mp3;*.aif;*.aiff;*.m4a",
+        "Audio:*.wav;*.mp3;*.aif;*.aiff;*.m4a"
       );
       if (!picked) {
         return tmErr("Cancelled.", "CANCELLED");
@@ -3345,7 +3345,7 @@ function tmAEDiscoverEffects() {
         reason:
           canAdd === false
             ? "canAddProperty returned false for " + def.matchNames.join("/")
-            : "",
+            : ""
       };
     }
     report.nativeMask = {
@@ -3355,12 +3355,12 @@ function tmAEDiscoverEffects() {
         layer.property("ADBE Mask Parade").canAddProperty("ADBE Mask Atom")
       ),
       verifiedOnLayer: !!layer,
-      matchName: "ADBE Mask Atom",
+      matchName: "ADBE Mask Atom"
     };
     report.textAnimator = {
       available: !layer || layer instanceof TextLayer,
       verifiedOnLayer: !!layer,
-      matchName: "ADBE Text Animator",
+      matchName: "ADBE Text Animator"
     };
     var rCount = 0;
     for (var rk in report) {
@@ -3373,7 +3373,7 @@ function tmAEDiscoverEffects() {
       version: String(app.version || "23.x"),
       hasSelectedLayer: !!layer,
       checkedCount: rCount,
-      effects: report,
+      effects: report
     });
   } catch (e) {
     return tmErr(e, "AE_DISCOVER_EFFECTS_FAILED");
@@ -3391,13 +3391,13 @@ function tmAEVerifyPhase1() {
       comp: comp.name,
       frame: [comp.width, comp.height],
       fps: comp.frameRate,
-      checks: {},
+      checks: {}
     };
     if (!sel.length) {
       return tmErr(
         "Select a text or AV layer in AE to run Phase 1 host verification.",
         "NO_LAYER",
-        report,
+        report
       );
     }
     var layer = sel[0];
@@ -3407,19 +3407,19 @@ function tmAEVerifyPhase1() {
       name: layer.name,
       isTextLayer: layer instanceof TextLayer,
       inPoint: layer.inPoint,
-      outPoint: layer.outPoint,
+      outPoint: layer.outPoint
     };
     if (layer instanceof TextLayer) {
       try {
         var r = layer.sourceRectAtTime(
           layer.inPoint + (layer.outPoint - layer.inPoint) * 0.5,
-          false,
+          false
         );
         report.checks.sourceRect = {
           left: r.left,
           top: r.top,
           width: r.width,
-          height: r.height,
+          height: r.height
         };
       } catch (eR) {}
     }
@@ -3432,7 +3432,7 @@ function tmAEVerifyPhase1() {
         scProp.setValueAtKey(idx0, [
           rest[0] * 0.9,
           rest[1] * 0.9,
-          rest[2] || 100,
+          rest[2] || 100
         ]);
         var idx1 = scProp.addKey(Math.min(layer.outPoint, layer.inPoint + 0.3));
         scProp.setValueAtKey(idx1, rest);
@@ -3442,7 +3442,7 @@ function tmAEVerifyPhase1() {
           testedProp: "ADBE Scale",
           wroteAndReadBackCount: readKeys,
           restoredKeyCount: scProp.numKeys,
-          rollbackRestoredCleanly: scProp.numKeys === snap[0].numKeys,
+          rollbackRestoredCleanly: scProp.numKeys === snap[0].numKeys
         };
       } catch (eW) {
         TMAE.rollbackSnapshots(snap);
@@ -3556,7 +3556,7 @@ TMAE.inspectEffectGroupParams = function (grp) {
       hasMax: hasMax,
       max: maxVal,
       keyframeSupport: canKf,
-      _propRef: pr,
+      _propRef: pr
     });
   }
   return params;
@@ -3602,7 +3602,7 @@ TMAE.applyPluginOperations = function (
   snaps,
   addedProps,
   effectsApplied,
-  animated,
+  animated
 ) {
   var fxParade = layer.property("ADBE Effect Parade");
   if (!fxParade) {
@@ -3658,7 +3658,7 @@ TMAE.applyPluginOperations = function (
             (op.displayName || cands[0]) +
             '" to layer "' +
             layer.name +
-            '".',
+            '".'
         );
       }
       try {
@@ -3678,7 +3678,7 @@ TMAE.applyPluginOperations = function (
             pp.displayName +
             '" could not be matched dynamically in "' +
             (grp.name || grp.matchName) +
-            '".',
+            '".'
         );
       }
       if (liveP.valueType === "custom" || liveP.valueType === "no_value") {
@@ -3687,7 +3687,7 @@ TMAE.applyPluginOperations = function (
             liveP.displayName +
             '" uses non-automatable "' +
             liveP.valueType +
-            '" property type.',
+            '" property type.'
         );
       }
       if (
@@ -3697,7 +3697,7 @@ TMAE.applyPluginOperations = function (
         throw new Error(
           'TYPE_MISMATCH: Cannot write vector into scalar parameter "' +
             liveP.displayName +
-            '".',
+            '".'
         );
       }
       if (
@@ -3707,7 +3707,7 @@ TMAE.applyPluginOperations = function (
         throw new Error(
           'TYPE_MISMATCH: Cannot write scalar into vector parameter "' +
             liveP.displayName +
-            '".',
+            '".'
         );
       }
       var pr = liveP._propRef;
@@ -3716,11 +3716,11 @@ TMAE.applyPluginOperations = function (
         throw new Error(
           'KEYFRAME_UNSUPPORTED: Parameter "' +
             liveP.displayName +
-            '" does not support keyframing.',
+            '" does not support keyframing.'
         );
       }
       snaps.push(
-        TMAE.snapshotProp(pr, "plugin." + op.pluginId + "." + pp.channel),
+        TMAE.snapshotProp(pr, "plugin." + op.pluginId + "." + pp.channel)
       );
       if (kfs.length > 0 && (mode === "replace" || mode === "replace_props")) {
         TMAE.clearKeysSlot(pr, slot, midSec);
@@ -3738,14 +3738,14 @@ TMAE.applyPluginOperations = function (
           tAbs: inSec + kfs[ki].tSec,
           val: val,
           interpolation: kfs[ki].interpolation || "linear",
-          bezier: kfs[ki].bezier || null,
+          bezier: kfs[ki].bezier || null
         });
       }
       TMAE.writeAndVerify(
         pr,
         entries,
         dims,
-        pp.valueType === "color" ? 0.05 : 0.75,
+        pp.valueType === "color" ? 0.05 : 0.75
       );
       animated.push(op.pluginId + "." + pp.channel);
       keysWritten += entries.length;
@@ -3780,7 +3780,7 @@ function tmAEDiscoverPlugins() {
         var isThirdParty =
           /^(S_|BCC)/i.test(dn) ||
           /Sapphire|Continuum|Boris|Deep Glow|Shadow Studio|Displacer|Glitchify|Crate|RE:Vision|Trapcode|Magic Bullet/i.test(
-            cat + " " + dn + " " + mn,
+            cat + " " + dn + " " + mn
           );
         if (isThirdParty) {
           hostEffects.push({ displayName: dn, matchName: mn, category: cat });
@@ -3792,7 +3792,7 @@ function tmAEDiscoverPlugins() {
               ? "Boris FX"
               : /BCC|Continuum/i.test(dn + " " + cat)
                 ? "Boris FX"
-                : "Third-Party",
+                : "Third-Party"
           });
         }
       }
@@ -3804,7 +3804,7 @@ function tmAEDiscoverPlugins() {
       s_blur: { names: ["S_Blur", "Sapphire Blur"] },
       s_blurMotion: { names: ["S_BlurMotion", "Sapphire BlurMotion"] },
       s_blurDirectional: {
-        names: ["S_BlurDirectional", "Sapphire BlurDirectional"],
+        names: ["S_BlurDirectional", "Sapphire BlurDirectional"]
       },
       s_blurRadial: { names: ["S_BlurRadial", "Sapphire BlurRadial"] },
       s_distort: { names: ["S_Distort", "Sapphire Distort"] },
@@ -3812,23 +3812,23 @@ function tmAEDiscoverPlugins() {
       s_glint: { names: ["S_Glint", "Sapphire Glint"] },
       s_rays: { names: ["S_Rays", "Sapphire Rays"] },
       bcc_videoGlitch: {
-        names: ["BCC Video Glitch", "BCC VideoGlitch", "BCC3 Video Glitch"],
+        names: ["BCC Video Glitch", "BCC VideoGlitch", "BCC3 Video Glitch"]
       },
       bcc_glow: { names: ["BCC Glow", "BCC Film Glow", "BCC Glow2"] },
       bcc_gaussianBlur: { names: ["BCC Gaussian Blur", "BCC GaussianBlur"] },
       bcc_directionalBlur: {
-        names: ["BCC Directional Blur", "BCC DirectionalBlur"],
+        names: ["BCC Directional Blur", "BCC DirectionalBlur"]
       },
       bcc_radialBlur: { names: ["BCC Radial Blur", "BCC RadialBlur"] },
       bcc_lensBlur: {
-        names: ["BCC Lens Blur", "BCC Fast Lens Blur", "BCC LensBlur"],
+        names: ["BCC Lens Blur", "BCC Fast Lens Blur", "BCC LensBlur"]
       },
       bcc_lightSweep: { names: ["BCC Light Sweep", "BCC LightSweep"] },
       bcc_lightRays: { names: ["BCC Rays", "BCC Light Rays"] },
       bcc_titleStudio: { names: ["BCC Title Studio", "BCC TitleStudio"] },
       bcc_typeOnText: { names: ["BCC Type On Text", "BCC TypeOnText"] },
       deep_glow_2: { names: ["Deep Glow 2", "DeepGlow2"] },
-      glitchify: { names: ["Glitchify", "Glitchify 1.0.0"] },
+      glitchify: { names: ["Glitchify", "Glitchify 1.0.0"] }
     };
 
     var candReport = {};
@@ -3893,7 +3893,7 @@ function tmAEDiscoverPlugins() {
             matchName: attachedParams[ap].matchName,
             valueType: attachedParams[ap].valueType,
             vectorDims: attachedParams[ap].vectorDims,
-            keyframeSupport: attachedParams[ap].keyframeSupport,
+            keyframeSupport: attachedParams[ap].keyframeSupport
           });
         }
       }
@@ -3902,7 +3902,7 @@ function tmAEDiscoverPlugins() {
         displayName: matchedEntry ? matchedEntry.displayName : ns[0],
         matchName: matchedEntry ? matchedEntry.matchName : ns[0],
         insertable: canAdd,
-        parameters: cleanP,
+        parameters: cleanP
       };
     }
 
@@ -3911,7 +3911,7 @@ function tmAEDiscoverPlugins() {
       version: String(app.version || "23.x"),
       totalAppEffects: app.effects ? app.effects.length : 0,
       thirdPartyEffects: thirdPartyList,
-      candidates: candReport,
+      candidates: candReport
     });
   } catch (e) {
     return tmErr(e, "AE_DISCOVER_PLUGINS_FAILED");
@@ -3926,7 +3926,7 @@ function tmAEInspectEffectParams(payloadStr) {
     if (!sel.length) {
       return tmErr(
         "Select a layer with attached effects to inspect parameters.",
-        "NO_LAYER",
+        "NO_LAYER"
       );
     }
     var fxParade = sel[0].property("ADBE Effect Parade");
@@ -3952,14 +3952,14 @@ function tmAEInspectEffectParams(payloadStr) {
             hasMax: params[p].hasMax,
             max: params[p].max,
             keyframeSupport: params[p].keyframeSupport,
-            currentValue: params[p].currentValue,
+            currentValue: params[p].currentValue
           });
         }
         return tmOk({
           found: true,
           displayName: g.name,
           matchName: g.matchName,
-          parameters: clean,
+          parameters: clean
         });
       }
     }
@@ -3975,7 +3975,7 @@ function tmAETestPluginEffect(payloadStr) {
     if (!opts.confirmed) {
       return tmErr(
         "Testing plugin requires explicit user confirmation on a selected test layer.",
-        "CONFIRMATION_REQUIRED",
+        "CONFIRMATION_REQUIRED"
       );
     }
     var comp = TMAE.activeComp();
@@ -3983,13 +3983,13 @@ function tmAETestPluginEffect(payloadStr) {
     if (!sel.length) {
       return tmErr(
         "Select a layer in After Effects to test plugin insertion.",
-        "NO_LAYER",
+        "NO_LAYER"
       );
     }
     var layer = sel[0];
     var fxParade = layer.property("ADBE Effect Parade");
     var cands = opts.matchNameCandidates || [
-      opts.matchName || opts.displayName,
+      opts.matchName || opts.displayName
     ];
     var grp = null,
       usedMn = "";
@@ -4005,7 +4005,7 @@ function tmAETestPluginEffect(payloadStr) {
       }
       if (!grp) {
         throw new Error(
-          "canAddProperty false for all candidates: " + cands.join(", "),
+          "canAddProperty false for all candidates: " + cands.join(", ")
         );
       }
       var params = TMAE.inspectEffectGroupParams(grp);
@@ -4017,7 +4017,7 @@ function tmAETestPluginEffect(payloadStr) {
           matchName: params[i].matchName,
           valueType: params[i].valueType,
           vectorDims: params[i].vectorDims,
-          keyframeSupport: params[i].keyframeSupport,
+          keyframeSupport: params[i].keyframeSupport
         });
       }
       grp.remove();
@@ -4027,7 +4027,7 @@ function tmAETestPluginEffect(payloadStr) {
         displayName: opts.displayName || usedMn,
         matchName: usedMn,
         parameters: clean,
-        cleanupIncomplete: [],
+        cleanupIncomplete: []
       });
     } catch (eIn) {
       if (grp) {
@@ -4165,5 +4165,5 @@ $._TMN_ = {
   probeP3: tmProbeP3,
   probeP4: tmProbeP4,
   probeP5: tmProbeP5,
-  probeP6: tmProbeP6,
+  probeP6: tmProbeP6
 };

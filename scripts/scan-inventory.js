@@ -4,10 +4,16 @@
 // Writes compact cached data to extension/js/inventory-data.js (window.TM_INVENTORY).
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const OUT_FILE = path.join(__dirname, '..', 'extension', 'js', 'inventory-data.js');
+// Default to os.tmpdir() so personal machine paths/plugins are never written into extension/ by accident.
+// Runtime plugin scanning now happens dynamically inside CEP via extension/js/services/local-scanner.js.
+const WRITE_LOCAL_EXT = process.argv.includes('--local-unsafe');
+const OUT_FILE = WRITE_LOCAL_EXT
+  ? path.join(__dirname, '..', 'extension', 'js', 'inventory-data.js')
+  : path.join(os.tmpdir(), 'text-ui-inventory-data.local.js');
 
 function readRegValue(key, valueName) {
   try {

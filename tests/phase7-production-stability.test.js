@@ -274,7 +274,7 @@ var exported = JSON.parse(pipeCtx.TM.diagnostics.exportReport());
 assert.strictEqual(exported.buildVersion, '1.0.0-rc.1');
 assert.strictEqual(exported.hostVersion, '23.6.0');
 assert(exported.lastPipelineTrace && exported.lastRollbackStatus === 'None needed');
-assert(!/C:\\Users\\dakar/i.test(JSON.stringify(exported)), 'Exported diagnostic report must omit personal Windows username path');
+assert(!/[A-Za-z]:[\\/]+Users[\\/]+(?!Test\b|Public\b|Default\b)[^\\/\s"]+/i.test(JSON.stringify(exported)), 'Exported diagnostic report must omit personal user home path');
 
 // Version mismatch detection
 pipeCtx.cep = { fs: { readFile: function () { return { err: 0, data: 'ExtensionBundleVersion="0.6.0"' }; } } };
@@ -356,8 +356,12 @@ assert.strictEqual(Object.keys(activeRafs).length, 0, 'destroy() must cancel all
 
 // ---------------------------------------------------------------------------
 // 6. Compatibility Verification Matrix Validation (7.9)
+//    Generate the matrix dynamically if missing so fresh clones pass cleanly.
 // ---------------------------------------------------------------------------
 var matrixPath = path.join(rootDir, 'artifacts', 'phase7', 'animation-verification-matrix.json');
+if (!fs.existsSync(matrixPath)) {
+  require('child_process').execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'audit-phase7-matrix.js')], { stdio: 'inherit' });
+}
 var matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
 assert.strictEqual(matrix.liveHostVerified, false, 'Matrix must honestly mark liveHostVerified=false until Adobe execution completes');
 assert.strictEqual(matrix.summary.totalPresets, 92, 'Matrix must cover all 92 presets');
@@ -365,6 +369,83 @@ assert.strictEqual(matrix.summary.verifiedNativeInLiveHost, 0, 'No preset may cl
 assert.strictEqual(matrix.presets.length, 92);
 
 console.log('PASS: Extended 100x Stability & Leak Prevention (0 Leaked RAFs/Listeners) & Matrix Audit (92 Presets)');
+
+// ---------------------------------------------------------------------------
+// 6b. Privacy, Release Whitelist & ES3 ExtendScript Safety Checks
+// ---------------------------------------------------------------------------
+var piiPathRe = /[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"']+|[A-Za-z]:[\\/]+Downloads[\\/]+|FileCR/i;
+['js/fonts-data.js', 'js/inventory-data.js'].forEach(function (rel) {
+  var content = fs.readFileSync(path.join(extDir, rel), 'utf8');
+  assert(!piiPathRe.test(content), rel + ' must not contain personal local paths');
+});
+
+var ES3_RESERVED = {
+  abstract:1,boolean:1,break:1,byte:1,case:1,catch:1,char:1,class:1,const:1,continue:1,
+  debugger:1,default:1,delete:1,do:1,double:1,else:1,enum:1,export:1,extends:1,false:1,
+  final:1,finally:1,float:1,for:1,function:1,goto:1,if:1,implements:1,import:1,in:1,
+  instanceof:1,int:1,interface:1,long:1,native:1,new:1,null:1,package:1,private:1,
+  protected:1,public:1,return:1,short:1,static:1,super:1,switch:1,synchronized:1,this:1,
+  throw:1,throws:1,transient:1,true:1,try:1,typeof:1,var:1,void:1,volatile:1,while:1,with:1
+};
+function assertEs3Safe(relPath) {
+  var src = fs.readFileSync(path.join(extDir, relPath), 'utf8');
+  var regexPrev = {'(':1,'[':1,'{':1,',':1,';':1,':':1,'?':1,'=':1,'==':1,'===':1,'!=':1,'!==':1,'<':1,'<=':1,'>':1,'>=':1,'+':1,'-':1,'*':1,'/':1,'%':1,'!':1,'~':1,'&':1,'&&':1,'|':1,'||':1,'^':1,'return':1,'throw':1,'case':1,'in':1,'typeof':1,'void':1,'delete':1,'new':1,'else':1,'do':1};
+  var toks = [], i = 0, n = src.length;
+  while (i < n) {
+    var ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (ch === '/' && src[i + 1] === '*') { i += 2; while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+    if (ch === '"' || ch === "'") {
+      var q = ch; i++;
+      while (i < n) { if (src[i] === '\\') { i += 2; continue; } if (src[i] === q) { i++; break; } i++; }
+      toks.push({ t: 'str', v: q }); continue;
+    }
+    if (ch === '`') { throw new Error(relPath + ': ES6 template literal forbidden in ExtendScript ES3'); }
+    if (ch === '/') {
+      var pv = toks[toks.length - 1];
+      if (!pv || Object.prototype.hasOwnProperty.call(regexPrev, pv.v)) {
+        i++; var inCls = false;
+        while (i < n) {
+          if (src[i] === '\\') { i += 2; continue; }
+          if (src[i] === '[') { inCls = true; i++; continue; }
+          if (src[i] === ']') { inCls = false; i++; continue; }
+          if (src[i] === '/' && !inCls) { i++; break; }
+          if (src[i] === '\n') break;
+          i++;
+        }
+        while (i < n && /[a-z]/i.test(src[i])) i++;
+        toks.push({ t: 're', v: '//' }); continue;
+      }
+    }
+    if (/[0-9]/.test(ch)) { while (i < n && /[0-9a-fA-FxXeE._]/.test(src[i])) i++; toks.push({ t: 'num', v: '0' }); continue; }
+    if (/[A-Za-z_$]/.test(ch)) {
+      var id = ''; while (i < n && /[A-Za-z0-9_$]/.test(src[i])) { id += src[i]; i++; }
+      toks.push({ t: 'id', v: id }); continue;
+    }
+    var t3 = src.slice(i, i + 3), t2 = src.slice(i, i + 2);
+    if (t3 === '===' || t3 === '!==' || t3 === '...' || t3 === '>>>') { toks.push({ t: 'op', v: t3 }); i += 3; continue; }
+    if (t2 === '=>' || t2 === '==' || t2 === '!=' || t2 === '<=' || t2 === '>=' || t2 === '&&' || t2 === '||' || t2 === '++' || t2 === '--' || t2 === '+=' || t2 === '-=' || t2 === '*=' || t2 === '/=' || t2 === '??' || t2 === '?.') { toks.push({ t: 'op', v: t2 }); i += 2; continue; }
+    toks.push({ t: 'p', v: ch }); i++;
+  }
+  for (var k = 0; k < toks.length; k++) {
+    var tk = toks[k], nx = toks[k + 1], pr = toks[k - 1];
+    assert(!(tk.v === ',' && nx && (nx.v === '}' || nx.v === ']' || nx.v === ')')), relPath + ': trailing comma forbidden in ES3');
+    assert(tk.v !== '=>' && tk.v !== '...' && tk.v !== '??' && tk.v !== '?.', relPath + ': non-ES3 operator ' + tk.v);
+    if (tk.t === 'id' && (tk.v === 'const' || tk.v === 'let' || tk.v === 'class')) {
+      assert((pr && (pr.v === '.' || pr.v === ':')) || (nx && nx.v === ':'), relPath + ': ES6 keyword ' + tk.v);
+    }
+    if (tk.t === 'id' && Object.prototype.hasOwnProperty.call(ES3_RESERVED, tk.v) && pr && pr.v === '.') {
+      throw new Error(relPath + ': unquoted ES3 reserved property .' + tk.v);
+    }
+    if (tk.t === 'id' && Object.prototype.hasOwnProperty.call(ES3_RESERVED, tk.v) && nx && nx.v === ':' && pr && pr.v === ',') {
+      throw new Error(relPath + ': unquoted ES3 reserved object key ' + tk.v + ':');
+    }
+  }
+  new Function(src);
+}
+['host/ae/index.jsx', 'host/ppro/index.jsx', 'jsx/bootstrap.jsx'].forEach(assertEs3Safe);
+console.log('PASS: Privacy (No PII Paths) & ES3 ExtendScript Safety (AE / PPRO / Bootstrap)');
 
 // ---------------------------------------------------------------------------
 // 7. GitHub Auto-Updater Tests (SemVer, Classification, Preset Preservation, Offline)
@@ -377,9 +458,11 @@ assert(/--enable-nodejs/.test(manifestXml) && /--mixed-context/.test(manifestXml
 var installPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'install-cep.ps1'), 'utf8');
 assert(/-UserScope|\$UserScope/.test(installPs1), 'install-cep.ps1 must expose -UserScope switch');
 assert(installPs1.indexOf('js\\services\\updater.js') !== -1, 'install-cep.ps1 must verify js\\services\\updater.js');
+assert(installPs1.indexOf('js\\services\\local-scanner.js') !== -1, 'install-cep.ps1 must verify js\\services\\local-scanner.js');
 var htmlForUpdater = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
 assert(htmlForUpdater.indexOf('id="tm-update-banner"') !== -1 && htmlForUpdater.indexOf('id="tm-btn-check-updates"') !== -1, 'index.html must include update banner and Check for Updates button');
 assert(htmlForUpdater.indexOf('js/services/updater.js') !== -1, 'index.html must load js/services/updater.js');
+assert(htmlForUpdater.indexOf('js/services/local-scanner.js') !== -1, 'index.html must load js/services/local-scanner.js');
 
 // 7b. SemVer comparison
 assert.strictEqual(updater.compareSemVer('1.0.0', '1.0.1'), -1, '1.0.0 < 1.0.1');
@@ -461,8 +544,9 @@ assert.strictEqual(updater.CONFIG.repoOwner, 'Rajendra-Oad', 'Updater must targe
 assert.strictEqual(updater.CONFIG.repoName, 'text-ui', 'Updater must target text-ui');
 var workflowYml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'release.yml'), 'utf8');
 assert(/v\*\.\*\.\*/.test(workflowYml) && /contents:\s*write/.test(workflowYml) && /softprops\/action-gh-release@v2/.test(workflowYml) && /text-ui\.zip/.test(workflowYml), 'release.yml must package text-ui.zip and publish via softprops/action-gh-release@v2');
+assert(/dist-release/.test(workflowYml) && /! unzip -l text-ui\.zip/.test(workflowYml), 'release.yml must whitelist production files and block .debug / node_modules');
 var gitignoreSrc = fs.readFileSync(path.join(rootDir, '.gitignore'), 'utf8');
-['build/', 'dist/', '*.pdb', '*.obj', '.playwright-mcp/'].forEach(function (entry) {
+['build/', 'dist/', '*.pdb', '*.obj', '.playwright-mcp/', 'node_modules/', '.debug'].forEach(function (entry) {
   assert(gitignoreSrc.indexOf(entry) !== -1, '.gitignore must include ' + entry);
 });
 

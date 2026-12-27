@@ -13,6 +13,7 @@ dist/
 # Local tooling & test artifacts
 .playwright-mcp/
 node_modules/
+.debug
 *.log
 *.tmp
 *.bak
@@ -32,5 +33,3 @@ CHANGELOG.md
 RELEASE_NOTES.md
 TEST.md
 installer/GUIDE.txt
-
-node_modules/

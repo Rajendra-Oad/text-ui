@@ -4038,6 +4038,35 @@
     syncCardText: function (txt) {
       syncCardSampleText(txt);
     },
+    refreshFonts: function () {
+      var info = document.getElementById("tm-font-info");
+      if (info) {
+        info.textContent =
+          ((global.TM_SYSTEM_FONTS && global.TM_SYSTEM_FONTS.length) || 0) +
+          " fonts";
+      }
+      var ffSel = document.getElementById("tm-ctrl-font-family");
+      if (ffSel) {
+        var prevVal = ffSel.value;
+        ffSel.innerHTML = buildFontFamilyOptionsHTML();
+        if (prevVal) {
+          for (var i = 0; i < ffSel.options.length; i++) {
+            if (ffSel.options[i].value === prevVal) {
+              ffSel.value = prevVal;
+              break;
+            }
+          }
+        }
+      }
+      var fSearch = document.getElementById("tm-font-search");
+      var fSrc = document.getElementById("tm-font-src");
+      if (document.getElementById("tm-font-select")) {
+        populateFontSelect(
+          fSearch ? fSearch.value : "",
+          fSrc ? fSrc.value : "all",
+        );
+      }
+    },
     refreshGallery: function () {
       renderCards();
     },

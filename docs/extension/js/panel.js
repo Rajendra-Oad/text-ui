@@ -438,6 +438,23 @@
       if (TM.updater && typeof TM.updater.init === "function") {
         TM.updater.init({ onToast: showToast });
       }
+      if (TM.localScanner && typeof TM.localScanner.scheduleScan === "function") {
+        TM.localScanner.scheduleScan(function () {
+          if (
+            TM.ui &&
+            TM.ui.animations &&
+            typeof TM.ui.animations.refreshFonts === "function"
+          ) {
+            TM.ui.animations.refreshFonts();
+          }
+          if (
+            TM.diagnostics &&
+            typeof TM.diagnostics.updatePluginSettingsSummary === "function"
+          ) {
+            TM.diagnostics.updatePluginSettingsSummary();
+          }
+        });
+      }
       bindSelectionFooter();
       initResizer();
       if (TM.presets && TM.presets.syncFromHost) {

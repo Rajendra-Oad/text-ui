@@ -15,25 +15,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Package text-ui.zip
+      - name: Package text-ui.zip (production whitelist)
         run: |
-          cd extension
-          zip -r ../text-ui.zip . \
-            -x ".DS_Store" \
-            -x "*/.DS_Store" \
-            -x "__MACOSX/*" \
-            -x "node_modules/*" \
-            -x "*/node_modules/*" \
-            -x "*.tmp" \
-            -x "*.bak" \
-            -x "Thumbs.db" \
-            -x "*/Thumbs.db"
-          cd ..
+          rm -rf dist-release text-ui.zip
+          mkdir -p dist-release/CSXS dist-release/css dist-release/js/core dist-release/js/services dist-release/js/ui dist-release/host/ae dist-release/host/ppro dist-release/jsx dist-release/lib
+
+          cp extension/index.html dist-release/index.html
+          cp extension/CSXS/manifest.xml dist-release/CSXS/manifest.xml
+          cp extension/css/studio.css dist-release/css/studio.css
+          cp extension/js/panel.js extension/js/presets.js extension/js/presets.user.js extension/js/fonts-data.js extension/js/inventory-data.js dist-release/js/
+          cp extension/js/core/*.js dist-release/js/core/
+          cp extension/js/services/*.js dist-release/js/services/
+          cp extension/js/ui/*.js dist-release/js/ui/
+          cp extension/host/ae/index.jsx dist-release/host/ae/index.jsx
+          cp extension/host/ppro/index.jsx dist-release/host/ppro/index.jsx
+          cp extension/jsx/bootstrap.jsx dist-release/jsx/bootstrap.jsx
+          cp extension/lib/CSInterface.js dist-release/lib/CSInterface.js
+
           chmod +x Install-Text-UI.command
-          zip -j text-ui.zip Install-Text-UI.bat Install-Text-UI.command
+          cp Install-Text-UI.bat Install-Text-UI.command dist-release/
+
+          cd dist-release
+          zip -r ../text-ui.zip .
+          cd ..
+
           unzip -l text-ui.zip | grep -q "index.html"
+          unzip -l text-ui.zip | grep -q "CSXS/manifest.xml"
+          unzip -l text-ui.zip | grep -q "js/services/local-scanner.js"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.bat"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.command"
+          ! unzip -l text-ui.zip | grep -E "(\.debug|node_modules)"
+          ! grep -rnEi '([A-Za-z]:[/\\]+Users[/\\]+|/Users/[^/[:space:]]+/|FileCR)' dist-release/
+          rm -rf dist-release
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

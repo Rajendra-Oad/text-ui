@@ -8,11 +8,11 @@ var vm = require('vm');
 var rootDir = path.join(__dirname, '..');
 var extDir = path.join(rootDir, 'extension');
 
-// Load real inventory + Core Engine modules
+// Load synthetic mock inventory fixture + Core Engine modules
 global.window = global;
 require(path.join(extDir, 'js', 'presets.js'));
 require(path.join(extDir, 'js', 'presets.user.js'));
-require(path.join(extDir, 'js', 'inventory-data.js'));
+global.TM_INVENTORY = require(path.join(rootDir, 'tests', 'fixtures', 'mock-inventory.js'));
 var easing = require(path.join(extDir, 'js', 'core', 'easing.js'));
 var schema = require(path.join(extDir, 'js', 'core', 'preset-schema.js'));
 var effectRegistry = require(path.join(extDir, 'js', 'core', 'effect-registry.js'));
@@ -46,7 +46,7 @@ assert.strictEqual(sShakeRec.version, '16.502', 'Expected Sapphire 2023.52 versi
 assert.strictEqual(sShakeRec.statusByHost.PPRO, pluginDiscovery.STATUS.DETECTED_ON_DISK, 'Disk scan must NOT claim Runtime Detected or Verified Plugin');
 assert.strictEqual(sShakeRec.statusByHost.AEFT, pluginDiscovery.STATUS.DETECTED_ON_DISK);
 
-// Sapphire 2023.52 on this workstation does NOT contain S_BlurRadial.aex -> must honestly be Not Installed
+// Sapphire 2023.52 mock fixture does NOT contain S_BlurRadial.aex -> must honestly be Not Installed
 var sRadialRec = pluginDiscovery.getRecord('s_blurRadial');
 assert(sRadialRec && sRadialRec.diskDetected === false, 'S_BlurRadial is absent from Sapphire 2023.52 on disk');
 assert.strictEqual(sRadialRec.statusByHost.PPRO, pluginDiscovery.STATUS.NOT_INSTALLED);
