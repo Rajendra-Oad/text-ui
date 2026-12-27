@@ -44,7 +44,7 @@ jobs:
           unzip -l text-ui.zip | grep -q "js/services/local-scanner.js"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.bat"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.command"
-          ! unzip -l text-ui.zip | grep -E "(\.debug|node_modules)"
+          ! unzip -l text-ui.zip | grep -E "(\.debug|node_modules|\.md$)"
           ! grep -rnEi '([A-Za-z]:[/\\]+Users[/\\]+|/Users/[^/[:space:]]+/|FileCR)' dist-release/
           rm -rf dist-release
 

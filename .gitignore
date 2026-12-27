@@ -13,6 +13,7 @@ dist/
 # Local tooling & test artifacts
 .playwright-mcp/
 node_modules/
+docs/node_modules/
 .debug
 *.log
 *.tmp
