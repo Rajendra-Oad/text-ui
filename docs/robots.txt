@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rajendra-oad.github.io/text-ui/sitemap.xml
