@@ -3,8 +3,8 @@
 ; Does NOT bundle third-party proprietary plugins, alter unrelated Adobe extensions, or force PlayerDebugMode unless opted in.
 
 #define ProductName "Text UI"
-#define ProductVersion "1.0.0-rc.1"
-#define NumericVersion "1.0.0.0"
+#define ProductVersion "1.0.5"
+#define NumericVersion "1.0.5.0"
 #define ExtensionId "com.rajendraoad.textui"
 #define SourceRoot "..\extension"
 

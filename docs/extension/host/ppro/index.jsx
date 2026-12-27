@@ -104,10 +104,19 @@ TM.cloneVal = function (v) {
 
 TM.findComp = function (clip, names) {
   var i, j;
-  if (!clip || !clip.components) { return null; }
+  if (!clip || !clip.components || !names) { return null; }
+  // Pass 1: Language-independent matchName lookup across all components
   for (j = 0; j < names.length; j++) {
     for (i = 0; i < clip.components.numItems; i++) {
-      if (clip.components[i].displayName === names[j] || clip.components[i].matchName === names[j]) {
+      if (clip.components[i].matchName && clip.components[i].matchName === names[j]) {
+        return clip.components[i];
+      }
+    }
+  }
+  // Pass 2: Display name fallback (localized/legacy hosts or minimal mocks)
+  for (j = 0; j < names.length; j++) {
+    for (i = 0; i < clip.components.numItems; i++) {
+      if (clip.components[i].displayName === names[j]) {
         return clip.components[i];
       }
     }
@@ -117,8 +126,14 @@ TM.findComp = function (clip, names) {
 
 TM.findProp = function (comp, name) {
   if (!comp || !comp.properties) { return null; }
-  for (var i = 0; i < comp.properties.numItems; i++) {
-    if (comp.properties[i].displayName === name || comp.properties[i].matchName === name) {
+  var i;
+  for (i = 0; i < comp.properties.numItems; i++) {
+    if (comp.properties[i].matchName && comp.properties[i].matchName === name) {
+      return comp.properties[i];
+    }
+  }
+  for (i = 0; i < comp.properties.numItems; i++) {
+    if (comp.properties[i].displayName === name) {
       return comp.properties[i];
     }
   }
@@ -126,10 +141,36 @@ TM.findProp = function (comp, name) {
 };
 
 TM.findPropAny = function (comp, names) {
-  if (!comp || !comp.properties) { return null; }
-  for (var j = 0; j < names.length; j++) {
-    var p = TM.findProp(comp, names[j]);
-    if (p) { return p; }
+  if (!comp || !comp.properties || !names) { return null; }
+  var i, j;
+  // Pass 1: matchName priority (non-English Premiere safe)
+  for (j = 0; j < names.length; j++) {
+    for (i = 0; i < comp.properties.numItems; i++) {
+      if (comp.properties[i].matchName && comp.properties[i].matchName === names[j]) {
+        return comp.properties[i];
+      }
+    }
+  }
+  // Pass 2: displayName fallback
+  for (j = 0; j < names.length; j++) {
+    for (i = 0; i < comp.properties.numItems; i++) {
+      if (comp.properties[i].displayName === names[j]) {
+        return comp.properties[i];
+      }
+    }
+  }
+  return null;
+};
+
+TM.findPropByMatchOrIndex = function (comp, names, idx, validatorFn) {
+  var p = TM.findPropAny(comp, names);
+  if (p) { return p; }
+  if (comp && comp.properties && idx >= 0 && idx < comp.properties.numItems) {
+    var cand = comp.properties[idx];
+    if (cand) {
+      if (!validatorFn) { return cand; }
+      try { if (validatorFn(cand)) { return cand; } } catch (eVal) {}
+    }
   }
   return null;
 };
@@ -177,9 +218,9 @@ TM.classifyClip = function (clip) {
     for (var i = 0; i < clip.components.numItems; i++) {
       var dn = String(clip.components[i].displayName || '');
       var mn = String(clip.components[i].matchName || '');
-      if (dn === 'Vector Motion' || mn.indexOf('VectorMotion') !== -1) { hasVector = true; }
-      if (dn === 'Text' || mn.indexOf('GraphicText') !== -1) { hasText = true; }
-      if (dn === 'Graphic' || mn.indexOf('GraphicGroup') !== -1) { hasGraphicGrp = true; }
+      if (mn.indexOf('VectorMotion') !== -1 || mn === 'AE.ADBE Vector Motion' || dn === 'Vector Motion') { hasVector = true; }
+      if (mn.indexOf('GraphicText') !== -1 || mn === 'AE.ADBE Text' || dn === 'Text') { hasText = true; }
+      if (mn.indexOf('GraphicGroup') !== -1 || dn === 'Graphic') { hasGraphicGrp = true; }
     }
   }
   var clipType = hasMGT ? 'mogrt' : ((hasText || hasGraphicGrp || hasVector) ? 'graphic' : (isAdj ? 'adjustment' : 'video'));
@@ -211,15 +252,38 @@ TM.coerceVec2 = function (v) {
   return null;
 };
 
+TM.isVec2Prop = function (prop) {
+  try { return TM.coerceVec2(prop.getValue()) !== null; } catch (e) { return false; }
+};
+
+TM.isScalarProp = function (prop) {
+  try {
+    var v = prop.getValue();
+    return (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
+  } catch (e) { return false; }
+};
+
 TM.getProps = function (clip, preferVector) {
   var info = TM.classifyClip(clip);
   var useVector = (preferVector !== undefined) ? !!preferVector : (info.clipType === 'graphic' || info.clipType === 'mogrt');
-  var motionOrder = useVector ? ['Vector Motion', 'Motion'] : ['Motion', 'Vector Motion'];
+  var vecNames = ['AE.ADBE Vector Motion', 'ADBE Vector Motion', 'Vector Motion', 'Vektorbewegung'];
+  var motNames = ['AE.ADBE Motion', 'ADBE Motion', 'Motion', 'Bewegung'];
+  var motionOrders = useVector ? [vecNames, motNames] : [motNames, vecNames];
+  var posNames = ['AE.ADBE Motion-0001', 'AE.ADBE Vector Motion-0001', 'ADBE Position', 'Position'];
+  var scaleNames = ['AE.ADBE Motion-0002', 'AE.ADBE Vector Motion-0002', 'ADBE Scale', 'Scale', 'Scale Height', 'Skalierung', 'Skalierungsh\u00f6he'];
+  var scaleWidthNames = ['AE.ADBE Motion-0003', 'AE.ADBE Vector Motion-0003', 'Scale Width', 'Skalierungsbreite'];
+  var uniformScaleNames = ['AE.ADBE Motion-0004', 'AE.ADBE Vector Motion-0004', 'Uniform Scale', 'Gleichm\u00e4\u00dfig skalieren'];
+  var rotNames = ['AE.ADBE Motion-0005', 'AE.ADBE Vector Motion-0005', 'ADBE Rotate Z', 'Rotation', 'Drehung'];
+  var anchorNames = ['AE.ADBE Motion-0006', 'AE.ADBE Vector Motion-0006', 'ADBE Anchor Point', 'Anchor Point', 'Ankerpunkt'];
+  var opNames = ['AE.ADBE Opacity', 'ADBE Opacity', 'Opacity', 'Deckkraft'];
+  var opPropNames = ['AE.ADBE Opacity-0001', 'ADBE Opacity', 'Opacity', 'Deckkraft'];
+  var textCompNames = ['AE.ADBE GraphicText', 'AE.ADBE Text', 'Text'];
+
   var motion = null, posProp = null, motionName = '', motionMatchName = '', fallbackUsed = false;
-  for (var mIdx = 0; mIdx < motionOrder.length; mIdx++) {
-    var cand = TM.findComp(clip, [motionOrder[mIdx]]);
+  for (var mIdx = 0; mIdx < motionOrders.length; mIdx++) {
+    var cand = TM.findComp(clip, motionOrders[mIdx]);
     if (!cand) { continue; }
-    var candPos = TM.findPropAny(cand, ['Position']);
+    var candPos = TM.findPropByMatchOrIndex(cand, posNames, 0, TM.isVec2Prop);
     var posOk = false;
     if (candPos && TM.supportsKeyframes(candPos)) {
       try {
@@ -243,10 +307,10 @@ TM.getProps = function (clip, preferVector) {
       break;
     }
   }
-  var opComp = TM.findComp(clip, ['Opacity']);
-  var textComp = TM.findComp(clip, ['Text']);
-  var textPos = TM.findPropAny(textComp, ['Position']);
-  var textAnchor = TM.findPropAny(textComp, ['Anchor Point']);
+  var opComp = TM.findComp(clip, opNames);
+  var textComp = TM.findComp(clip, textCompNames);
+  var textPos = TM.findPropAny(textComp, posNames);
+  var textAnchor = TM.findPropAny(textComp, anchorNames);
   return {
     motionCompName: motionName,
     motionMatchName: motionMatchName,
@@ -258,17 +322,17 @@ TM.getProps = function (clip, preferVector) {
     textComp: textComp,
     textPos: textPos,
     textAnchor: textAnchor,
-    pos: posProp || TM.findPropAny(motion, ['Position']),
-    scale: TM.findPropAny(motion, ['Scale', 'Scale Height']),
-    scaleWidth: TM.findPropAny(motion, ['Scale Width']),
-    uniformScale: TM.findPropAny(motion, ['Uniform Scale']),
-    rotation: TM.findPropAny(motion, ['Rotation']),
-    anchor: TM.findPropAny(motion, ['Anchor Point']),
-    opacity: TM.findPropAny(opComp, ['Opacity'])
+    pos: posProp || TM.findPropByMatchOrIndex(motion, posNames, 0, TM.isVec2Prop),
+    scale: TM.findPropByMatchOrIndex(motion, scaleNames, 1, TM.isScalarProp),
+    scaleWidth: TM.findPropByMatchOrIndex(motion, scaleWidthNames, 2, TM.isScalarProp),
+    uniformScale: TM.findPropAny(motion, uniformScaleNames),
+    rotation: TM.findPropByMatchOrIndex(motion, rotNames, 4, TM.isScalarProp),
+    anchor: TM.findPropByMatchOrIndex(motion, anchorNames, 5, TM.isVec2Prop),
+    opacity: TM.findPropByMatchOrIndex(opComp, opPropNames, 0, TM.isScalarProp)
   };
 };
 
-// Inspect all properties of an effect component matching aliases / matchNames
+// Inspect all properties of an effect component matching matchNames, aliases, or canonical index
 TM.resolveComponentProps = function (comp, propSpecs) {
   var resolved = {};
   if (!comp || !comp.properties || !propSpecs) { return resolved; }
@@ -294,116 +358,249 @@ TM.resolveComponentProps = function (comp, propSpecs) {
         }
       }
     }
+    if (!found && spec.propIndex !== undefined && spec.propIndex >= 0 && spec.propIndex < comp.properties.numItems) {
+      found = comp.properties[spec.propIndex];
+    }
     if (found) { resolved[key] = found; }
   }
   return resolved;
 };
 
+TM.MANAGED_EFFECT_IDS = [
+  'gaussianBlur', 'directionalBlur', 'radialBlur', 'transform', 'crop',
+  'linearWipe', 'dropShadow', 'basic3d', 'turbulentDisplace', 'tint'
+];
+
 TM.EFFECT_DEFS = {
   gaussianBlur: {
     matchNames: ['AE.ADBE Gaussian Blur 2', 'AE.ADBE Gaussian Blur', 'AE.ADBE Fast Blur'],
-    displayNames: ['Gaussian Blur', 'Fast Blur'],
+    displayNames: ['Gaussian Blur', 'Fast Blur', 'Gau\u00dfscher Weichzeichner', 'Flou gaussien', 'Desenfoque gaussiano'],
     props: {
-      blurriness: { matchNames: ['AE.ADBE Gaussian Blur 2-0001', 'ADBE Gaussian Blur 2-0001', 'AE.ADBE Gaussian Blur-0001'], aliases: ['Blurriness', 'Blur'] },
-      repeatEdgePixels: { matchNames: ['AE.ADBE Gaussian Blur 2-0003', 'ADBE Gaussian Blur 2-0003'], aliases: ['Repeat Edge Pixels'] }
+      blurriness: { matchNames: ['AE.ADBE Gaussian Blur 2-0001', 'ADBE Gaussian Blur 2-0001', 'AE.ADBE Gaussian Blur-0001'], aliases: ['Blurriness', 'Blur', 'St\u00e4rke'], propIndex: 0, neutral: 0 },
+      repeatEdgePixels: { matchNames: ['AE.ADBE Gaussian Blur 2-0003', 'ADBE Gaussian Blur 2-0003'], aliases: ['Repeat Edge Pixels', 'Kantenpixel wiederholen'], propIndex: 2 }
     }
   },
   directionalBlur: {
     matchNames: ['AE.ADBE Motion Blur', 'AE.ADBE Directional Blur'],
-    displayNames: ['Directional Blur'],
+    displayNames: ['Directional Blur', 'Direktionaler Weichzeichner', 'Flou directionnel', 'Desenfoque direccional'],
     props: {
-      direction: { matchNames: ['AE.ADBE Motion Blur-0001', 'ADBE Motion Blur-0001'], aliases: ['Direction', 'Angle'] },
-      blurLength: { matchNames: ['AE.ADBE Motion Blur-0002', 'ADBE Motion Blur-0002'], aliases: ['Blur Length', 'Length'] }
+      direction: { matchNames: ['AE.ADBE Motion Blur-0001', 'ADBE Motion Blur-0001'], aliases: ['Direction', 'Angle', 'Richtung'], propIndex: 0 },
+      blurLength: { matchNames: ['AE.ADBE Motion Blur-0002', 'ADBE Motion Blur-0002'], aliases: ['Blur Length', 'Length', 'Weichzeichnungsl\u00e4nge'], propIndex: 1, neutral: 0 }
     }
   },
   radialBlur: {
     matchNames: ['AE.ADBE Radial Blur'],
-    displayNames: ['Radial Blur'],
+    displayNames: ['Radial Blur', 'Radialer Weichzeichner', 'Flou radial', 'Desenfoque radial'],
     props: {
-      amount: { matchNames: ['AE.ADBE Radial Blur-0001'], aliases: ['Amount'] },
-      center: { matchNames: ['AE.ADBE Radial Blur-0002'], aliases: ['Center'] }
+      amount: { matchNames: ['AE.ADBE Radial Blur-0001'], aliases: ['Amount', 'St\u00e4rke'], propIndex: 0, neutral: 0 },
+      center: { matchNames: ['AE.ADBE Radial Blur-0002'], aliases: ['Center', 'Mittelpunkt'], propIndex: 1 }
     }
   },
   transform: {
     matchNames: ['AE.ADBE Geometry2', 'AE.ADBE Transform'],
-    displayNames: ['Transform'],
+    displayNames: ['Transform', 'Transformieren', 'Transformation', 'Transformar'],
     props: {
-      anchorPoint: { matchNames: ['AE.ADBE Geometry2-0001'], aliases: ['Anchor Point'] },
-      position: { matchNames: ['AE.ADBE Geometry2-0002'], aliases: ['Position'] },
-      uniformScale: { matchNames: ['AE.ADBE Geometry2-0003'], aliases: ['Uniform Scale'] },
-      scaleHeight: { matchNames: ['AE.ADBE Geometry2-0004'], aliases: ['Scale Height', 'Scale'] },
-      scaleWidth: { matchNames: ['AE.ADBE Geometry2-0005'], aliases: ['Scale Width'] },
-      rotation: { matchNames: ['AE.ADBE Geometry2-0007'], aliases: ['Rotation'] },
-      opacity: { matchNames: ['AE.ADBE Geometry2-0008'], aliases: ['Opacity'] }
+      anchorPoint: { matchNames: ['AE.ADBE Geometry2-0001'], aliases: ['Anchor Point', 'Ankerpunkt'], propIndex: 0 },
+      position: { matchNames: ['AE.ADBE Geometry2-0002'], aliases: ['Position'], propIndex: 1 },
+      uniformScale: { matchNames: ['AE.ADBE Geometry2-0003'], aliases: ['Uniform Scale', 'Gleichm\u00e4\u00dfig skalieren'], propIndex: 2 },
+      scaleHeight: { matchNames: ['AE.ADBE Geometry2-0004'], aliases: ['Scale Height', 'Scale', 'Skalierungsh\u00f6he', 'Skalierung'], propIndex: 3, neutral: 100 },
+      scaleWidth: { matchNames: ['AE.ADBE Geometry2-0005'], aliases: ['Scale Width', 'Skalierungsbreite'], propIndex: 4, neutral: 100 },
+      rotation: { matchNames: ['AE.ADBE Geometry2-0007'], aliases: ['Rotation', 'Drehung'], propIndex: 6, neutral: 0 },
+      opacity: { matchNames: ['AE.ADBE Geometry2-0008'], aliases: ['Opacity', 'Deckkraft'], propIndex: 7, neutral: 100 }
     }
   },
   crop: {
     matchNames: ['AE.ADBE Crop', 'PR.ADBE Crop'],
-    displayNames: ['Crop'],
+    displayNames: ['Crop', 'Beschneiden', 'Recadrage', 'Recortar'],
     props: {
-      left: { matchNames: ['AE.ADBE Crop-0001', 'ADBE Crop-0001'], aliases: ['Left'] },
-      top: { matchNames: ['AE.ADBE Crop-0002', 'ADBE Crop-0002'], aliases: ['Top'] },
-      right: { matchNames: ['AE.ADBE Crop-0003', 'ADBE Crop-0003'], aliases: ['Right'] },
-      bottom: { matchNames: ['AE.ADBE Crop-0004', 'ADBE Crop-0004'], aliases: ['Bottom'] },
-      edgeFeather: { matchNames: ['AE.ADBE Crop-0005', 'ADBE Crop-0005'], aliases: ['Edge Feather', 'Feather'] }
+      left: { matchNames: ['AE.ADBE Crop-0001', 'ADBE Crop-0001'], aliases: ['Left', 'Links'], propIndex: 0, neutral: 0 },
+      top: { matchNames: ['AE.ADBE Crop-0002', 'ADBE Crop-0002'], aliases: ['Top', 'Oben'], propIndex: 1, neutral: 0 },
+      right: { matchNames: ['AE.ADBE Crop-0003', 'ADBE Crop-0003'], aliases: ['Right', 'Rechts'], propIndex: 2, neutral: 0 },
+      bottom: { matchNames: ['AE.ADBE Crop-0004', 'ADBE Crop-0004'], aliases: ['Bottom', 'Unten'], propIndex: 3, neutral: 0 },
+      edgeFeather: { matchNames: ['AE.ADBE Crop-0005', 'ADBE Crop-0005'], aliases: ['Edge Feather', 'Feather', 'Weiche Kante'], propIndex: 4, neutral: 0 }
     }
   },
   linearWipe: {
     matchNames: ['AE.ADBE Linear Wipe'],
-    displayNames: ['Linear Wipe'],
+    displayNames: ['Linear Wipe', 'Linearer \u00dcbergang', 'Balayage lin\u00e9aire', 'Barrido lineal'],
     props: {
-      completion: { matchNames: ['AE.ADBE Linear Wipe-0001'], aliases: ['Transition Completion', 'Completion'] },
-      wipeAngle: { matchNames: ['AE.ADBE Linear Wipe-0002'], aliases: ['Wipe Angle', 'Angle'] },
-      feather: { matchNames: ['AE.ADBE Linear Wipe-0003'], aliases: ['Feather'] }
+      completion: { matchNames: ['AE.ADBE Linear Wipe-0001'], aliases: ['Transition Completion', 'Completion', '\u00dcbergangsabschluss'], propIndex: 0, neutral: 0 },
+      wipeAngle: { matchNames: ['AE.ADBE Linear Wipe-0002'], aliases: ['Wipe Angle', 'Angle', 'Blendenwinkel'], propIndex: 1 },
+      feather: { matchNames: ['AE.ADBE Linear Wipe-0003'], aliases: ['Feather', 'Weiche Kante'], propIndex: 2, neutral: 0 }
     }
   },
   dropShadow: {
     matchNames: ['AE.ADBE Drop Shadow'],
-    displayNames: ['Drop Shadow'],
+    displayNames: ['Drop Shadow', 'Schlagschatten', 'Ombre port\u00e9e', 'Sombra paralela'],
     props: {
-      shadowColor: { matchNames: ['AE.ADBE Drop Shadow-0001'], aliases: ['Shadow Color'] },
-      opacity: { matchNames: ['AE.ADBE Drop Shadow-0002'], aliases: ['Opacity'] },
-      direction: { matchNames: ['AE.ADBE Drop Shadow-0003'], aliases: ['Direction'] },
-      distance: { matchNames: ['AE.ADBE Drop Shadow-0004'], aliases: ['Distance'] },
-      softness: { matchNames: ['AE.ADBE Drop Shadow-0005'], aliases: ['Softness'] }
+      shadowColor: { matchNames: ['AE.ADBE Drop Shadow-0001'], aliases: ['Shadow Color', 'Schattenfarbe'], propIndex: 0 },
+      opacity: { matchNames: ['AE.ADBE Drop Shadow-0002'], aliases: ['Opacity', 'Deckkraft'], propIndex: 1, neutral: 0 },
+      direction: { matchNames: ['AE.ADBE Drop Shadow-0003'], aliases: ['Direction', 'Richtung'], propIndex: 2 },
+      distance: { matchNames: ['AE.ADBE Drop Shadow-0004'], aliases: ['Distance', 'Abstand'], propIndex: 3, neutral: 0 },
+      softness: { matchNames: ['AE.ADBE Drop Shadow-0005'], aliases: ['Softness', 'Weichheit'], propIndex: 4, neutral: 0 }
     }
   },
   basic3d: {
     matchNames: ['AE.ADBE Basic 3D'],
-    displayNames: ['Basic 3D'],
+    displayNames: ['Basic 3D', 'Einfaches 3D', '3D simple', '3D b\u00e1sico'],
     props: {
-      swivel: { matchNames: ['AE.ADBE Basic 3D-0001'], aliases: ['Swivel'] },
-      tilt: { matchNames: ['AE.ADBE Basic 3D-0002'], aliases: ['Tilt'] },
-      distanceToImage: { matchNames: ['AE.ADBE Basic 3D-0003'], aliases: ['Distance to Image'] }
+      swivel: { matchNames: ['AE.ADBE Basic 3D-0001'], aliases: ['Swivel', 'Schwenken'], propIndex: 0, neutral: 0 },
+      tilt: { matchNames: ['AE.ADBE Basic 3D-0002'], aliases: ['Tilt', 'Neigen'], propIndex: 1, neutral: 0 },
+      distanceToImage: { matchNames: ['AE.ADBE Basic 3D-0003'], aliases: ['Distance to Image', 'Bildabstand'], propIndex: 2 }
     }
   },
   turbulentDisplace: {
     matchNames: ['AE.ADBE Turbulent Displace'],
-    displayNames: ['Turbulent Displace'],
+    displayNames: ['Turbulent Displace', 'Turbulentes Versetzen', 'D\u00e9formation turbulente', 'Desplazamiento turbulento'],
     props: {
-      amount: { matchNames: ['AE.ADBE Turbulent Displace-0002'], aliases: ['Amount'] },
-      size: { matchNames: ['AE.ADBE Turbulent Displace-0003'], aliases: ['Size'] },
-      evolution: { matchNames: ['AE.ADBE Turbulent Displace-0006'], aliases: ['Evolution'] }
+      amount: { matchNames: ['AE.ADBE Turbulent Displace-0002'], aliases: ['Amount', 'St\u00e4rke'], propIndex: 1, neutral: 0 },
+      size: { matchNames: ['AE.ADBE Turbulent Displace-0003'], aliases: ['Size', 'Gr\u00f6\u00dfe'], propIndex: 2 },
+      evolution: { matchNames: ['AE.ADBE Turbulent Displace-0006'], aliases: ['Evolution'], propIndex: 5 }
     }
   },
   lumetriColor: {
     matchNames: ['AE.ADBE Lumetri'],
-    displayNames: ['Lumetri Color'],
+    displayNames: ['Lumetri Color', 'Lumetri-Farbe', 'Couleur Lumetri', 'Color de Lumetri'],
     props: {
-      temperature: { matchNames: ['AE.ADBE Lumetri-0008'], aliases: ['Temperature'] },
-      tint: { matchNames: ['AE.ADBE Lumetri-0009'], aliases: ['Tint'] },
-      exposure: { matchNames: ['AE.ADBE Lumetri-0011'], aliases: ['Exposure'] }
+      temperature: { matchNames: ['AE.ADBE Lumetri-0008'], aliases: ['Temperature', 'Temperatur'], propIndex: 7 },
+      tint: { matchNames: ['AE.ADBE Lumetri-0009'], aliases: ['Tint', 'Farbton'], propIndex: 8 },
+      exposure: { matchNames: ['AE.ADBE Lumetri-0011'], aliases: ['Exposure', 'Belichtung'], propIndex: 10 }
     }
   },
   tint: {
     matchNames: ['AE.ADBE Tint'],
-    displayNames: ['Tint'],
+    displayNames: ['Tint', 'F\u00e4rben', 'Teinte', 'Matiz'],
     props: {
-      mapBlackTo: { matchNames: ['AE.ADBE Tint-0001'], aliases: ['Map Black To'] },
-      mapWhiteTo: { matchNames: ['AE.ADBE Tint-0002'], aliases: ['Map White To'] },
-      amountToTint: { matchNames: ['AE.ADBE Tint-0003'], aliases: ['Amount to Tint'] }
+      mapBlackTo: { matchNames: ['AE.ADBE Tint-0001'], aliases: ['Map Black To', 'Schwarz abbilden auf'], propIndex: 0 },
+      mapWhiteTo: { matchNames: ['AE.ADBE Tint-0002'], aliases: ['Map White To', 'Wei\u00df abbilden auf'], propIndex: 1 },
+      amountToTint: { matchNames: ['AE.ADBE Tint-0003'], aliases: ['Amount to Tint', 'F\u00e4rbung'], propIndex: 2, neutral: 0 }
     }
   }
+};
+
+TM.managedEffectsByClip = TM.managedEffectsByClip || {};
+
+TM.clipKey = function (clip) {
+  if (!clip) { return ''; }
+  try { if (clip.nodeId) { return String(clip.nodeId); } } catch (e0) {}
+  var st = (clip.start && typeof clip.start.seconds === 'number') ? Math.round(clip.start.seconds * 1000) : 0;
+  return String(clip.name || 'clip') + '@' + st;
+};
+
+TM.recordManagedEffect = function (clip, effectId, matchName) {
+  var key = TM.clipKey(clip);
+  if (!key) { return; }
+  var list = TM.managedEffectsByClip[key] || [];
+  list.push({ effectId: effectId, matchName: String(matchName || '') });
+  TM.managedEffectsByClip[key] = list;
+};
+
+TM.unrecordManagedEffect = function (clip, effectId) {
+  var key = TM.clipKey(clip);
+  var list = key ? TM.managedEffectsByClip[key] : null;
+  if (!list || !list.length) { return; }
+  var next = [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].effectId !== effectId) { next.push(list[i]); }
+  }
+  TM.managedEffectsByClip[key] = next;
+};
+
+TM.hasTrackedManagedEffect = function (clip, effectId) {
+  var key = TM.clipKey(clip);
+  var list = key ? TM.managedEffectsByClip[key] : null;
+  if (!list) { return false; }
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].effectId === effectId) { return true; }
+  }
+  return false;
+};
+
+TM.compMatchesEffectId = function (comp, effectId) {
+  var def = TM.EFFECT_DEFS[effectId];
+  if (!comp || !def) { return false; }
+  var mn = String(comp.matchName || '');
+  var dn = String(comp.displayName || '');
+  var j;
+  for (j = 0; j < def.matchNames.length; j++) {
+    if (mn && mn === def.matchNames[j]) { return true; }
+  }
+  for (j = 0; j < def.displayNames.length; j++) {
+    if (dn === def.displayNames[j]) { return true; }
+  }
+  return false;
+};
+
+TM.resetManagedEffectComp = function (comp, effectId, snapshots) {
+  var def = TM.EFFECT_DEFS[effectId];
+  if (!comp || !def || !def.props) { return 0; }
+  var resolved = TM.resolveComponentProps(comp, def.props);
+  var cleared = 0;
+  for (var k in def.props) {
+    if (!def.props.hasOwnProperty(k)) { continue; }
+    var spec = def.props[k];
+    var pr = resolved[k];
+    if (!pr) { continue; }
+    var hasKeys = TM.keyTimes(pr).length > 0;
+    if (!hasKeys && spec.neutral === undefined) { continue; }
+    if (snapshots) {
+      snapshots.push(TM.snapshotProp(pr, 'reset.' + effectId + '.' + k));
+    }
+    try {
+      if (hasKeys) { pr.setTimeVarying(false); cleared++; }
+      if (spec.neutral !== undefined) { pr.setValue(spec.neutral, true); }
+    } catch (eRst) {}
+  }
+  return cleared;
+};
+
+TM.clearManagedEffects = function (clip, seq, skipMap, tryRemoveTracked, snapshots) {
+  var clearedProps = 0, removedCount = 0;
+  if (!clip || !clip.components) { return { clearedProps: 0, removedCount: 0 }; }
+  var qeClip = tryRemoveTracked ? TM.findQEClip(clip, seq) : null;
+  for (var ci = clip.components.numItems - 1; ci >= 0; ci--) {
+    var comp = clip.components[ci];
+    var matchedId = '';
+    for (var mi = 0; mi < TM.MANAGED_EFFECT_IDS.length; mi++) {
+      var candId = TM.MANAGED_EFFECT_IDS[mi];
+      if (TM.compMatchesEffectId(comp, candId)) { matchedId = candId; break; }
+    }
+    if (!matchedId) { continue; }
+    if (skipMap && skipMap[matchedId]) { continue; }
+
+    var isTracked = TM.hasTrackedManagedEffect(clip, matchedId);
+    var hasAnyKey = false;
+    if (comp.properties) {
+      for (var pi = 0; pi < comp.properties.numItems; pi++) {
+        if (TM.keyTimes(comp.properties[pi]).length > 0) { hasAnyKey = true; break; }
+      }
+    }
+    // Preserve untracked, un-keyframed user effects; remove tracked or neutralize animated ones
+    if (!isTracked && !hasAnyKey) { continue; }
+
+    var removed = false;
+    if (tryRemoveTracked && isTracked && !snapshots) {
+      try {
+        if (qeClip && typeof qeClip.removeVideoEffectAt === 'function') {
+          removed = !!qeClip.removeVideoEffectAt(ci);
+        } else if (typeof comp.remove === 'function') {
+          comp.remove();
+          removed = true;
+        }
+      } catch (eRm) {}
+      if (removed) {
+        removedCount++;
+        TM.unrecordManagedEffect(clip, matchedId);
+        continue;
+      }
+    } else if (tryRemoveTracked && isTracked && snapshots) {
+      // During transactional apply, reset neutral cleanly so rollback snapshots can fully restore on failure
+      clearedProps += TM.resetManagedEffectComp(comp, matchedId, snapshots);
+      continue;
+    }
+    clearedProps += TM.resetManagedEffectComp(comp, matchedId, snapshots);
+  }
+  return { clearedProps: clearedProps, removedCount: removedCount };
 };
 
 TM.enableQE = function () {
@@ -411,19 +608,42 @@ TM.enableQE = function () {
   return (typeof qe !== 'undefined' && qe && qe.project) ? qe : null;
 };
 
+TM.resolveNativeQEEffectCandidates = function (effectId) {
+  var def = TM.EFFECT_DEFS[effectId];
+  var q = TM.enableQE();
+  var out = [];
+  if (!def || !q) { return out; }
+  var seen = {}, i, name, fx = null;
+  // Pass 1: Language-independent matchName lookup
+  for (i = 0; i < def.matchNames.length; i++) {
+    name = def.matchNames[i];
+    if (seen[name]) { continue; }
+    seen[name] = true;
+    try {
+      fx = q.project.getVideoEffectByName(name);
+      if (fx) { out.push({ resolvedName: name, qeEffect: fx }); }
+    } catch (eMn) {}
+  }
+  // Pass 2: English and localized (DE/FR/ES) display name fallback
+  for (i = 0; i < def.displayNames.length; i++) {
+    name = def.displayNames[i];
+    if (seen[name]) { continue; }
+    seen[name] = true;
+    try {
+      fx = q.project.getVideoEffectByName(name);
+      if (fx) { out.push({ resolvedName: name, qeEffect: fx }); }
+    } catch (eLookup) {}
+  }
+  return out;
+};
+
 TM.resolveQEEffect = function (effectId) {
   var def = TM.EFFECT_DEFS[effectId];
   var q = TM.enableQE();
   if (!def || !q) { return { available: false, reason: !q ? 'QE_UNAVAILABLE' : 'UNKNOWN_EFFECT' }; }
-  var i, name, fx = null;
-  for (i = 0; i < def.displayNames.length; i++) {
-    name = def.displayNames[i];
-    try {
-      fx = q.project.getVideoEffectByName(name);
-      if (fx) {
-        return { available: true, resolvedName: name, qeEffect: fx };
-      }
-    } catch (eLookup) {}
+  var cands = TM.resolveNativeQEEffectCandidates(effectId);
+  if (cands.length > 0) {
+    return { available: true, resolvedName: cands[0].resolvedName, qeEffect: cands[0].qeEffect };
   }
   return { available: false, reason: 'Effect "' + def.displayNames[0] + '" not returned by qe.project.getVideoEffectByName()' };
 };
@@ -466,21 +686,27 @@ TM.findQEClip = function (clip, seq) {
 TM.findEffectComps = function (clip, effectId) {
   var def = TM.EFFECT_DEFS[effectId], out = [], i, j, k;
   if (!clip || !clip.components || !def) { return out; }
+  // Pass 1: language-independent matchName match
   for (i = 0; i < clip.components.numItems; i++) {
     var comp = clip.components[i];
-    var dn = String(comp.displayName || '');
     var mn = String(comp.matchName || '');
-    var matched = false;
     for (j = 0; j < def.matchNames.length; j++) {
-      if (mn === def.matchNames[j]) { matched = true; break; }
-    }
-    if (!matched) {
-      for (k = 0; k < def.displayNames.length; k++) {
-        if (dn === def.displayNames[k]) { matched = true; break; }
+      if (mn && mn === def.matchNames[j]) {
+        out.push({ comp: comp, index: i, displayName: String(comp.displayName || ''), matchName: mn });
+        break;
       }
     }
-    if (matched) {
-      out.push({ comp: comp, index: i, displayName: dn, matchName: mn });
+  }
+  if (out.length > 0) { return out; }
+  // Pass 2: localized/English displayName fallback
+  for (i = 0; i < clip.components.numItems; i++) {
+    var c2 = clip.components[i];
+    var dn = String(c2.displayName || '');
+    for (k = 0; k < def.displayNames.length; k++) {
+      if (dn === def.displayNames[k]) {
+        out.push({ comp: c2, index: i, displayName: dn, matchName: String(c2.matchName || '') });
+        break;
+      }
     }
   }
   return out;
@@ -501,9 +727,9 @@ TM.ensureEffect = function (clip, seq, effectId, reuseExisting, insertedLog) {
     };
   }
 
-  var qeRes = TM.resolveQEEffect(effectId);
-  if (!qeRes.available || !qeRes.qeEffect) {
-    throw new Error('EFFECT_UNAVAILABLE: ' + (qeRes.reason || def.displayNames[0]));
+  var candidates = TM.resolveNativeQEEffectCandidates(effectId);
+  if (!candidates.length) {
+    throw new Error('EFFECT_UNAVAILABLE: Effect "' + def.displayNames[0] + '" not returned by qe.project.getVideoEffectByName()');
   }
   var qeClip = TM.findQEClip(clip, seq);
   if (!qeClip || typeof qeClip.addVideoEffect !== 'function') {
@@ -512,23 +738,40 @@ TM.ensureEffect = function (clip, seq, effectId, reuseExisting, insertedLog) {
 
   var beforeCount = existing.length;
   var addedOk = false;
-  try {
-    addedOk = qeClip.addVideoEffect(qeRes.qeEffect);
-  } catch (eAdd) {
-    throw new Error('EFFECT_INSERTION_FAILED: addVideoEffect("' + qeRes.resolvedName + '") threw ' + eAdd);
+  var chosenName = '';
+  var lastErr = '';
+  var lastErrCode = 'EFFECT_INSERTION_FAILED';
+  var after = [];
+  for (var ci = 0; ci < candidates.length; ci++) {
+    var cand = candidates[ci];
+    try {
+      addedOk = qeClip.addVideoEffect(cand.qeEffect);
+    } catch (eAdd) {
+      lastErr = 'addVideoEffect("' + cand.resolvedName + '") threw ' + eAdd;
+      lastErrCode = 'EFFECT_INSERTION_FAILED';
+      addedOk = false;
+    }
+    if (addedOk === false) {
+      if (!lastErr) { lastErr = 'addVideoEffect("' + cand.resolvedName + '") returned false.'; lastErrCode = 'EFFECT_INSERTION_FAILED'; }
+      continue;
+    }
+    // Mandatory DOM verification: never assume QE insertion succeeded without reading clip.components
+    after = TM.findEffectComps(clip, effectId);
+    if (after.length > beforeCount) {
+      chosenName = cand.resolvedName;
+      break;
+    }
+    lastErr = 'Inserted "' + cand.resolvedName + '" via QE, but TrackItem.components count stayed ' + beforeCount;
+    lastErrCode = 'EFFECT_VERIFICATION_FAILED';
   }
-  if (addedOk === false) {
-    throw new Error('EFFECT_INSERTION_FAILED: addVideoEffect("' + qeRes.resolvedName + '") returned false.');
-  }
-
-  // Mandatory DOM verification: never assume QE insertion succeeded without reading clip.components
-  var after = TM.findEffectComps(clip, effectId);
-  if (after.length <= beforeCount) {
-    throw new Error('EFFECT_VERIFICATION_FAILED: Inserted "' + qeRes.resolvedName + '" via QE, but TrackItem.components count stayed ' + beforeCount);
+  if (!chosenName) {
+    throw new Error(lastErrCode + ': ' + (lastErr || def.displayNames[0]));
   }
   var addedEntry = after[after.length - 1];
+  TM.recordManagedEffect(clip, effectId, addedEntry.matchName);
   if (insertedLog) {
     insertedLog.push({
+      clip: clip,
       effectId: effectId,
       comp: addedEntry.comp,
       componentIndex: addedEntry.index,
@@ -561,20 +804,11 @@ TM.cleanupInsertedEffects = function (insertedLog) {
       }
     } catch (eRm) {}
     if (!removed) {
-      // Zero out newly inserted effect params so visuals stay neutral if DOM cannot delete effect
-      try {
-        var props = rec.comp ? rec.comp.properties : null;
-        if (props) {
-          for (var p = 0; p < props.numItems; p++) {
-            var pr = props[p];
-            var dn = String(pr.displayName || '').toLowerCase();
-            if (dn === 'blurriness' || dn === 'blur length' || dn === 'amount' || dn === 'left' || dn === 'top' || dn === 'right' || dn === 'bottom' || dn === 'amount to tint' || dn === 'transition completion') {
-              try { if (pr.isTimeVarying()) { pr.setTimeVarying(false); } pr.setValue(0, true); } catch (eZ) {}
-            }
-          }
-        }
-      } catch (eN) {}
+      // Zero out newly inserted effect params by matchName/def so visuals stay neutral in any Premiere language
+      TM.resetManagedEffectComp(rec.comp, rec.effectId, null);
       remaining.push(rec.displayName || rec.effectId);
+    } else if (rec.clip && rec.effectId) {
+      TM.unrecordManagedEffect(rec.clip, rec.effectId);
     }
   }
   return remaining;
@@ -816,12 +1050,12 @@ TM.applyTextDesignToClip = function (clip, plan, snapshots, verifiedProps, parti
   var lay = plan.layout || null;
   if (!typ && !sp && !lay) { return; }
 
-  var tComp = TM.findComp(clip, ['Text']);
-  var stProp = tComp ? TM.findPropAny(tComp, ['Source Text', 'ADBE Text Document']) : null;
+  var tComp = TM.findComp(clip, ['AE.ADBE GraphicText', 'AE.ADBE Text', 'Text']);
+  var stProp = tComp ? TM.findPropAny(tComp, ['ADBE Text Document', 'Source Text', 'Quelltext']) : null;
   if (!stProp && clip && clip.components) {
     for (var ci = 0; ci < clip.components.numItems && !stProp; ci++) {
       var candC = clip.components[ci];
-      var candP = TM.findPropAny(candC, ['Source Text', 'ADBE Text Document']);
+      var candP = TM.findPropAny(candC, ['ADBE Text Document', 'Source Text', 'Quelltext']);
       if (candP) { tComp = candC; stProp = candP; }
     }
   }
@@ -877,7 +1111,9 @@ TM.applyTextDesignToClip = function (clip, plan, snapshots, verifiedProps, parti
           skippedKeys.push('italic');
         }
       }
-      var targetCase = (typ.textCase && typ.textCase !== 'original') ? String(typ.textCase) : (typ.allCaps ? 'uppercase' : 'original');
+      var targetCase = (typ.textCase !== undefined)
+        ? String(typ.textCase || 'original')
+        : (typ.allCaps !== undefined ? (typ.allCaps ? 'uppercase' : 'original') : '');
       if (targetCase === 'uppercase') {
         if (parsed.allCaps !== undefined) {
           parsed.allCaps = true;
@@ -885,9 +1121,10 @@ TM.applyTextDesignToClip = function (clip, plan, snapshots, verifiedProps, parti
         } else {
           skippedKeys.push('allCaps');
         }
-      } else {
+      } else if (targetCase !== '') {
         if (typ.allCaps !== undefined && parsed.allCaps !== undefined) {
           parsed.allCaps = !!typ.allCaps;
+          changedKeys.push('allCaps');
         }
         if (targetCase !== 'original' && plan.sourceText && parsed.textEditValue !== undefined) {
           parsed.textEditValue = String(plan.sourceText);
@@ -1070,6 +1307,22 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
       throw new Error('PROPERTY_VALUE_INVALID: Position resting value on "' + P.motionCompName + '" is not a 2D coordinate vector (got ' + typeof rawPos + ': ' + String(rawPos) + ').');
     }
     if (hasScale && TM.isArr(rest.scale)) { throw new Error('PROPERTY_VALUE_INVALID: Scale resting value is unexpectedly a vector; expected scalar.'); }
+
+    if (mode === 'replace') {
+      // Remove or neutralize Text UI-managed effects not used by the incoming preset (prevents Blur/Crop piling)
+      var skipFx = {};
+      if (stationaryMask) { skipFx.transform = true; skipFx.crop = true; }
+      else if (hasCrop) { skipFx.crop = true; }
+      if (hasBlur) { skipFx.gaussianBlur = true; }
+      if (hasDirBlur && !hasPluginDirectionalBlur(pluginOps)) { skipFx.directionalBlur = true; }
+      if (needRadialBlur) { skipFx.radialBlur = true; }
+      if (needGlowShadowApprox || needPeelShadow || needStaticShadow) { skipFx.dropShadow = true; }
+      if (needLinearWipe) { skipFx.linearWipe = true; }
+      if (needBasic3d) { skipFx.basic3d = true; }
+      if (needTurbDisplace) { skipFx.turbulentDisplace = true; }
+      if (hasColor) { skipFx.tint = true; }
+      TM.clearManagedEffects(clip, seq, skipFx, true, snapshots);
+    }
 
     // Ensure & verify required native effects BEFORE writing keyframes (strict processing order!)
     var fxHandles = {};
@@ -1657,12 +1910,12 @@ TM.selection = function () {
 };
 
 TM.readText = function (clip) {
-  var comp = TM.findComp(clip, ['Text']);
-  var prop = TM.findProp(comp, 'Source Text');
+  var comp = TM.findComp(clip, ['AE.ADBE GraphicText', 'AE.ADBE Text', 'Text']);
+  var prop = TM.findPropAny(comp, ['ADBE Text Document', 'Source Text', 'Quelltext']);
   if (!prop && clip && clip.components) {
     for (var ci = 0; ci < clip.components.numItems && !prop; ci++) {
       var candC = clip.components[ci];
-      var candP = TM.findPropAny(candC, ['Source Text', 'ADBE Text Document']);
+      var candP = TM.findPropAny(candC, ['ADBE Text Document', 'Source Text', 'Quelltext']);
       if (candP) { comp = candC; prop = candP; }
     }
   }
@@ -1932,7 +2185,7 @@ function tmAlignClips(payloadStr) {
 
 function tmClearAnimation() {
   try {
-    var s = TM.selection(), n = 0, clips = 0, name;
+    var s = TM.selection(), n = 0, clips = 0, fxCleared = 0, fxRemoved = 0, name;
     if (!s.sel || s.sel.length === 0) { return tmErr('Select a clip on the timeline first.', 'NO_SELECTION'); }
     for (var i = 0; i < s.sel.length; i++) {
       var clip = s.sel[i];
@@ -1950,9 +2203,12 @@ function tmClearAnimation() {
           n++;
         }
       }
+      var fxRes = TM.clearManagedEffects(clip, s.seq, {}, true, null);
+      fxCleared += fxRes.clearedProps;
+      fxRemoved += fxRes.removedCount;
       clips++;
     }
-    return tmOk({ clips: clips, propertiesCleared: n });
+    return tmOk({ clips: clips, propertiesCleared: n, effectsCleared: fxCleared, effectsRemoved: fxRemoved });
   } catch (e) { return tmErr(e, 'CLEAR_FAILED'); }
 }
 

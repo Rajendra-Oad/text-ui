@@ -831,41 +831,55 @@ TMAE.applyTextDesignToLayer = function (
     return;
   }
   try {
-    snaps.push(TMAE.snapshotProp(srcDocProp, "text.document"));
     var doc = srcDocProp.value;
+    var docDirty = false;
     if (typ) {
       if (typ.fontPs && typ.fontPs !== "system") {
         try {
           doc.font = String(typ.fontPs);
+          docDirty = true;
         } catch (eFont) {}
       }
       if (typ.fontSize !== undefined && isFinite(Number(typ.fontSize))) {
         doc.fontSize = Math.max(12, Math.min(240, Number(typ.fontSize)));
+        docDirty = true;
       }
       if (typ.bold !== undefined) {
         try {
           doc.fauxBold = !!typ.bold;
+          docDirty = true;
         } catch (eFb) {}
       }
       if (typ.italic !== undefined) {
         try {
           doc.fauxItalic = !!typ.italic;
+          docDirty = true;
         } catch (eFi) {}
       }
-      var targetAeCase = (typ.textCase && typ.textCase !== "original") ? String(typ.textCase) : (typ.allCaps ? "uppercase" : "original");
+      var targetAeCase =
+        typ.textCase !== undefined
+          ? String(typ.textCase || "original")
+          : typ.allCaps !== undefined
+            ? typ.allCaps
+              ? "uppercase"
+              : "original"
+            : "";
       if (targetAeCase === "uppercase") {
         try {
           doc.allCaps = true;
+          docDirty = true;
         } catch (eAc) {}
-      } else {
+      } else if (targetAeCase !== "") {
         if (typ.allCaps !== undefined) {
           try {
             doc.allCaps = !!typ.allCaps;
+            docDirty = true;
           } catch (eAc2) {}
         }
         if (targetAeCase !== "original" && plan.sourceText) {
           try {
             doc.text = String(plan.sourceText);
+            docDirty = true;
           } catch (eTc) {}
         }
       }
@@ -884,6 +898,7 @@ TMAE.applyTextDesignToLayer = function (
           var colStr = String(typ.color);
           if (/^#[0-9a-fA-F]{6}/i.test(colStr)) {
             doc.fillColor = TMAE.hexToRgb01(colStr.slice(0, 7));
+            docDirty = true;
           }
         } catch (eFc) {}
       }
@@ -893,6 +908,7 @@ TMAE.applyTextDesignToLayer = function (
           doc.strokeColor = TMAE.hexToRgb01(typ.strokeColor || "#000000");
           doc.strokeWidth = Math.max(1, Math.min(60, Number(typ.strokeWidth)));
           doc.strokeOverFill = false;
+          docDirty = true;
         } catch (eStrk) {}
       }
     }
@@ -900,6 +916,7 @@ TMAE.applyTextDesignToLayer = function (
       if (sp.letterGap !== undefined && isFinite(Number(sp.letterGap))) {
         try {
           doc.tracking = Math.round(Number(sp.letterGap) * 10);
+          docDirty = true;
         } catch (eTrk) {}
       }
       if (sp.lineHeight !== undefined && isFinite(Number(sp.lineHeight))) {
@@ -908,6 +925,7 @@ TMAE.applyTextDesignToLayer = function (
           doc.leading = Math.round(
             (Number(doc.fontSize) || 64) * Number(sp.lineHeight)
           );
+          docDirty = true;
         } catch (eLd) {}
       }
       if (sp.wordGap !== undefined && Math.abs(Number(sp.wordGap)) > 0.5) {
@@ -925,6 +943,7 @@ TMAE.applyTextDesignToLayer = function (
         } else {
           doc.justification = ParagraphJustification.CENTER_JUSTIFY;
         }
+        docDirty = true;
       } catch (eJust) {}
     }
     if (lay && (Number(lay.maxWordsPerLine) > 0 || lay.autoWrap)) {
@@ -932,8 +951,11 @@ TMAE.applyTextDesignToLayer = function (
         "Line wrap / Words-per-Line applies to Preview and AE Create Layer; existing AE layer copy is preserved during Apply."
       );
     }
-    srcDocProp.setValue(doc);
-    animated.push("textDocument");
+    if (docDirty) {
+      snaps.push(TMAE.snapshotProp(srcDocProp, "text.document"));
+      srcDocProp.setValue(doc);
+      animated.push("textDocument");
+    }
   } catch (eDoc) {
     partialNotices.push("Failed updating AE TextDocument style: " + eDoc);
   }

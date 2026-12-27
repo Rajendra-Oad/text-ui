@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.rajendraoad.textui" ExtensionBundleVersion="1.0.0" ExtensionBundleName="Text UI">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.rajendraoad.textui" ExtensionBundleVersion="1.0.5" ExtensionBundleName="Text UI">
   <ExtensionList>
-    <Extension Id="com.rajendraoad.textui" Version="1.0.0" />
+    <Extension Id="com.rajendraoad.textui" Version="1.0.5" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

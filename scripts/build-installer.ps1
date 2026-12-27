@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 
 $workspace = Split-Path -Parent $PSScriptRoot
 $iss = Join-Path $workspace 'installer\TextMotionNative.iss'
-$output = Join-Path $workspace 'installer\output\TextMotionNative-Setup-v1.0.0-rc.1.exe'
+$output = Join-Path $workspace 'installer\output\TextMotionNative-Setup-v1.0.5.exe'
 $candidates = @()
 if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe') }
 if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe') }

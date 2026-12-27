@@ -154,6 +154,8 @@
     aeFontSize: 96,
     aeBoxColor: "#2d7ff9",
     aeStroke: false,
+    dirtyDesign: {},
+    motionDirty: { distance: false, rotation: false },
   };
 
   var POS_REF_WIDTH = 1920;
@@ -820,6 +822,114 @@
     }
   }
 
+  function markDesignDirty(field) {
+    if (!state.dirtyDesign || typeof state.dirtyDesign !== "object") {
+      state.dirtyDesign = {};
+    }
+    state.dirtyDesign[field] = true;
+  }
+
+  function buildHostDesignOverrides() {
+    var d = state.dirtyDesign || {};
+    var full = currentDesignPayload();
+    var typ = null;
+    if (d.fontFamily) {
+      typ = typ || {};
+      typ.fontFamily = full.typography.fontFamily;
+      typ.fontPs = full.typography.fontPs;
+      typ.fontPath = full.typography.fontPath;
+    }
+    if (d.fontSize) {
+      typ = typ || {};
+      typ.fontSize = full.typography.fontSize;
+    }
+    if (d.textBold) {
+      typ = typ || {};
+      typ.bold = full.typography.bold;
+    }
+    if (d.textItalic) {
+      typ = typ || {};
+      typ.italic = full.typography.italic;
+    }
+    if (d.textUnderline || d.underlineMode || d.underlineThickness) {
+      typ = typ || {};
+      typ.underline = full.typography.underline;
+      typ.underlineMode = full.typography.underlineMode;
+      typ.underlineThickness = full.typography.underlineThickness;
+    }
+    if (d.textStrikethrough) {
+      typ = typ || {};
+      typ.strikethrough = full.typography.strikethrough;
+    }
+    if (d.textCase) {
+      typ = typ || {};
+      typ.textCase = full.typography.textCase;
+      typ.allCaps = full.typography.allCaps;
+    }
+    if (d.textColor) {
+      typ = typ || {};
+      typ.color = full.typography.color;
+      typ.cssColor = full.typography.cssColor;
+    }
+    if (d.stroke) {
+      typ = typ || {};
+      typ.strokeEnabled = full.typography.strokeEnabled;
+      typ.strokeWidth = full.typography.strokeWidth;
+      typ.strokeColor = full.typography.strokeColor;
+    }
+    if (d.shadow) {
+      typ = typ || {};
+      typ.shadowEnabled = full.typography.shadowEnabled;
+      typ.shadowOpacity = full.typography.shadowOpacity;
+      typ.shadowDistance = full.typography.shadowDistance;
+      typ.shadowSoftness = full.typography.shadowSoftness;
+      typ.shadowColor = full.typography.shadowColor;
+    }
+
+    var sp = null;
+    if (d.lineHeight) {
+      sp = sp || {};
+      sp.lineHeight = full.spacing.lineHeight;
+    }
+    if (d.wordGap) {
+      sp = sp || {};
+      sp.wordGap = full.spacing.wordGap;
+    }
+    if (d.letterGap) {
+      sp = sp || {};
+      sp.letterGap = full.spacing.letterGap;
+    }
+
+    var lay = null;
+    if (d.textAlign) {
+      lay = lay || {};
+      lay.alignment = full.layout.alignment;
+    }
+    if (state.explicitPosition) {
+      lay = lay || {};
+      lay.anchorPreset = full.layout.anchorPreset;
+      lay.posX = full.layout.posX;
+      lay.posY = full.layout.posY;
+      lay.normX = full.layout.normX;
+      lay.normY = full.layout.normY;
+      lay.refWidth = full.layout.refWidth;
+      lay.refHeight = full.layout.refHeight;
+      lay.explicitPosition = true;
+      lay.syncToClip = full.layout.syncToClip;
+    }
+    if (d.wrap) {
+      lay = lay || {};
+      lay.maxWordsPerLine = full.layout.maxWordsPerLine;
+      lay.autoWrap = full.layout.autoWrap;
+    }
+    if (d.wordHighlight) {
+      lay = lay || {};
+      lay.wordHighlightEnabled = full.layout.wordHighlightEnabled;
+    }
+
+    return { typography: typ, spacing: sp, layout: lay };
+  }
+
   function currentDesignPayload() {
     return {
       typography: {
@@ -1138,9 +1248,15 @@
       order: state.order,
       seed: state.seed,
       intensity: state.intensity,
-      distance: state.distance,
+      distance:
+        state.motionDirty && state.motionDirty.distance
+          ? state.distance
+          : undefined,
       scale: state.scale,
-      rotation: state.rotation,
+      rotation:
+        state.motionDirty && state.motionDirty.rotation
+          ? state.rotation
+          : undefined,
       tracking: state.tracking,
       overshoot: state.overshoot,
       springStrength: state.springStrength,
@@ -1920,12 +2036,15 @@
     }
 
     var tr =
-      (preset.keyframes &&
-        (preset.keyframes["in"] ||
-          preset.keyframes.loop ||
-          preset.keyframes.out)) ||
-      preset.tracks ||
-      {};
+      preset.keyframes && state.phase === "loop" && preset.keyframes.loop
+        ? preset.keyframes.loop
+        : (preset.keyframes &&
+            (preset.keyframes["in"] ||
+              preset.keyframes.loop ||
+              preset.keyframes.out)) ||
+          preset.tracks ||
+          {};
+    state.motionDirty = { distance: false, rotation: false };
     state.distance = maxAbsTrack(tr.posY || tr.posX, 48);
     state.rotation = maxAbsTrack(
       tr.rotation,
@@ -2381,6 +2500,10 @@
           state[key] = val;
         }
         if (typeof opts.afterChange === "function") opts.afterChange(val);
+        if (key === "distance" || key === "rotation") {
+          state.motionDirty = state.motionDirty || {};
+          state.motionDirty[key] = true;
+        }
         if (key === "speed") syncSpeedSegUI();
         if (!opts.designOnly) scheduleStageUpdate();
       },
@@ -2401,6 +2524,10 @@
     updateReadout(rId, state[key]);
     r.addEventListener("input", function () {
       state[key] = Number(r.value);
+      if (key === "distance" || key === "rotation") {
+        state.motionDirty = state.motionDirty || {};
+        state.motionDirty[key] = true;
+      }
       n.value = r.value;
       TM.inspector.paintRange(r);
       updateReadout(rId, state[key]);
@@ -2411,6 +2538,10 @@
       var v = Number(n.value);
       if (isFinite(v)) {
         state[key] = v;
+        if (key === "distance" || key === "rotation") {
+          state.motionDirty = state.motionDirty || {};
+          state.motionDirty[key] = true;
+        }
         r.value = String(Math.max(Number(r.min), Math.min(Number(r.max), v)));
         TM.inspector.paintRange(r);
         updateReadout(rId, v);
@@ -2849,8 +2980,8 @@
         "tm-row-rotation",
         "Rotation",
         "tm-ctrl-rotation",
-        -180,
-        180,
+        -720,
+        720,
         2,
         state.rotation,
       ) +
@@ -4403,6 +4534,7 @@
             "Arial-BoldMT";
           state.fontPath =
             (opt && opt.getAttribute && opt.getAttribute("data-path")) || "";
+          markDesignDirty("fontFamily");
           pushDesignLive();
         });
       }
@@ -4411,6 +4543,7 @@
         designOnly: true,
         afterChange: function (v) {
           state.aeFontSize = v;
+          markDesignDirty("fontSize");
           pushDesignLive();
         },
       });
@@ -4428,6 +4561,7 @@
             if (stBtn) {
               stBtn.addEventListener("click", function () {
                 state[propKey] = !state[propKey];
+                markDesignDirty(propKey);
                 syncTextStyleUI();
                 pushDesignLive();
               });
@@ -4451,6 +4585,7 @@
               btnEl.addEventListener("click", function () {
                 state.textCase = nextCase;
                 state.textAllCaps = nextCase === "uppercase";
+                markDesignDirty("textCase");
                 syncTextStyleUI();
                 pushDesignLive();
               });
@@ -4465,6 +4600,7 @@
           var b = ev.target.closest ? ev.target.closest("button") : null;
           if (!b) return;
           state.underlineMode = b.getAttribute("data-ul-mode") || "full";
+          markDesignDirty("underlineMode");
           syncTextStyleUI();
           pushDesignLive();
         });
@@ -4472,7 +4608,10 @@
 
       bindBarControl("tm-ctrl-underline-thick", "underlineThickness", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("underlineThickness");
+          pushDesignLive();
+        },
       });
 
       var bindCssColorControl = function (
@@ -4543,6 +4682,7 @@
           }
           if (TM.preview && typeof TM.preview.setTextColor === "function")
             TM.preview.setTextColor(state.textCssColor);
+          markDesignDirty("textColor");
           pushDesignLive();
         },
       );
@@ -4572,12 +4712,16 @@
             if (strokeCard && strokeCard.classList)
               strokeCard.classList.add("open");
           }
+          markDesignDirty("stroke");
           pushDesignLive();
         });
       }
       bindBarControl("tm-ctrl-text-stroke-w", "textStrokeWidth", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("stroke");
+          pushDesignLive();
+        },
       });
       bindCssColorControl(
         "tm-ctrl-text-stroke-color",
@@ -4587,6 +4731,7 @@
         },
         function (res) {
           state.textStrokeColor = res.hex;
+          markDesignDirty("stroke");
           pushDesignLive();
         },
       );
@@ -4616,20 +4761,30 @@
             if (shadowCard && shadowCard.classList)
               shadowCard.classList.add("open");
           }
+          markDesignDirty("shadow");
           pushDesignLive();
         });
       }
       bindBarControl("tm-ctrl-shadow-opacity", "shadowOpacity", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("shadow");
+          pushDesignLive();
+        },
       });
       bindBarControl("tm-ctrl-shadow-distance", "shadowDistance", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("shadow");
+          pushDesignLive();
+        },
       });
       bindBarControl("tm-ctrl-shadow-softness", "shadowSoftness", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("shadow");
+          pushDesignLive();
+        },
       });
       bindCssColorControl(
         "tm-ctrl-shadow-color",
@@ -4639,6 +4794,7 @@
         },
         function (res) {
           state.shadowColor = res.hex;
+          markDesignDirty("shadow");
           pushDesignLive();
         },
       );
@@ -4683,15 +4839,24 @@
 
       bindBarControl("tm-ctrl-line-height", "lineHeight", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("lineHeight");
+          pushDesignLive();
+        },
       });
       bindBarControl("tm-ctrl-word-gap", "wordGap", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("wordGap");
+          pushDesignLive();
+        },
       });
       bindBarControl("tm-ctrl-letter-gap", "letterGap", {
         designOnly: true,
-        afterChange: pushDesignLive,
+        afterChange: function () {
+          markDesignDirty("letterGap");
+          pushDesignLive();
+        },
       });
 
       var textAlignSeg = document.getElementById("tm-text-align-seg");
@@ -4700,6 +4865,7 @@
           var b = ev.target.closest ? ev.target.closest("button") : null;
           if (!b) return;
           state.textAlign = b.getAttribute("data-align") || "center";
+          markDesignDirty("textAlign");
           syncAlignAndPosUI();
           pushDesignLive();
         });
@@ -4974,6 +5140,7 @@
           return Math.max(0, Math.round(Number(v) || 0));
         },
         afterChange: function () {
+          markDesignDirty("wrap");
           syncCaptionsUI();
           syncUnitSegUI();
           pushDesignLive();
@@ -4985,6 +5152,7 @@
       if (autoWrapChk) {
         autoWrapChk.addEventListener("change", function () {
           state.autoWrap = !!this.checked;
+          markDesignDirty("wrap");
           syncCaptionsUI();
           syncUnitSegUI();
           pushDesignLive();
@@ -4996,6 +5164,7 @@
       if (wordHlChk) {
         wordHlChk.addEventListener("change", function () {
           state.wordHighlightEnabled = !!this.checked;
+          markDesignDirty("wordHighlight");
           if (state.wordHighlightEnabled && state.targeting === "full") {
             state.targeting = "word";
             syncUnitSegUI();
@@ -5562,6 +5731,8 @@
       state.posX = 0;
       state.posY = 0;
       state.explicitPosition = false;
+      state.dirtyDesign = {};
+      state.motionDirty = { distance: false, rotation: false };
       state.maxWordsPerLine = 0;
       state.autoWrap = false;
       state.wordHighlightEnabled = !!(
@@ -5598,13 +5769,18 @@
       state.outEase = "";
       state.direction = "up";
       var rTr =
-        (preset &&
-          preset.keyframes &&
-          (preset.keyframes["in"] ||
-            preset.keyframes.loop ||
-            preset.keyframes.out)) ||
-        (preset && preset.tracks) ||
-        {};
+        preset &&
+        preset.keyframes &&
+        state.phase === "loop" &&
+        preset.keyframes.loop
+          ? preset.keyframes.loop
+          : (preset &&
+              preset.keyframes &&
+              (preset.keyframes["in"] ||
+                preset.keyframes.loop ||
+                preset.keyframes.out)) ||
+            (preset && preset.tracks) ||
+            {};
       state.distance = maxAbsTrack(rTr.posY || rTr.posX, 48);
       state.rotation = maxAbsTrack(rTr.rotation, 12);
       state.scale = 100;
@@ -5866,6 +6042,10 @@
       var txtEl = document.getElementById("tm-preview-text");
       var colEl = document.getElementById("tm-preview-color");
       var cfg = currentParams(base);
+      var hostDesign = buildHostDesignOverrides();
+      cfg.typography = hostDesign.typography;
+      cfg.spacing = hostDesign.spacing;
+      cfg.layout = hostDesign.layout;
 
       TM.controller.apply(
         base,
@@ -5881,12 +6061,14 @@
           keyword: state.keyword,
           captionTimings: state.captionTimings,
           mode: state.mode,
-          font: state.fontPs,
+          font: hostDesign.typography ? hostDesign.typography.fontPs : "",
           aeSize:
-            Number(state.fontSize) || (sizeEl ? Number(sizeEl.value) : 96),
-          typography: cfg.typography,
-          spacing: cfg.spacing,
-          layout: cfg.layout,
+            hostDesign.typography && hostDesign.typography.fontSize
+              ? Number(hostDesign.typography.fontSize)
+              : Number(state.fontSize) || (sizeEl ? Number(sizeEl.value) : 96),
+          typography: hostDesign.typography,
+          spacing: hostDesign.spacing,
+          layout: hostDesign.layout,
           keyframes: cfg.keyframes,
           textColor: (colEl && colEl.value) || "#ffffff",
           boxColor: (boxEl && boxEl.value) || "#2d7ff9",

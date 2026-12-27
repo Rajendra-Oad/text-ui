@@ -1201,7 +1201,7 @@ textarea:focus-visible,
 
 /* Phase 2: 3-Column Live Preset Grid */
 .tm-card-grid {
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
@@ -3893,5 +3893,88 @@ textarea:focus-visible,
         background: #242428;
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
+    }
+}
+
+/* Compact docked CEP layouts (keeps preset cards visible at 240x360 MinSize) */
+@media (max-width: 300px) {
+    .tm-header {
+        height: 32px;
+        flex: 0 0 32px;
+        padding: 0 var(--pad-x);
+        gap: 4px;
+    }
+    .tm-header-status {
+        display: none;
+    }
+    .tm-conn-pill {
+        padding: 0 2px;
+    }
+}
+
+@media (max-height: 520px) {
+    .tm-header {
+        height: 32px;
+        flex: 0 0 32px;
+    }
+    .tm-preview-section {
+        padding-top: 4px;
+    }
+    .tm-stage {
+        height: 96px;
+        padding: 8px 12px 10px;
+    }
+    .tm-text-input-section {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+    .tm-compact-toolbar,
+    .tm-filter-customize-row {
+        margin-bottom: 4px;
+    }
+    .tm-card-thumb {
+        height: 44px;
+        padding: 4px;
+    }
+    .tm-footer {
+        padding: 6px var(--pad-x);
+    }
+}
+
+@media (max-height: 430px) {
+    .tm-header {
+        height: 28px;
+        flex: 0 0 28px;
+    }
+    .tm-preview-section {
+        padding-top: 2px;
+    }
+    .tm-stage {
+        height: 58px;
+        padding: 4px 62px 8px 10px;
+    }
+    .tm-stage-resizer {
+        height: 6px;
+    }
+    .tm-text-input-section {
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+    .tm-text-input-box {
+        min-height: 30px;
+        padding: 2px 3px 2px 8px;
+    }
+    .tm-card-grid {
+        gap: 6px;
+    }
+    .tm-card-thumb {
+        height: 34px;
+        padding: 3px;
+    }
+    .tm-card-name {
+        padding: 3px 5px;
+    }
+    .tm-footer {
+        padding: 4px var(--pad-x);
     }
 }

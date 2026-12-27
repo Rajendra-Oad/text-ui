@@ -31,14 +31,14 @@ console.log('--- Running Phase 7 Production Stability & Release Candidate Tests 
 // 1. Deployment Version Consistency & Installer Definition Validation (7.1, 7.17, 7.22)
 // ---------------------------------------------------------------------------
 assert.strictEqual(capabilities.get('PPRO').hostId, 'PPRO');
-assert.strictEqual(global.TM.BUILD_VERSION, '1.0.0-rc.1', 'Phase 7 RC build must be labeled 1.0.0-rc.1 until live Adobe verification completes');
+assert.strictEqual(global.TM.BUILD_VERSION, '1.0.5', 'Build version must match release tag 1.0.5');
 
 var manifestXml = fs.readFileSync(path.join(extDir, 'CSXS', 'manifest.xml'), 'utf8');
-assert(/ExtensionBundleVersion="1\.0\.0"/.test(manifestXml), 'CEP manifest must use numeric ExtensionBundleVersion="1.0.0"');
-assert(!/1\.0\.0-rc/.test(manifestXml), 'Adobe CSXS manifest Version attributes must stay numeric (no -rc suffix)');
+assert(/ExtensionBundleVersion="1\.0\.5"/.test(manifestXml), 'CEP manifest must use numeric ExtensionBundleVersion="1.0.5"');
+assert(!/1\.0\.5-rc/.test(manifestXml), 'Adobe CSXS manifest Version attributes must stay numeric (no -rc suffix)');
 
 var issSrc = fs.readFileSync(path.join(rootDir, 'installer', 'TextMotionNative.iss'), 'utf8');
-assert(/#define ProductVersion "1\.0\.0-rc\.1"/.test(issSrc), 'Inno Setup ProductVersion must match 1.0.0-rc.1');
+assert(/#define ProductVersion "1\.0\.5"/.test(issSrc), 'Inno Setup ProductVersion must match 1.0.5');
 assert(/OutputBaseFilename=TextMotionNative-Setup-v\{#ProductVersion\}/.test(issSrc), 'Installer output name must include version');
 assert(/Presets\.user\.js|presets\.user\.js/i.test(issSrc) && /onlyifdoesntexist/.test(issSrc), 'Installer must preserve presets.user.js');
 assert(/CurStepChanged/.test(issSrc) && /cep-backups/.test(issSrc), 'Installer must back up existing CEP extension before upgrading');
@@ -50,7 +50,7 @@ assert(recoverPs1.indexOf('host\\ppro\\index.jsx') !== -1 && recoverPs1.indexOf(
 var verifyPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'verify-cep-install.ps1'), 'utf8');
 assert(verifyPs1.indexOf('phase5-library.js') !== -1 && verifyPs1.indexOf('ExtensionBundleVersion') !== -1 && verifyPs1.indexOf('Duplicate') !== -1);
 
-console.log('PASS: Version Consistency (v1.0.0-rc.1), Numeric CEP Manifest (1.0.0), Installer & Recovery Checks');
+console.log('PASS: Version Consistency (v1.0.5), Numeric CEP Manifest (1.0.5), Installer & Recovery Checks');
 
 // ---------------------------------------------------------------------------
 // 2. Host Connection Honesty (7.2) & Unsupported/Offline Lifecycle
@@ -271,7 +271,7 @@ pipeCtx.TM.controller.apply(registry.getById('apple-blur'), { phase: 'in', durat
 assert(pipeRes && pipeRes.ok && pipeRes.pipelineTrace, 'Controller must attach structured pipelineTrace');
 assert(pipeRes.pipelineTrace.stages.some(function (s) { return s.stage === 'readback' && s.ok === true; }), 'Pipeline trace must confirm readback stage');
 var exported = JSON.parse(pipeCtx.TM.diagnostics.exportReport());
-assert.strictEqual(exported.buildVersion, '1.0.0-rc.1');
+assert.strictEqual(exported.buildVersion, '1.0.5');
 assert.strictEqual(exported.hostVersion, '23.6.0');
 assert(exported.lastPipelineTrace && exported.lastRollbackStatus === 'None needed');
 assert(!/[A-Za-z]:[\\/]+Users[\\/]+(?!Test\b|Public\b|Default\b)[^\\/\s"]+/i.test(JSON.stringify(exported)), 'Exported diagnostic report must omit personal user home path');
@@ -279,7 +279,7 @@ assert(!/[A-Za-z]:[\\/]+Users[\\/]+(?!Test\b|Public\b|Default\b)[^\\/\s"]+/i.tes
 // Version mismatch detection
 pipeCtx.cep = { fs: { readFile: function () { return { err: 0, data: 'ExtensionBundleVersion="0.6.0"' }; } } };
 var deployChk = pipeCtx.TM.diagnostics.verifyDeployment();
-assert.strictEqual(deployChk.versionMatch, false, 'Stale 0.6.0 manifest vs 1.0.0-rc.1 MUST be flagged mismatch');
+assert.strictEqual(deployChk.versionMatch, false, 'Stale 0.6.0 manifest vs 1.0.5 MUST be flagged mismatch');
 
 console.log('PASS: 9-Stage Pipeline Trace, Diagnostics Report (No PII) & Deployment Mismatch Detection');
 
@@ -470,8 +470,97 @@ assert.strictEqual(updater.compareSemVer('1.0.0', '1.2.0'), -1, '1.0.0 < 1.2.0')
 assert.strictEqual(updater.compareSemVer('1.0.0', '2.0.0'), -1, '1.0.0 < 2.0.0');
 assert.strictEqual(updater.compareSemVer('v1.2.3', '1.2.3'), 0, 'v1.2.3 == 1.2.3');
 assert.strictEqual(updater.compareSemVer('2.0.0', '1.9.9'), 1, '2.0.0 > 1.9.9');
+assert.strictEqual(updater.compareSemVer('1.0.5', '1.0.5'), 0, '1.0.5 == 1.0.5 (no stuck banner)');
+assert.strictEqual(updater.compareSemVer('v1.0.5', '1.0.5'), 0, 'v1.0.5 == 1.0.5');
+assert.strictEqual(updater.compareSemVer('1.0', '1.0.0'), 0, '1.0 == 1.0.0');
 assert.strictEqual(updater.compareSemVer('1.0.0-rc.1', '1.0.0'), 0, 'prerelease stripped for major.minor.patch comparison');
 assert.strictEqual(updater.parseSemVer('invalid-tag'), null, 'invalid SemVer must return null');
+
+// ---------------------------------------------------------------------------
+// 8. Priority 2 Core Bug Regression Checks:
+//    - Preserve user styling unless explicitly edited
+//    - Effect piling removal & Clear Keys (Blur + Crop)
+//    - Non-English (German) Premiere Pro matchName/localized resolution
+//    - Loop math: Spin Idle (360°) & Ticker Tape (840px total travel)
+//    - Small CEP panel visibility CSS (min-height: 0 + compact height media queries)
+// ---------------------------------------------------------------------------
+var p2StyleWrites = 0;
+var p2StProp = makeProp('Source Text', 'ADBE Text Document', JSON.stringify({
+  textEditValue: 'Keep Style',
+  fontEditValue: 'MyCustomFont-Italic',
+  fontSizeEditValue: 112,
+  fauxBold: false,
+  fauxItalic: true,
+  justification: 0
+}));
+var origSet = p2StProp.setValue;
+p2StProp.setValue = function (v) { p2StyleWrites++; return origSet.call(p2StProp, v); };
+var p2Comps = [
+  { displayName: 'Vektorbewegung', matchName: 'AE.ADBE Vector Motion', properties: mkColl([makeProp('Position', 'AE.ADBE Motion-0001', [0.5, 0.5]), makeProp('Skalierung', 'AE.ADBE Motion-0002', 100), makeProp('Skalierungsbreite', 'AE.ADBE Motion-0003', 100), makeProp('Gleichmäßig skalieren', 'AE.ADBE Motion-0004', true), makeProp('Drehung', 'AE.ADBE Motion-0005', 0)]) },
+  { displayName: 'Deckkraft', matchName: 'AE.ADBE Opacity', properties: mkColl([makeProp('Deckkraft', 'AE.ADBE Opacity-0001', 100)]) },
+  { displayName: 'Text', matchName: 'AE.ADBE GraphicText', properties: mkColl([p2StProp]) }
+];
+var deScenario = runPproScenario({ fps: 30, comps: p2Comps });
+// Override QE lookup to simulate German Premiere (accepts matchName or German localized name ONLY)
+var origQeGet = deScenario.sb.qe.project.getVideoEffectByName;
+deScenario.sb.qe.project.getVideoEffectByName = function (nm) {
+  if (nm === 'AE.ADBE Gaussian Blur 2' || nm === 'Gaußscher Weichzeichner') { return { _name: 'Gaußscher Weichzeichner', _mn: 'AE.ADBE Gaussian Blur 2' }; }
+  if (nm === 'AE.ADBE Crop' || nm === 'Beschneiden') { return { _name: 'Beschneiden', _mn: 'AE.ADBE Crop' }; }
+  return null;
+};
+var deQeSeq = deScenario.sb.qe.project.getActiveSequence;
+var deQeItem = deQeSeq().getVideoTrackAt(0).getItemAt(0);
+deQeItem.addVideoEffect = function (fx) {
+  if (fx._mn === 'AE.ADBE Gaussian Blur 2') {
+    deScenario.clip._rawComps.push({ displayName: 'Gaußscher Weichzeichner', matchName: 'AE.ADBE Gaussian Blur 2', properties: mkColl([makeProp('Stärke', 'AE.ADBE Gaussian Blur 2-0001', 0), makeProp('Kantenpixel wiederholen', 'AE.ADBE Gaussian Blur 2-0003', 1)]) });
+    return true;
+  }
+  if (fx._mn === 'AE.ADBE Crop') {
+    deScenario.clip._rawComps.push({ displayName: 'Beschneiden', matchName: 'AE.ADBE Crop', properties: mkColl([makeProp('Links', 'AE.ADBE Crop-0001', 0), makeProp('Oben', 'AE.ADBE Crop-0002', 0), makeProp('Rechts', 'AE.ADBE Crop-0003', 0), makeProp('Unten', 'AE.ADBE Crop-0004', 0), makeProp('Weiche Kante', 'AE.ADBE Crop-0005', 0)]) });
+    return true;
+  }
+  return false;
+};
+var blurPlan = keyframeGen.generate(registry.getById('blur-reveal'), { phase: 'in', duration: 0.6 }, { hostId: 'PPRO', fps: 30, clipDurationSec: 4.0 });
+blurPlan.typography = null; blurPlan.spacing = null; blurPlan.layout = null;
+var deBlurRes = JSON.parse(deScenario.sb.$._TMN_.applyAnimationPlan(JSON.stringify({ mode: 'replace', plan: blurPlan })));
+assert.strictEqual(deBlurRes.ok, true, 'German Premiere Blur Reveal must succeed via matchName: ' + JSON.stringify(deBlurRes));
+assert.strictEqual(p2StyleWrites, 0, 'Applying animation without editing Style/Layout must NOT rewrite Source Text styling');
+
+// Applying Pop & Drop after Blur Reveal in replace mode must clear/reset Gaussian Blur
+var popPlan = keyframeGen.generate(registry.getById('pop-and-drop'), { phase: 'in', duration: 0.5 }, { hostId: 'PPRO', fps: 30, clipDurationSec: 4.0 });
+popPlan.typography = null; popPlan.spacing = null; popPlan.layout = null;
+var popRes = JSON.parse(deScenario.sb.$._TMN_.applyAnimationPlan(JSON.stringify({ mode: 'replace', plan: popPlan })));
+assert.strictEqual(popRes.ok, true, 'Pop & Drop after Blur Reveal failed: ' + JSON.stringify(popRes));
+var blurCompAfter = deScenario.clip._rawComps.filter(function (c) { return c.matchName === 'AE.ADBE Gaussian Blur 2'; })[0];
+assert(!blurCompAfter || blurCompAfter.properties[0].getKeys().length === 0, 'Replace mode must remove or clear unused Gaussian Blur keyframes');
+
+// Clear Keys must clear managed Blur and Crop keyframes too
+deQeItem.addVideoEffect({ _mn: 'AE.ADBE Crop' });
+var cropComp = deScenario.clip._rawComps.filter(function (c) { return c.matchName === 'AE.ADBE Crop'; })[0];
+cropComp.properties[3].setTimeVarying(true);
+cropComp.properties[3].addKey({ seconds: 0 });
+cropComp.properties[3].setValueAtKey({ seconds: 0 }, 50);
+var clrRes = JSON.parse(deScenario.sb.$._TMN_.clearAnimation());
+assert.strictEqual(clrRes.ok, true, 'clearAnimation failed');
+assert(clrRes.effectsCleared >= 1 || clrRes.effectsRemoved >= 1, 'Clear Keys must clear/remove Blur and Crop effects: ' + JSON.stringify(clrRes));
+assert.strictEqual(cropComp.properties[3].getKeys().length, 0, 'Crop keyframes must be cleared by Clear Keys');
+
+// Loop math: Spin Idle = 360°, Ticker Tape = 840px total travel (-420..420)
+var spinGen = keyframeGen.generate(registry.getById('spin-idle'), { phase: 'loop' }, { hostId: 'PPRO', fps: 30, clipDurationSec: 4.0 });
+assert.strictEqual(spinGen.tracks.rotation[0].value, 0);
+assert.strictEqual(spinGen.tracks.rotation[spinGen.tracks.rotation.length - 1].value, 360, 'Spin Idle must rotate full 360°');
+var tickerGen = keyframeGen.generate(registry.getById('ticker-tape'), { phase: 'loop' }, { hostId: 'PPRO', fps: 30, clipDurationSec: 2.8 });
+var tickerTravel = Math.abs(tickerGen.tracks.posX[0].value - tickerGen.tracks.posX[tickerGen.tracks.posX.length - 1].value);
+assert.strictEqual(tickerTravel, 840, 'Ticker Tape must travel full 840px');
+var clampedLoop = keyframeGen.generate(registry.getById('ticker-tape'), { phase: 'loop', distance: 99999 }, { hostId: 'PPRO', fps: 30, clipDurationSec: 2.8 });
+assert(Math.abs(clampedLoop.tracks.posX[0].value) <= 2400, 'Runaway loop posX offsets must be clamped');
+
+// Small docked CEP panel visibility rules
+var studioCssP2 = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');
+assert(/\.tm-card-grid\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?overflow-y:\s*auto;/.test(studioCssP2), '.tm-card-grid must keep min-height: 0 and overflow-y: auto');
+assert(/@media\s*\(max-height:\s*520px\)/.test(studioCssP2) && /@media\s*\(max-height:\s*430px\)/.test(studioCssP2), 'studio.css must include compact height breakpoints for small docked CEP panels');
+console.log('PASS: Priority 2 Fixes (Style Preservation, Effect Cleanup/Clear Keys, German MatchNames, Loops, Small Panel CSS)');
 
 // 7c. Update type classification (SemVer fallback, explicit tags, JSON metadata, native assets)
 var cPatch = updater.classifyUpdate('1.0.0', '1.0.1', { name: 'Stability patch', body: '- Fixed scrubbing offset', assets: [{ name: 'text-ui.zip', browser_download_url: 'https://example.com/text-ui.zip' }], html_url: 'https://example.com/rel/1.0.1' });

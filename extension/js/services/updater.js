@@ -79,17 +79,20 @@
 
   function parseSemVer(raw) {
     if (raw === null || raw === undefined) return null;
-    var s = String(raw).trim().replace(/^[vV]/, '');
+    var s = String(raw).trim().replace(/^[vV]+/, '').trim();
     if (!s) return null;
-    var core = s.split(/[-+]/)[0];
-    var m = core.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    var core = s.split(/[-+\s]/)[0];
+    var m = core.match(/^(\d+)\.(\d+)(?:\.(\d+))?$/);
     if (!m) return null;
+    var major = parseInt(m[1], 10);
+    var minor = parseInt(m[2], 10);
+    var patch = m[3] !== undefined ? parseInt(m[3], 10) : 0;
     return {
-      major: Number(m[1]),
-      minor: Number(m[2]),
-      patch: Number(m[3]),
+      major: major,
+      minor: minor,
+      patch: patch,
       raw: s,
-      core: core
+      core: major + '.' + minor + '.' + patch
     };
   }
 

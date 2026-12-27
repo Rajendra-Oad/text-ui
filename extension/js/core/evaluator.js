@@ -360,7 +360,7 @@
     return out;
   }
 
-  function applyDirectionAndIntensity(tracks, params, isOutWindow) {
+  function applyDirectionAndIntensity(tracks, params, isOutWindow, isLoopWindow) {
     var mult = Math.max(0.1, Number(params.intensity !== undefined ? params.intensity : 100) / 100);
     var distOverride = (params.distance !== undefined && params.distance !== '' && isFinite(Number(params.distance))) ? Number(params.distance) : null;
     var scaleOverride = (params.scale !== undefined && params.scale !== '' && isFinite(Number(params.scale))) ? Number(params.scale) : null;
@@ -421,10 +421,16 @@
           if (distOverride !== null && maxBase > 0 && Math.abs(pt.v) > 0) {
             val = (pt.v / maxBase) * distOverride * mult;
           }
+          if (isLoopWindow) {
+            val = Math.max(-2400, Math.min(2400, val));
+          }
         } else if (k === 'rotation' || k === 'tilt3d' || k === 'swivel3d' || k === 'skewX') {
           val = val * mult;
           if (rotOverride !== null && maxBase > 0 && Math.abs(pt.v) > 0) {
             val = (pt.v / maxBase) * rotOverride * mult;
+          }
+          if (isLoopWindow) {
+            val = Math.max(-1440, Math.min(1440, val));
           }
         } else if (k === 'tracking') {
           val = (trackingOverride !== null && maxBase > 0 && Math.abs(pt.v) > 0) ? ((pt.v / maxBase) * trackingOverride * mult) : (val * mult);
@@ -434,6 +440,9 @@
             delta = delta * (scaleOverride / 100);
           }
           val = 100 + delta * mult;
+          if (isLoopWindow) {
+            val = Math.max(10, Math.min(400, val));
+          }
         } else if (k === 'blur' || k === 'dirBlurLength' || k === 'radialBlur') {
           if (blurOverride !== null && maxBase > 0) {
             val = (pt.v / maxBase) * blurOverride * mult;
@@ -622,9 +631,9 @@
       ? outSourcePreset.keyframes.out
       : mirrorOutTracks((outSourcePreset && outSourcePreset.keyframes && outSourcePreset.keyframes['in']) || (outSourcePreset && outSourcePreset.tracks) || inTracksRaw);
 
-    var inTracks = applyDirectionAndIntensity(inTracksRaw, params, false);
-    var loopTracks = applyDirectionAndIntensity(loopTracksRaw, params, false);
-    var outTracks = applyDirectionAndIntensity(outRawSrc, params, true);
+    var inTracks = applyDirectionAndIntensity(inTracksRaw, params, false, false);
+    var loopTracks = applyDirectionAndIntensity(loopTracksRaw, params, false, true);
+    var outTracks = applyDirectionAndIntensity(outRawSrc, params, true, false);
     var outEaseOverride = (params.outEase || params.outEasing) || null;
     var easeSpec = resolveEaseSpec(preset, params, null);
     var outEaseSpec = resolveEaseSpec(outSourcePreset, params, outEaseOverride);
