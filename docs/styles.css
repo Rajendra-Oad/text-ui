@@ -493,8 +493,23 @@ pre { padding-block: 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-
 .star-toast .btn .icon { width: 14px; height: 14px }
 .toast-close { width: var(--size-sm); height: var(--size-sm); border-radius: 50%; color: var(--soft); flex: none }
 .toast-close:hover { background: var(--overlay-pressed); color: white }
-footer { gap: 20px; padding-block: 32px; font-size: 13px }
+footer { flex-wrap: wrap; row-gap: 14px; column-gap: 20px; padding-block: 28px 24px; font-size: 13px }
 footer span { margin-right: auto }
+.credit-note {
+  flex: 0 0 100%;
+  order: 10;
+  padding-top: 14px;
+  border-top: 1px solid oklch(1 0 0 / 0.06);
+  font-size: 12px;
+  color: var(--soft);
+  opacity: .85;
+}
+.credit-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.credit-note a:hover { color: var(--ink); text-decoration-color: var(--accent) }
 footer button { color: inherit; font-size: inherit; font-weight: inherit }
 footer button:hover { color: white }
 #credits {
@@ -553,6 +568,7 @@ footer button:hover { color: white }
   .transport { gap: 6px; font-size: 12px }
   footer { flex-wrap: wrap; gap: 17px }
   footer span { order: 3; width: 100%; text-align: center }
+  .credit-note { text-align: center }
 }
 @media (max-width: 600px) {
   .wrap { width: calc(100% - 36px) }
