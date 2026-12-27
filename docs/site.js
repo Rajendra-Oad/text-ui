@@ -449,6 +449,23 @@ if (credits) {
   });
 }
 
+function setupActiveNav() {
+  const links = [...document.querySelectorAll('#navigation a[href^="#"]')];
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  const targets = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const observer = new IntersectionObserver(entries => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (!visible) return;
+    const id = "#" + visible.target.id;
+    for (const link of links) {
+      if (link.getAttribute("href") === id) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  }, { rootMargin: "-30% 0px -55% 0px", threshold: [0, 0.25, 0.6] });
+  targets.forEach(t => observer.observe(t));
+}
+
 setupPreview();
 setupStarPrompt();
 setupGitHubStars();
+setupActiveNav();
