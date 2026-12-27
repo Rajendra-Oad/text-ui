@@ -29,11 +29,32 @@ function setupStudio() {
   }
   narrow.addEventListener("change", fitPanel);
 
-  if (location.protocol === "file:") {
-    const localPanel = document.createElement("script");
-    localPanel.src = "./media/local-panel.js";
-    document.head.append(localPanel);
+  let frameLoaded = false;
+  function ensureFrameLoaded() {
+    if (frameLoaded) return;
+    frameLoaded = true;
+    if (location.protocol === "file:") {
+      const localPanel = document.createElement("script");
+      localPanel.src = "./media/local-panel.js";
+      document.head.append(localPanel);
+    } else if (frame.dataset.src && !frame.getAttribute("src")) {
+      frame.src = frame.dataset.src;
+    }
   }
+  if ("IntersectionObserver" in window) {
+    const loader = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        loader.disconnect();
+        ensureFrameLoaded();
+      }
+    }, { rootMargin: "0px", threshold: 0.01 });
+    loader.observe(studio);
+  } else {
+    ensureFrameLoaded();
+  }
+  document.querySelectorAll('a[href="#try"]').forEach(link => {
+    link.addEventListener("click", ensureFrameLoaded);
+  });
 
   function message(text) {
     clearTimeout(messageTimeout);
@@ -137,6 +158,7 @@ function setupStudio() {
 
   frame.addEventListener("load", connect);
   function openStudio(source, title = null) {
+    ensureFrameLoaded();
     returnFocus = source;
     pendingTitle = title;
     // Switching the same dialog to modal keeps the panel and its selections mounted.

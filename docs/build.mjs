@@ -34,6 +34,16 @@ for (const [entry, outfile] of [
   });
 }
 
+// Inline styles.min.css into index.html so zero render-blocking stylesheets remain.
+const minStyles = (await readFile("styles.min.css", "utf8")).trim();
+const indexHtml = await readFile("index.html", "utf8");
+const inlineBlock = '<style id="inline-styles">' + minStyles + '#studio:not(:modal) .editor{display:none}</style>';
+const nextHtml = indexHtml.replace(/<style id="inline-styles">[\s\S]*?<\/style>/, () => inlineBlock);
+if (nextHtml === indexHtml && !indexHtml.includes(inlineBlock)) {
+  throw new Error('Could not find <style id="inline-styles"> in docs/index.html');
+}
+await writeFile("index.html", nextHtml);
+
 for (const [source, destination] of [
   ["@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "inter.woff2"],
   ["@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2", "serif.woff2"],

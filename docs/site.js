@@ -86,6 +86,8 @@ function setupPreview() {
   const duration = Number(seek.max);
   let text = input.value;
   let plan, units;
+  let playerWidth = 0;
+  let fitFrame = 0;
   let position = 0;
   let holding = false;
   let playing = false;
@@ -116,12 +118,21 @@ function setupPreview() {
       if (token.animatable) units.push({ glyph, token });
     }
     title.replaceChildren(frag);
-    fit();
+    scheduleFit();
   }
 
-  function fit() {
+  function applyFit() {
+    fitFrame = 0;
     if (title.hidden) return;
-    title.style.transform = "scale(" + Math.min(1, player.clientWidth * .88 / title.offsetWidth) + ")";
+    const targetW = playerWidth || player.clientWidth;
+    const titleW = title.offsetWidth;
+    if (!titleW) return;
+    const scale = Math.min(1, targetW * .88 / titleW);
+    title.style.transform = "scale(" + scale + ")";
+  }
+
+  function scheduleFit() {
+    if (!fitFrame) fitFrame = requestAnimationFrame(applyFit);
   }
 
   function draw(time) {
@@ -191,7 +202,7 @@ function setupPreview() {
       enter(form, 8);
     } else {
       $("#edit").focus({ preventScroll: true });
-      fit();
+      scheduleFit();
     }
   }
 
@@ -232,8 +243,11 @@ function setupPreview() {
     if (!form.hidden) edit(false);
     else if (player.classList.contains("expanded")) toggleExpand();
   });
-  new ResizeObserver(fit).observe(player);
-  document.fonts.ready.then(fit);
+  new ResizeObserver(entries => {
+    playerWidth = entries[0].contentRect.width;
+    scheduleFit();
+  }).observe(player);
+  document.fonts.ready.then(scheduleFit);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     updatePlayback();
