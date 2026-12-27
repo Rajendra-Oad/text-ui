@@ -245,7 +245,9 @@ const dialog = $("#screenshot");
 document.querySelectorAll("[data-shot]").forEach(button => {
   button.addEventListener("click", () => {
     const photo = dialog.querySelector("img");
-    photo.src = "./media/" + button.dataset.shot + ".png";
+    photo.src = "./media/" + button.dataset.shot + ".webp";
+    photo.width = 760;
+    photo.height = 1440;
     photo.alt = "Text UI " + button.querySelector("strong").textContent + " settings";
     dialog.showModal();
     enter(photo, 10);

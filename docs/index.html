@@ -20,8 +20,12 @@
   <meta name="twitter:image:alt" content="Text UI animation gallery panel preview">
   <meta name="theme-color" content="#09090b">
   <link rel="icon" href="data:,">
+  <link rel="preload" href="./media/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./media/serif.woff2" as="font" type="font/woff2" crossorigin>
+  <style>#studio:not(:modal) .editor{display:none}</style>
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./studio.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="./studio.css"></noscript>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -82,7 +86,7 @@
 
     <section id="preview" aria-label="Animation preview">
       <div class="player">
-        <img class="landscape" src="./media/altitude.webp" width="2400" height="1056" alt="Snowy peaks above the clouds at sunset" fetchpriority="high">
+        <img class="landscape" src="./media/altitude.webp" width="1600" height="704" alt="Snowy peaks above the clouds at sunset" fetchpriority="high" decoding="async">
         <div class="tools">
           <div class="preset-picker">
             <button class="glass" id="presetTrigger" aria-haspopup="menu" aria-controls="presets" aria-expanded="false">
@@ -139,7 +143,7 @@
               <button id="closeStudio" aria-label="Close live editor"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
             </div>
             <div class="screen">
-              <img id="still" alt="" src="./media/altitude.webp">
+              <img id="still" width="1600" height="704" alt="" src="./media/altitude.webp" loading="lazy" decoding="async">
               <video id="footage" muted playsinline loop hidden></video>
               <div id="overlay" aria-hidden="true"></div>
               <span id="mediaError" role="status" hidden></span>
@@ -166,7 +170,7 @@
       </div>
       <dialog id="screenshot" aria-label="Panel screenshot">
         <button aria-label="Close screenshot"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
-        <img alt="">
+        <img width="760" height="1440" alt="" loading="lazy" decoding="async">
       </dialog>
     </section>
 
@@ -281,14 +285,14 @@ cd text-ui
       <button type="button" class="toast-close" aria-label="Dismiss"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
     </div>
   </div>
-  <script src="./media/motion.js"></script>
-  <script src="./extension/js/core/easing.js"></script>
-  <script src="./extension/js/core/text-segmentation.js"></script>
-  <script src="./extension/js/core/preset-schema.js"></script>
-  <script src="./extension/js/core/phase5-library.js"></script>
-  <script src="./extension/js/core/animation-registry.js"></script>
-  <script src="./extension/js/core/evaluator.js"></script>
-  <script src="./site.js"></script>
-  <script src="./studio.js"></script>
+  <script src="./media/motion.js" defer></script>
+  <script src="./extension/js/core/easing.js" defer></script>
+  <script src="./extension/js/core/text-segmentation.js" defer></script>
+  <script src="./extension/js/core/preset-schema.js" defer></script>
+  <script src="./extension/js/core/phase5-library.js" defer></script>
+  <script src="./extension/js/core/animation-registry.js" defer></script>
+  <script src="./extension/js/core/evaluator.js" defer></script>
+  <script src="./site.js" defer></script>
+  <script src="./studio.js" defer></script>
 </body>
 </html>
