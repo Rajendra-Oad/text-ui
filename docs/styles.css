@@ -277,25 +277,21 @@ h1 i::after { bottom: -4px }
 }
 .hero p span { white-space: nowrap; color: var(--ink); font-weight: 510 }
 .hero br { display: none }
-.hero b {
-  display: inline-grid;
-  width: 1.5em;
-  height: 1.5em;
-  place-items: center;
-  margin: 0 .03em 0 .12em;
-  background: linear-gradient(145deg in oklch, oklch(0.24 0.08 282), oklch(0.18 0.065 262));
-  border: 1px solid oklch(0.42 0.10 278);
-  border-radius: 26%;
-  color: oklch(0.82 0.11 278);
-  font-size: .82em;
-  font-weight: 680;
-  letter-spacing: -.045em;
-  vertical-align: .04em;
-  line-height: 1;
+.hero .app-icon {
+  display: inline-block;
+  width: 1.38em;
+  height: 1.35em;
+  margin: 0 .08em 0 .14em;
+  vertical-align: -.24em;
+  border-radius: 20%;
 }
 
-/* Preview stage peeking cleanly into the first desktop viewport */
-#preview { position: relative; isolation: isolate }
+/* Preview stage peeking cleanly at 8% from bottom of hero */
+#preview {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: clamp(180px, 26svh, 280px);
+}
 #preview::before {
   content: "";
   position: absolute;
@@ -472,10 +468,12 @@ body:has(.expanded), body:has(dialog:modal) { overflow: hidden }
   --space: clamp(80px, 8vw, 120px);
   display: grid;
   grid-template-columns: 1fr 1.15fr;
-  align-items: start;
+  align-items: center;
+  align-content: center;
   gap: 8%;
-  padding: var(--space) 3%;
-  scroll-margin-top: calc(-1 * var(--space));
+  min-height: 100svh;
+  padding: 104px 3% 72px;
+  scroll-margin-top: 0;
 }
 #try { align-items: center }
 h2 { font-weight: 570; font-size: clamp(38px, 3.8vw, 57px); letter-spacing: -.065em; line-height: 1.1; margin-bottom: 22px }
@@ -504,8 +502,7 @@ dialog::backdrop { background: oklch(0 0 0 / 0.72); backdrop-filter: blur(12px) 
 #screenshot button { width: 40px; height: 40px; margin-left: auto; border-radius: 50% }
 #screenshot img { display: block; max-width: min(90vw,420px); max-height: calc(96svh - 48px) }
 #openStudio { margin-top: 28px; height: var(--size-lg) }
-#install { min-height: calc(100svh - var(--bar) - 24px + var(--space) - 98px) }
-#install, footer { border-top: 1px solid var(--line) }
+#install { min-height: 100svh; border-top: 1px solid var(--line) }
 .guide { min-width: 0 }
 .switch {
   display: grid;
@@ -768,7 +765,7 @@ footer.site-footer::before {
   .star-count { padding-left: 6px; font-size: 12px }
 }
 @media (max-width: 760px) {
-  .split { --space: 68px; grid-template-columns: 1fr; gap: 38px; width: min(100%, 500px); margin: auto }
+  .split { --space: 68px; grid-template-columns: 1fr; gap: 38px; width: min(100%, 500px); min-height: 100svh; padding: 92px 0 64px; margin: auto }
   #try { gap: 18px }
   #try .intro { display: contents }
   #try h2, #openStudio, .examples { margin: 0 }

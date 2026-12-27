@@ -491,7 +491,27 @@ if (credits) {
 
 function setupActiveNav() {
   const links = [...document.querySelectorAll('#navigation a[href^="#"]')];
-  if (!links.length || !("IntersectionObserver" in window)) return;
+  if (!links.length) return;
+  document.querySelectorAll('a[href="#preview"], a[href="#try"], a[href="#install"]').forEach(anchor => {
+    anchor.addEventListener("click", event => {
+      const id = anchor.getAttribute("href");
+      const target = id === "#preview" ? $("#preview .player") : $(id);
+      if (!target) return;
+      event.preventDefault();
+      const behavior = reduced.matches ? "auto" : "smooth";
+      if (id === "#preview") {
+        const rect = target.getBoundingClientRect();
+        const top = rect.top + window.scrollY;
+        const offset = Math.max(96, Math.round((window.innerHeight - rect.height) * 0.40));
+        window.scrollTo({ top: Math.max(0, top - offset), behavior });
+      } else {
+        const top = target.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: Math.max(0, top), behavior });
+      }
+      history.replaceState(null, "", id);
+    });
+  });
+  if (!("IntersectionObserver" in window)) return;
   const targets = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
   const observer = new IntersectionObserver(entries => {
     const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
@@ -635,9 +655,9 @@ function whenIdle(fn) {
 
 setupPreview();
 setupScrollReveals();
+setupActiveNav();
 whenIdle(() => {
   setupStarPrompt();
   setupGitHubStars();
-  setupActiveNav();
   setupFooterWordmark();
 });
