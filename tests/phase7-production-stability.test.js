@@ -438,7 +438,7 @@ function assertEs3Safe(relPath) {
     if (tk.t === 'id' && Object.prototype.hasOwnProperty.call(ES3_RESERVED, tk.v) && pr && pr.v === '.') {
       throw new Error(relPath + ': unquoted ES3 reserved property .' + tk.v);
     }
-    if (tk.t === 'id' && Object.prototype.hasOwnProperty.call(ES3_RESERVED, tk.v) && nx && nx.v === ':' && pr && pr.v === ',') {
+    if (tk.t === 'id' && Object.prototype.hasOwnProperty.call(ES3_RESERVED, tk.v) && nx && nx.v === ':' && pr && (pr.v === '{' || pr.v === ',')) {
       throw new Error(relPath + ': unquoted ES3 reserved object key ' + tk.v + ':');
     }
   }
