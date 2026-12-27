@@ -413,15 +413,15 @@ function setupGitHubStars() {
   let refreshOnReturn = false;
 
   function render(count) {
-    if (!Number.isInteger(count) || count <= 0) {
+    if (!Number.isInteger(count) || count < 10) {
       badge.hidden = true;
-      link.setAttribute("aria-label", "Star Text UI on GitHub");
+      link.setAttribute("aria-label", "Text UI on GitHub");
       return;
     }
     const label = count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(count);
     badge.textContent = label;
     badge.hidden = false;
-    link.setAttribute("aria-label", "Star Text UI on GitHub (" + count + (count === 1 ? " star)" : " stars)"));
+    link.setAttribute("aria-label", "Text UI on GitHub (" + count + " stars)");
   }
 
   function readCache() {
@@ -572,10 +572,8 @@ function setupFooterWordmark() {
       if (Math.abs(item.target - item.current) > 0.002) moving = true;
       else item.current = item.target;
       const p = item.current;
-      const hue = 294 - (index / Math.max(1, chars.length - 1)) * 38;
       item.el.style.setProperty("--p", p.toFixed(3));
       item.el.style.setProperty("--wght", Math.round(540 + p * 340));
-      item.el.style.setProperty("--hue", hue.toFixed(1));
     });
     frame = moving ? requestAnimationFrame(step) : null;
   }
