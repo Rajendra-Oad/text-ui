@@ -413,7 +413,8 @@ function setupGitHubStars() {
   let refreshOnReturn = false;
 
   function render(count) {
-    if (!Number.isInteger(count) || count < 10) {
+    if (!Number.isInteger(count) || count < 20) {
+      badge.textContent = "";
       badge.hidden = true;
       link.setAttribute("aria-label", "Text UI on GitHub");
       return;
@@ -502,7 +503,8 @@ function setupActiveNav() {
       if (id === "#preview") {
         const rect = target.getBoundingClientRect();
         const top = rect.top + window.scrollY;
-        const offset = Math.max(96, Math.round((window.innerHeight - rect.height) * 0.40));
+        const navBottom = 74;
+        const offset = navBottom + Math.max(16, Math.round((window.innerHeight - navBottom - rect.height) / 2));
         window.scrollTo({ top: Math.max(0, top - offset), behavior });
       } else {
         const top = target.getBoundingClientRect().top + window.scrollY;
