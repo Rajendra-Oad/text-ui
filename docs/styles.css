@@ -183,6 +183,9 @@ footer a:hover, .link:hover, .copy:hover { color: var(--ink) }
   white-space: nowrap;
 }
 .btn .icon { stroke-width: 1.5; width: 15px; height: 15px }
+.btn .arrow-dl { width: 14px; height: 14px; stroke-width: 1.5 }
+.btn .icon-play { width: 12px; height: 12px; flex: none; display: block }
+.hero .actions .btn { gap: 8px }
 .small { height: var(--size-md); font-size: 13.5px; padding-inline: 16px; gap: 6px }
 .small .icon { width: 15px; height: 15px }
 .primary {
