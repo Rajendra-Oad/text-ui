@@ -528,49 +528,49 @@ function setupActiveNav() {
 }
 
 function setupFooterWordmark() {
-  const footer = $("#siteFooter");
   const link = $("#footerWordmark");
-  if (!footer || !link || reduced.matches) return;
+  if (!link || reduced.matches) return;
 
   const text = link.textContent;
   const chars = [];
-  link.replaceChildren();
+  const frag = document.createDocumentFragment();
   for (const ch of text) {
     if (ch === " ") {
       const gap = document.createElement("span");
       gap.className = "wm-space";
       gap.setAttribute("aria-hidden", "true");
-      link.append(gap);
+      frag.append(gap);
       continue;
     }
     const span = document.createElement("span");
     span.className = "wm-char";
+    span.dataset.ch = ch;
     span.setAttribute("aria-hidden", "true");
     span.textContent = ch;
-    link.append(span);
+    frag.append(span);
     chars.push({ el: span, current: 0, target: 0 });
   }
+  link.replaceChildren(frag);
   link.classList.add("is-split");
 
   let frame = null;
   let centers = [];
 
   function measureCenters() {
-    const fRect = footer.getBoundingClientRect();
+    const lRect = link.getBoundingClientRect();
     centers = chars.map(item => {
       const cr = item.el.getBoundingClientRect();
       return {
-        x: cr.left + cr.width / 2 - fRect.left,
-        y: cr.top + cr.height / 2 - fRect.top,
-        radius: Math.max(200, fRect.width * 0.22)
+        x: cr.left + cr.width / 2 - lRect.left,
+        radius: Math.max(130, lRect.width * 0.22)
       };
     });
   }
 
   function step() {
     let moving = false;
-    chars.forEach((item, index) => {
-      item.current += (item.target - item.current) * 0.16;
+    chars.forEach(item => {
+      item.current += (item.target - item.current) * 0.18;
       if (Math.abs(item.target - item.current) > 0.002) moving = true;
       else item.current = item.target;
       const p = item.current;
@@ -585,21 +585,20 @@ function setupFooterWordmark() {
   }
 
   measureCenters();
-  if ("ResizeObserver" in window) new ResizeObserver(measureCenters).observe(footer);
-  footer.addEventListener("pointerenter", measureCenters);
+  if ("ResizeObserver" in window) new ResizeObserver(measureCenters).observe(link);
+  link.addEventListener("pointerenter", () => {
+    measureCenters();
+    link.classList.add("is-hover");
+  });
 
-  footer.addEventListener("pointermove", event => {
+  link.addEventListener("pointermove", event => {
     if (event.pointerType === "touch") return;
     if (!centers.length) measureCenters();
-    const rect = footer.getBoundingClientRect();
+    const rect = link.getBoundingClientRect();
     const mx = event.clientX - rect.left;
-    const my = event.clientY - rect.top;
-    footer.style.setProperty("--mx", mx + "px");
-    footer.style.setProperty("--my", my + "px");
-    footer.style.setProperty("--glow", "1");
     for (let i = 0; i < chars.length; i++) {
       const c = centers[i];
-      const dist = Math.hypot(mx - c.x, my - c.y);
+      const dist = Math.abs(mx - c.x);
       const t = Math.max(0, 1 - dist / c.radius);
       chars[i].target = t * t * (3 - 2 * t);
     }
@@ -607,12 +606,12 @@ function setupFooterWordmark() {
   });
 
   function reset() {
-    footer.style.setProperty("--glow", "0");
+    link.classList.remove("is-hover");
     for (const item of chars) item.target = 0;
     kick();
   }
 
-  footer.addEventListener("pointerleave", reset);
+  link.addEventListener("pointerleave", reset);
   link.addEventListener("blur", reset);
   reduced.addEventListener("change", () => {
     if (reduced.matches) reset();
