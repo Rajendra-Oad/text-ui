@@ -210,19 +210,37 @@ cd text-ui
       </div>
     </section>
   </main>
-  <footer class="wrap">
-    <div class="footer-meta">
-      <div class="footer-id">
+  <footer class="site-footer wrap">
+    <div class="footer-top">
+      <div class="footer-brand-col">
         <a class="brand" href="#top">Text UI</a>
-        <span>© 2026 Rajendra Oad · Not affiliated with Adobe.</span>
+        <p class="footer-tagline">Free, open-source text animation extension for Adobe Premiere Pro and After Effects.</p>
+        <p class="footer-disclaimer">Windows &amp; macOS · Not affiliated with Adobe.</p>
       </div>
-      <p class="credit-note">Design inspired by and referenced from <a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Plugin for Premiere Pro)</a> by Adobe Basics.</p>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h3>Project</h3>
+          <a href="#preview">Preview</a>
+          <a href="#try">Live panel</a>
+          <a href="#install">Install</a>
+          <a href="https://github.com/Rajendra-Oad/text-ui/releases">Releases</a>
+        </div>
+        <div class="footer-col">
+          <h3>Resources</h3>
+          <a href="https://github.com/Rajendra-Oad/text-ui">GitHub</a>
+          <button type="button" id="openCredits" aria-haspopup="dialog" aria-controls="credits">License &amp; Credits</button>
+          <a href="https://github.com/Rajendra-Oad/text-ui/issues">Report a problem</a>
+        </div>
+      </div>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/Rajendra-Oad/text-ui/releases">Releases</a>
-      <a href="https://github.com/Rajendra-Oad/text-ui">GitHub</a>
-      <button type="button" id="openCredits" aria-haspopup="dialog" aria-controls="credits">Credits</button>
-      <a href="https://github.com/Rajendra-Oad/text-ui/issues">Report a problem</a>
+
+    <div class="footer-mark" id="footerMark">
+      <a href="#top" class="footer-wordmark" id="footerWordmark" aria-label="Text UI — Back to top" title="Back to top">Text UI</a>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-legal">© 2026 Rajendra Oad · <a href="https://github.com/Rajendra-Oad/text-ui/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p>
+      <p class="credit-note">Design inspired by and referenced from <a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Plugin for Premiere Pro)</a> by Adobe Basics.</p>
     </div>
   </footer>
   <dialog id="credits" aria-label="License and credits">
@@ -232,6 +250,7 @@ cd text-ui
     </div>
     <ul class="credits-list">
       <li><a href="https://github.com/Rajendra-Oad/text-ui/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Text UI</a><span>MIT License</span></li>
+      <li><a href="https://adobebasics.com/products/asteria" target="_blank" rel="noopener noreferrer">Asteria (Adobe Basics)</a><span>Design reference</span></li>
       <li><a href="./media/Inter-LICENSE.txt" target="_blank" rel="noopener noreferrer">Inter</a><span>SIL Open Font License</span></li>
       <li><a href="./media/Instrument-Serif-LICENSE.txt" target="_blank" rel="noopener noreferrer">Instrument Serif</a><span>SIL Open Font License</span></li>
       <li><a href="./media/Motion-LICENSE.txt" target="_blank" rel="noopener noreferrer">Motion</a><span>MIT License</span></li>

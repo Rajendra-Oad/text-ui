@@ -465,7 +465,85 @@ function setupActiveNav() {
   targets.forEach(t => observer.observe(t));
 }
 
+function setupFooterWordmark() {
+  const wrap = $("#footerMark");
+  const link = $("#footerWordmark");
+  if (!wrap || !link || reduced.matches) return;
+
+  const text = link.textContent;
+  const chars = [];
+  link.replaceChildren();
+  for (const ch of text) {
+    if (ch === " ") {
+      const gap = document.createElement("span");
+      gap.className = "wm-space";
+      gap.setAttribute("aria-hidden", "true");
+      link.append(gap);
+      continue;
+    }
+    const span = document.createElement("span");
+    span.className = "wm-char";
+    span.setAttribute("aria-hidden", "true");
+    span.textContent = ch;
+    link.append(span);
+    chars.push({ el: span, current: 0, target: 0 });
+  }
+  link.classList.add("is-split");
+
+  const radius = 190;
+  let frame = null;
+
+  function step() {
+    let moving = false;
+    chars.forEach((item, index) => {
+      item.current += (item.target - item.current) * 0.16;
+      if (Math.abs(item.target - item.current) > 0.002) moving = true;
+      else item.current = item.target;
+      const p = item.current;
+      const hue = 294 - (index / Math.max(1, chars.length - 1)) * 38;
+      item.el.style.setProperty("--p", p.toFixed(3));
+      item.el.style.setProperty("--wght", Math.round(540 + p * 320));
+      item.el.style.setProperty("--hue", hue.toFixed(1));
+    });
+    frame = moving ? requestAnimationFrame(step) : null;
+  }
+
+  function kick() {
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+
+  wrap.addEventListener("pointermove", event => {
+    if (event.pointerType === "touch") return;
+    const rect = wrap.getBoundingClientRect();
+    wrap.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+    wrap.style.setProperty("--my", (event.clientY - rect.top) + "px");
+    wrap.style.setProperty("--glow", "1");
+    for (const item of chars) {
+      const cr = item.el.getBoundingClientRect();
+      const dx = event.clientX - (cr.left + cr.width / 2);
+      const dy = event.clientY - (cr.top + cr.height / 2);
+      const dist = Math.hypot(dx, dy);
+      const t = Math.max(0, 1 - dist / radius);
+      item.target = t * t * (3 - 2 * t);
+    }
+    kick();
+  });
+
+  function reset() {
+    wrap.style.setProperty("--glow", "0");
+    for (const item of chars) item.target = 0;
+    kick();
+  }
+
+  wrap.addEventListener("pointerleave", reset);
+  link.addEventListener("blur", reset);
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) reset();
+  });
+}
+
 setupPreview();
 setupStarPrompt();
 setupGitHubStars();
 setupActiveNav();
+setupFooterWordmark();
