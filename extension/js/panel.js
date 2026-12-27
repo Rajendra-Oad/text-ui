@@ -131,13 +131,18 @@
 
   function clearClipKeys() {
     TM.host.callHost("tmClearAnimation", {}, function (res) {
-      showToast(
-        res.ok
-          ? "Cleared " + (res.propertiesCleared || 0) + " animated prop(s)."
-          : res.message || "Clear failed",
-        !res.ok,
-      );
-      if (res.ok) refreshHostState();
+      if (res && res.ok) {
+        var fxN = (res.effectsRemoved || 0) + (res.effectsCleared || 0);
+        var propN = res.propertiesCleared || 0;
+        var extra = (res.animatorsRemoved || 0) + (res.masksRemoved || 0);
+        var msg = "Removed animation (" + fxN + " effect(s), " + propN + " prop(s)";
+        if (extra > 0) msg += ", " + extra + " animator/mask(s)";
+        msg += ").";
+        showToast(msg, false);
+        refreshHostState();
+      } else {
+        showToast((res && res.message) || "Remove animation failed", true);
+      }
     });
   }
 

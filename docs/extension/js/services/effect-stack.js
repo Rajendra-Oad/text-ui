@@ -77,11 +77,11 @@
         bar.appendChild(b);
       }
 
-      if (opts.onClearAnimation && hostId === 'PPRO') {
-        var clr = el('button', 'tm-btn tm-btn-sm danger', 'Clear Keys');
+      if (opts.onClearAnimation && (hostId === 'PPRO' || hostId === 'AEFT')) {
+        var clr = el('button', 'tm-btn tm-btn-sm danger', 'Remove animation');
         clr.type = 'button';
         clr.disabled = !sel.hasSelection;
-        clr.title = 'Remove animation keyframes on Motion/Opacity while restoring rest values.';
+        clr.title = 'Remove Text UI effects and animation keyframes while keeping text styling unchanged.';
         clr.addEventListener('click', opts.onClearAnimation);
         bar.appendChild(clr);
       }

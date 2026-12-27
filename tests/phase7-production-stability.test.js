@@ -563,6 +563,126 @@ assert(/@media\s*\(max-height:\s*520px\)/.test(studioCssP2) && /@media\s*\(max-h
 console.log('PASS: Priority 2 Fixes (Style Preservation, Effect Cleanup/Clear Keys, German MatchNames, Loops, Small Panel CSS)');
 
 // ---------------------------------------------------------------------------
+// 8a. Task 4: Clean Effect Swapping & Unified "Remove animation" (PPRO + AEFT)
+// ---------------------------------------------------------------------------
+var pproHostSrcT4 = fs.readFileSync(path.join(extDir, 'host', 'ppro', 'index.jsx'), 'utf8');
+var aeHostSrcT4 = fs.readFileSync(path.join(extDir, 'host', 'ae', 'index.jsx'), 'utf8');
+var effStackSrcT4 = fs.readFileSync(path.join(extDir, 'js', 'services', 'effect-stack.js'), 'utf8');
+assert(pproHostSrcT4.indexOf("'lumetriColor'") !== -1 && /TM\.MANAGED_EFFECT_IDS[\s\S]*?'lumetriColor'/.test(pproHostSrcT4), 'PPRO MANAGED_EFFECT_IDS must cover all 11 EFFECT_DEFS incl. lumetriColor');
+assert(aeHostSrcT4.indexOf('TMAE.clearManagedEffects') !== -1 && aeHostSrcT4.indexOf('clearAnimation: tmAEClearAnimation') !== -1, 'AE host script must export tmAEClearAnimation and TMAE.clearManagedEffects');
+assert(effStackSrcT4.indexOf("'Remove animation'") !== -1 && effStackSrcT4.indexOf('Clear Keys') === -1 && /hostId === 'PPRO' \|\| hostId === 'AEFT'/.test(effStackSrcT4), 'effect-stack.js must show "Remove animation" on both PPRO and AEFT');
+
+// Run AE mock clearAnimation + replace cleanup test
+(function () {
+  var removedNames = [];
+  var textDoc = { text: 'Hello World', font: 'Arial-BoldMT', fontSize: 72, fauxBold: true, fauxItalic: false, fillColor: [1, 1, 1], justification: 0 };
+  var mkAeProp = function (mn, val, keys) {
+    var ks = (keys || []).slice();
+    return {
+      matchName: mn, name: mn,
+      value: val,
+      get numKeys() { return ks.length; },
+      keyTime: function (k) { return ks[k - 1].t; },
+      keyValue: function (k) { return ks[k - 1].v; },
+      valueAtTime: function () { return val; },
+      setValue: function (v) { this.value = v; },
+      removeKey: function (k) { ks.splice(k - 1, 1); }
+    };
+  };
+  var fxList = [
+    { name: 'TM_gaussianBlur', matchName: 'ADBE Gaussian Blur 2', numProperties: 1, property: function () { return mkAeProp('ADBE Gaussian Blur 2-0001', 20, [{ t: 0, v: 20 }]); }, remove: function () { removedNames.push(this.name); fxList.splice(fxList.indexOf(this), 1); } },
+    { name: 'User Glow', matchName: 'ADBE Glo2', numProperties: 1, property: function () { return mkAeProp('ADBE Glo2-0001', 10, []); }, remove: function () { removedNames.push(this.name); fxList.splice(fxList.indexOf(this), 1); } }
+  ];
+  var animList = [
+    { name: 'TM_SlideUp', remove: function () { removedNames.push(this.name); animList.splice(animList.indexOf(this), 1); } },
+    { name: 'User Anim', remove: function () { removedNames.push(this.name); animList.splice(animList.indexOf(this), 1); } }
+  ];
+  var maskList = [
+    { name: 'TM_Mask', remove: function () { removedNames.push(this.name); maskList.splice(maskList.indexOf(this), 1); } }
+  ];
+  var tgScale = mkAeProp('ADBE Scale', [120, 120], [{ t: 0, v: [80, 80] }, { t: 0.5, v: [120, 120] }]);
+  var tgRot = mkAeProp('ADBE Rotate Z', 15, [{ t: 0, v: -10 }, { t: 0.5, v: 15 }]);
+  var tgOp = mkAeProp('ADBE Opacity', 50, [{ t: 0, v: 0 }, { t: 0.5, v: 100 }]);
+  var tg = { property: function (mn) { if (mn === 'ADBE Scale') return tgScale; if (mn === 'ADBE Rotate Z') return tgRot; if (mn === 'ADBE Opacity') return tgOp; return null; } };
+  var fxParade = { get numProperties() { return fxList.length; }, property: function (i) { return fxList[i - 1]; } };
+  var animsGrp = { get numProperties() { return animList.length; }, property: function (i) { return animList[i - 1]; } };
+  var maskParade = { get numProperties() { return maskList.length; }, property: function (i) { return maskList[i - 1]; } };
+  var tp = { property: function (mn) { return mn === 'ADBE Text Animators' ? animsGrp : (mn === 'ADBE Text Document' ? { value: textDoc } : null); } };
+  var aeLayer = {
+    name: 'Title', threeDLayer: false,
+    property: function (mn) {
+      if (mn === 'ADBE Effect Parade') return fxParade;
+      if (mn === 'ADBE Text Properties') return tp;
+      if (mn === 'ADBE Mask Parade') return maskParade;
+      if (mn === 'ADBE Transform Group') return tg;
+      return null;
+    }
+  };
+  var aeSb = {
+    $: {}, console: console, Math: Math, String: String, Number: Number, Boolean: Boolean, Array: Array, Object: Object, JSON: JSON, RegExp: RegExp, Date: Date, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, isFinite: isFinite,
+    Folder: { myDocuments: { fsName: '/tmp' } }, File: function (p) { this.fsName = p; this.exists = false; },
+    app: { version: '23.6.0', project: { activeItem: { duration: 4, selectedLayers: [aeLayer] } }, beginUndoGroup: function () {}, endUndoGroup: function () {} }
+  };
+  aeSb.CompItem = function () {};
+  Object.setPrototypeOf(aeSb.app.project.activeItem, aeSb.CompItem.prototype);
+  vm.createContext(aeSb);
+  vm.runInContext(aeHostSrcT4, aeSb);
+  var aeClr = JSON.parse(aeSb.$._TMN_.clearAnimation());
+  assert.strictEqual(aeClr.ok, true, 'AE clearAnimation failed: ' + JSON.stringify(aeClr));
+  assert.strictEqual(aeClr.effectsRemoved, 1, 'AE must remove TM_gaussianBlur while preserving un-keyed User Glow');
+  assert.strictEqual(aeClr.animatorsRemoved, 1, 'AE must remove TM_SlideUp while preserving User Anim');
+  assert.strictEqual(aeClr.masksRemoved, 1, 'AE must remove TM_Mask');
+  assert.strictEqual(aeClr.propertiesCleared, 3, 'AE must clear Scale, Rotate Z, Opacity keyframes');
+  assert.strictEqual(tgScale.value[0], 100);
+  assert.strictEqual(tgScale.value[1], 100);
+  assert.strictEqual(tgRot.value, 0);
+  assert.strictEqual(tgOp.value, 100);
+  assert.strictEqual(textDoc.text, 'Hello World');
+  assert.strictEqual(textDoc.font, 'Arial-BoldMT');
+  assert.strictEqual(textDoc.fontSize, 72);
+  assert.strictEqual(fxList.length, 1);
+  assert.strictEqual(fxList[0].name, 'User Glow');
+  assert.strictEqual(animList.length, 1);
+  assert.strictEqual(animList[0].name, 'User Anim');
+}());
+
+// Verify effect-stack.js renders "Remove animation" and fires onClearAnimation on PPRO & AEFT
+(function () {
+  ['PPRO', 'AEFT'].forEach(function (hid) {
+    var clicked = 0;
+    var mkEl = function (tag, cls, txt) {
+      return {
+        tagName: tag, className: cls || '', textContent: txt || '', children: [], style: {}, listeners: {},
+        appendChild: function (c) { this.children.push(c); return c; },
+        addEventListener: function (ev, fn) { this.listeners[ev] = fn; },
+        setAttribute: function () {}, get innerHTML() { return this._ih || ''; }, set innerHTML(v) { this._ih = v; this.children = []; }
+      };
+    };
+    var container = mkEl('DIV');
+    var esCtx = {
+      window: {},
+      document: { createElement: function (t) { return mkEl(t); } },
+      TM: {
+        host: { getHostId: function () { return hid; } },
+        capabilities: { get: function () { return {}; } },
+        selection: { getState: function () { return { hasSelection: true, components: [] }; } }
+      }
+    };
+    esCtx.window = esCtx;
+    vm.createContext(esCtx);
+    vm.runInContext(effStackSrcT4, esCtx);
+    esCtx.TM.stack.render(container, { onClearAnimation: function () { clicked++; } });
+    var allBtns = [];
+    (function walk(n) { (n.children || []).forEach(function (c) { if (c.tagName === 'button') allBtns.push(c); walk(c); }); }(container));
+    var rmBtn = allBtns.filter(function (b) { return b.textContent === 'Remove animation'; })[0];
+    assert(rmBtn && !rmBtn.disabled, 'effect-stack.js must render enabled "Remove animation" on ' + hid);
+    rmBtn.listeners.click();
+    assert.strictEqual(clicked, 1, '"Remove animation" click handler must fire on ' + hid);
+  });
+}());
+console.log('PASS: Task 4 Clean Effect Swapping & Unified "Remove animation" (PPRO + AEFT)');
+
+// ---------------------------------------------------------------------------
 // 8b. Priority 3 Honest Scoping Checks:
 //     - 7 AE-only presets gated out of Premiere Pro
 //     - 16 near-duplicate presets consolidated cleanly in default gallery views

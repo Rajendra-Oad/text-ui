@@ -368,7 +368,7 @@ TM.resolveComponentProps = function (comp, propSpecs) {
 
 TM.MANAGED_EFFECT_IDS = [
   'gaussianBlur', 'directionalBlur', 'radialBlur', 'transform', 'crop',
-  'linearWipe', 'dropShadow', 'basic3d', 'turbulentDisplace', 'tint'
+  'linearWipe', 'dropShadow', 'basic3d', 'turbulentDisplace', 'lumetriColor', 'tint'
 ];
 
 TM.EFFECT_DEFS = {
@@ -1794,6 +1794,13 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
       partialNotices.push('Motion Blur (shutter angle ' + mbAngle + '°) is AE / Preview only; Premiere native Motion does not expose comp shutter angle. Enable manually via Transform effect if desired.');
     }
 
+    if (mode === 'replace') {
+      var postFxRes = TM.clearManagedEffects(clip, seq, skipFx, true, null);
+      if (postFxRes && postFxRes.removedCount > 0) {
+        cleared += postFxRes.removedCount;
+      }
+    }
+
     return {
       clip: tmClean(clip.name),
       clipType: P.clipType,
@@ -2222,7 +2229,7 @@ function tmInspectClip() {
       var c = clip.components[i], props = [];
       for (var j = 0; j < c.properties.numItems; j++) {
         var p = c.properties[j], item = { name: p.displayName, matchName: p.matchName || '', keyframesSupported: TM.supportsKeyframes(p) };
-        if (c.displayName !== 'Text') { try { item.value = p.getValue(); } catch (e1) { item.value = 'n/a'; } }
+        if (c.matchName !== 'AE.ADBE GraphicText' && c.matchName !== 'AE.ADBE Text' && c.displayName !== 'Text') { try { item.value = p.getValue(); } catch (e1) { item.value = 'n/a'; } }
         var kt = TM.keyTimes(p);
         if (kt.length > 0) {
           var secs = [];

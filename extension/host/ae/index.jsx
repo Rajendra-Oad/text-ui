@@ -616,6 +616,172 @@ TMAE.EFFECT_DEFS = {
   }
 };
 
+TMAE.MANAGED_EFFECT_IDS = [
+  "gaussianBlur",
+  "directionalBlur",
+  "radialBlur",
+  "transform",
+  "linearWipe",
+  "dropShadow",
+  "basic3d",
+  "turbulentDisplace",
+  "lumetriColor",
+  "tint",
+  "glow"
+];
+
+TMAE.matchManagedEffectId = function (ef) {
+  if (!ef) {
+    return "";
+  }
+  var mn = "";
+  try {
+    mn = String(ef.matchName || "");
+  } catch (eMn) {
+    return "";
+  }
+  if (!mn) {
+    return "";
+  }
+  for (var i = 0; i < TMAE.MANAGED_EFFECT_IDS.length; i++) {
+    var id = TMAE.MANAGED_EFFECT_IDS[i];
+    var def = TMAE.EFFECT_DEFS[id];
+    if (!def || !def.matchNames) {
+      continue;
+    }
+    for (var j = 0; j < def.matchNames.length; j++) {
+      if (mn === def.matchNames[j]) {
+        return id;
+      }
+    }
+  }
+  return "";
+};
+
+TMAE.effectHasKeys = function (group, depth) {
+  if (!group || depth > 3) {
+    return false;
+  }
+  var count = 0;
+  try {
+    count = Number(group.numProperties || 0);
+  } catch (eN) {
+    return false;
+  }
+  for (var i = 1; i <= count; i++) {
+    var p = null;
+    try {
+      p = group.property(i);
+    } catch (eP) {
+      continue;
+    }
+    if (!p) {
+      continue;
+    }
+    try {
+      if (p.numKeys && p.numKeys > 0) {
+        return true;
+      }
+    } catch (eK) {}
+    try {
+      if (p.numProperties && p.numProperties > 0) {
+        if (TMAE.effectHasKeys(p, depth + 1)) {
+          return true;
+        }
+      }
+    } catch (eRec) {}
+  }
+  return false;
+};
+
+TMAE.clearManagedEffects = function (layer, skipMap, removeKeyed) {
+  var removed = 0;
+  if (!layer) {
+    return removed;
+  }
+  var fxParade = null;
+  try {
+    fxParade = layer.property("ADBE Effect Parade");
+  } catch (eFx) {
+    return 0;
+  }
+  if (!fxParade || !fxParade.numProperties) {
+    return 0;
+  }
+  for (var i = fxParade.numProperties; i >= 1; i--) {
+    var ef = null;
+    try {
+      ef = fxParade.property(i);
+    } catch (ePr) {
+      continue;
+    }
+    if (!ef) {
+      continue;
+    }
+    var matchedId = TMAE.matchManagedEffectId(ef);
+    if (!matchedId) {
+      continue;
+    }
+    if (skipMap && skipMap[matchedId]) {
+      continue;
+    }
+    var isOwned = false;
+    try {
+      isOwned = String(ef.name || "").indexOf("TM_") === 0;
+    } catch (eNm) {}
+    if (!isOwned && !(removeKeyed && TMAE.effectHasKeys(ef, 0))) {
+      continue;
+    }
+    try {
+      ef.remove();
+      removed++;
+    } catch (eRm) {}
+  }
+  return removed;
+};
+
+TMAE.clearManagedAnimatorsAndMasks = function (layer, skipAnimators, skipMasks) {
+  var animsRemoved = 0;
+  var masksRemoved = 0;
+  if (!layer) {
+    return { animatorsRemoved: 0, masksRemoved: 0 };
+  }
+  if (!skipAnimators) {
+    try {
+      var tp = layer.property("ADBE Text Properties");
+      var anims = tp ? tp.property("ADBE Text Animators") : null;
+      if (anims && anims.numProperties) {
+        for (var ai = anims.numProperties; ai >= 1; ai--) {
+          var an = anims.property(ai);
+          if (an && String(an.name || "").indexOf("TM_") === 0) {
+            try {
+              an.remove();
+              animsRemoved++;
+            } catch (eAn) {}
+          }
+        }
+      }
+    } catch (eTp) {}
+  }
+  if (!skipMasks) {
+    try {
+      var mp = layer.property("ADBE Mask Parade");
+      if (mp && mp.numProperties) {
+        for (var mi = mp.numProperties; mi >= 1; mi--) {
+          var mk = mp.property(mi);
+          if (mk && String(mk.name || "").indexOf("TM_") === 0) {
+            try {
+              mk.remove();
+              masksRemoved++;
+            } catch (eMk) {}
+          }
+        }
+      }
+    } catch (eMp) {}
+  }
+  return { animatorsRemoved: animsRemoved, masksRemoved: masksRemoved };
+};
+
 TMAE.findGroupProp = function (group, candidates) {
   if (!group || !candidates) {
     return null;
@@ -2156,6 +2322,29 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           "TEXT_PRESERVATION_FAILED: Original Source Text changed unexpectedly during apply."
         );
       }
+    }
+
+    if (mode === "replace") {
+      var usedFxMap = {};
+      var usedMask = false;
+      var usedAnim = false;
+      for (var ufi = 0; ufi < effectsApplied.length; ufi++) {
+        var ufid = effectsApplied[ufi];
+        if (ufid === "nativeMask") {
+          usedMask = true;
+        } else if (ufid === "textAnimator") {
+          usedAnim = true;
+        } else {
+          usedFxMap[ufid] = true;
+        }
+      }
+      var postFxRm = TMAE.clearManagedEffects(layer, usedFxMap, true);
+      var postAmRm = TMAE.clearManagedAnimatorsAndMasks(
+        layer,
+        usedAnim,
+        usedMask
+      );
+      removed += postFxRm + postAmRm.animatorsRemoved + postAmRm.masksRemoved;
     }
 
     return {
@@ -4163,6 +4352,100 @@ function tmAEDeleteUserPreset(payloadStr) {
   }
 }
 
+function tmAEClearAnimation() {
+  try {
+    var comp = TMAE.activeComp();
+    var sel = comp ? comp.selectedLayers : null;
+    if (!sel || sel.length === 0) {
+      return tmErr("Select a layer in After Effects first.", "NO_SELECTION");
+    }
+    var layersDone = 0;
+    var propsCleared = 0;
+    var fxRemoved = 0;
+    var animsRemoved = 0;
+    var masksRemoved = 0;
+    var midSec = comp.duration ? comp.duration / 2 : 0;
+    app.beginUndoGroup("Text UI: Remove animation");
+    try {
+      for (var i = 0; i < sel.length; i++) {
+        var layer = sel[i];
+        if (!layer) {
+          continue;
+        }
+        fxRemoved += TMAE.clearManagedEffects(layer, {}, true);
+        var amRes = TMAE.clearManagedAnimatorsAndMasks(layer, false, false);
+        animsRemoved += amRes.animatorsRemoved;
+        masksRemoved += amRes.masksRemoved;
+
+        var tg = null;
+        try {
+          tg = layer.property("ADBE Transform Group");
+        } catch (eTg) {}
+        if (tg) {
+          var restScale = layer.threeDLayer ? [100, 100, 100] : [100, 100];
+          var specs = [
+            { mn: "ADBE Position", reset: null },
+            { mn: "ADBE Anchor Point", reset: null },
+            { mn: "ADBE Scale", reset: restScale },
+            { mn: "ADBE Rotate Z", reset: 0 },
+            { mn: "ADBE Opacity", reset: 100 }
+          ];
+          for (var si = 0; si < specs.length; si++) {
+            var sp = specs[si];
+            var pr = null;
+            try {
+              pr = tg.property(sp.mn);
+            } catch (eSp) {}
+            if (!pr) {
+              continue;
+            }
+            var hadKeys = false;
+            try {
+              hadKeys = !!(pr.numKeys && pr.numKeys > 0);
+            } catch (eHk) {}
+            if (hadKeys) {
+              var restVal = sp.reset;
+              if (restVal === null) {
+                try {
+                  restVal =
+                    typeof pr.valueAtTime === "function"
+                      ? pr.valueAtTime(midSec, false)
+                      : pr.value;
+                } catch (eRv) {
+                  restVal = null;
+                }
+              }
+              try {
+                for (var ki = pr.numKeys; ki >= 1; ki--) {
+                  pr.removeKey(ki);
+                }
+              } catch (eRk) {}
+              if (restVal !== null) {
+                try {
+                  pr.setValue(restVal);
+                } catch (eSv) {}
+              }
+              propsCleared++;
+            }
+          }
+        }
+        layersDone++;
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+    return tmOk({
+      layers: layersDone,
+      propertiesCleared: propsCleared,
+      effectsRemoved: fxRemoved,
+      animatorsRemoved: animsRemoved,
+      masksRemoved: masksRemoved
+    });
+  } catch (e) {
+    return tmErr(e, "AE_CLEAR_FAILED");
+  }
+}
+
 $._TMN_ = {
   getRuntimeInfo: tmGetRuntimeInfo,
   getLibraryPath: tmGetLibraryPath,
@@ -4179,6 +4462,7 @@ $._TMN_ = {
   ae_exportTemplate: tmAEExportTemplate,
   ae_listLibrary: tmAEListLibrary,
   ae_deleteTemplate: tmAEDeleteTemplate,
+  clearAnimation: tmAEClearAnimation,
   loadUserPresets: tmAELoadUserPresets,
   saveUserPreset: tmAESaveUserPreset,
   deleteUserPreset: tmAEDeleteUserPreset,
