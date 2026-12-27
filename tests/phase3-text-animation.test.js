@@ -378,9 +378,11 @@ var pproTwCap = capabilities.validatePresetForHost(tw, 'character', 'PPRO', { pp
 assert.strictEqual(pproTwCap.executable, false, 'PPRO must NOT fake character typewriter via whole-graphic keyframes');
 var pproMogrtNoFile = capabilities.validatePresetForHost(tw, 'character', 'PPRO', { pproStrategy: 'mogrt' });
 assert.strictEqual(pproMogrtNoFile.executable, false);
-var pproMogrtOk = capabilities.validatePresetForHost(tw, 'character', 'PPRO', { pproStrategy: 'mogrt', mogrtFile: 'typewriter.mogrt' });
+var pproMogrtOk = capabilities.validatePresetForHost(registry.getById('word-cascade'), 'word', 'PPRO', { pproStrategy: 'mogrt', mogrtFile: 'word-cascade.mogrt' });
 assert.strictEqual(pproMogrtOk.executable, true);
 assert.strictEqual(pproMogrtOk.executionIndicator, 'MOGRT');
+var pproTwAeOnly = capabilities.validatePresetForHost(tw, 'character', 'PPRO', { pproStrategy: 'mogrt', mogrtFile: 'typewriter.mogrt' });
+assert.strictEqual(pproTwAeOnly.executable, false, 'AE-only typewriter-erase must be gated out on Premiere Pro');
 var pproMultiOk = capabilities.validatePresetForHost(registry.getById('word-cascade'), 'word', 'PPRO', { pproStrategy: 'multi-clip' });
 assert.strictEqual(pproMultiOk.executable, true);
 assert.strictEqual(pproMultiOk.executionIndicator, 'Multi-Clip');

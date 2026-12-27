@@ -184,12 +184,12 @@
       keyframes: {
         'in': {
           tracking: [{ t: 0, v: 90 }, { t: 1, v: 0 }],
-          scaleX: [{ t: 0, v: 108 }, { t: 1, v: 100 }],
+          scaleX: [{ t: 0, v: 116 }, { t: 1, v: 100 }],
           opacity: [{ t: 0, v: 0 }, { t: 0.68, v: 100 }, { t: 1, v: 100 }]
         },
         out: {
           tracking: [{ t: 0, v: 0 }, { t: 1, v: 90 }],
-          scaleX: [{ t: 0, v: 100 }, { t: 1, v: 108 }],
+          scaleX: [{ t: 0, v: 100 }, { t: 1, v: 116 }],
           opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }]
         }
       },

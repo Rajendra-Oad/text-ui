@@ -1113,6 +1113,13 @@
   function syncUnitSegUI(sampleText) {
     var seg = document.getElementById("tm-target-seg");
     if (!seg) return;
+    var hostNow = TM.host && TM.host.getHostId ? TM.host.getHostId() : "BROWSER";
+    var hideUnitSeg = hostNow === "PPRO";
+    seg.hidden = hideUnitSeg;
+    if (hideUnitSeg) {
+      state.targeting = "full";
+      return;
+    }
     var btns = seg.querySelectorAll("button");
     var txt = sampleText || getPreviewSampleText();
     if (
@@ -1628,6 +1635,24 @@
     syncKeyframesUI();
     syncCaptionsUI();
 
+    var applyBtnEl = document.getElementById("tm-btn-apply");
+    var hostNowBtn = TM.host && TM.host.getHostId ? TM.host.getHostId() : "BROWSER";
+    var presetAeOnly = !!(
+      preset &&
+      (preset.aeOnly ||
+        preset.isAEBuilder ||
+        (preset.hosts && preset.hosts.length === 1 && preset.hosts[0] === "AEFT"))
+    );
+    if (applyBtnEl) {
+      if (hostNowBtn === "PPRO" && presetAeOnly) {
+        applyBtnEl.disabled = true;
+        applyBtnEl.title = "AE only — open After Effects to apply this preset.";
+      } else {
+        applyBtnEl.disabled = false;
+        applyBtnEl.title = "";
+      }
+    }
+
     syncTimingPreviewAndWarnings(preset);
   }
 
@@ -1814,6 +1839,7 @@
     var count = 0;
     for (var i = 0; i < all.length; i++) {
       var p = all[i];
+      if (!q && p.galleryHidden && p.category !== "saved") continue;
       if (!matchesCategory(p, TM.presets.isFavorite, recents)) continue;
       if (
         q &&
@@ -1825,6 +1851,11 @@
 
       var isActive = p.id === state.selectedId;
       var isFav = TM.presets.isFavorite(p.id);
+      var isAeOnly = !!(
+        p.aeOnly ||
+        p.isAEBuilder ||
+        (p.hosts && p.hosts.length === 1 && p.hosts[0] === "AEFT")
+      );
       var cap = TM.capabilities.validatePresetForHost(
         p,
         state.targeting,
@@ -1838,18 +1869,27 @@
       var card = document.createElement("div");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
-      card.className = "tm-anim-card" + (isActive ? " active" : "");
+      card.className =
+        "tm-anim-card" +
+        (isActive ? " active" : "") +
+        (isAeOnly && hostId === "PPRO" ? " is-ae-only" : "");
+      if (isAeOnly && hostId === "PPRO") {
+        card.setAttribute("aria-disabled", "true");
+      }
       card.setAttribute("data-id", p.id);
-      card.title = p.name + (p.description ? " — " + p.description : "");
+      card.title =
+        p.name +
+        (isAeOnly ? " (AE only)" : "") +
+        (p.description ? " — " + p.description : "");
 
-      var tagLabel = p.isAEBuilder
-        ? "AE"
+      var tagLabel = isAeOnly
+        ? "AE only"
         : p.hosts && p.hosts.length === 2
           ? "PR·AE"
           : p.hosts
             ? p.hosts[0]
             : "";
-      if (p.pluginStrategies && p.pluginStrategies.length) {
+      if (!isAeOnly && p.pluginStrategies && p.pluginStrategies.length) {
         var firstSuite = p.pluginStrategies[0].suite;
         tagLabel =
           firstSuite === "sapphire"
@@ -1859,7 +1899,11 @@
               : "Plugin";
       }
       var tagHtml = tagLabel
-        ? '<span class="tm-card-host-tag">' + escapeHtml(tagLabel) + "</span>"
+        ? '<span class="tm-card-host-tag' +
+          (isAeOnly ? " is-ae-only" : "") +
+          '">' +
+          escapeHtml(tagLabel) +
+          "</span>"
         : "";
       var availDot = "";
       if (hostId !== "BROWSER" && !cap.executable) {

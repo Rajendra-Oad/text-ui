@@ -1211,6 +1211,36 @@
     return norm;
   }
 
+  var AE_ONLY_IDS = {
+    'hormozi-pop': 1,
+    'karaoke-glow': 1,
+    'typewriter-erase': 1,
+    'reverse-typewriter': 1,
+    'scramble-decode': 1,
+    'wave-flow': 1,
+    'podcast-split': 1
+  };
+
+  // Near-duplicate presets consolidated in default gallery views (kept registered for backwards compatibility).
+  var CONSOLIDATED_DUPLICATES = {
+    'slow-rise': 'slide-up',
+    'soft-float': 'slide-up',
+    'line-lift': 'slide-up',
+    'rise': 'slide-up',
+    'pop-in': 'pop-and-drop',
+    'slam-bounce': 'snap-zoom',
+    'flash-cut': 'strobe-pop',
+    'subscribe-bounce': 'bounce-stack',
+    'podcast-pop': 'spring-up',
+    'fade-through-blur': 'blur-reveal',
+    'stomp-slam': 'stomp',
+    'glide': 'slide-right',
+    'tilt-pop-right': 'tilt-pop',
+    'float-loop': 'floating-bob',
+    'heartbeat': 'breathing-pulse',
+    'flicker-flash': 'flicker-on-off'
+  };
+
   function initBuiltIns() {
     var i;
     for (i = 0; i < PHASE1_PRESETS.length; i++) {
@@ -1237,6 +1267,18 @@
         if (!map[legId]) {
           registerOne(upgrades[legId] || legacy[i]);
         }
+      }
+    }
+    for (var aid in AE_ONLY_IDS) {
+      if (Object.prototype.hasOwnProperty.call(AE_ONLY_IDS, aid) && map[aid]) {
+        map[aid].aeOnly = true;
+        map[aid].hosts = ['AEFT'];
+      }
+    }
+    for (var dupId in CONSOLIDATED_DUPLICATES) {
+      if (Object.prototype.hasOwnProperty.call(CONSOLIDATED_DUPLICATES, dupId) && map[dupId]) {
+        map[dupId].galleryHidden = true;
+        map[dupId].consolidatedInto = CONSOLIDATED_DUPLICATES[dupId];
       }
     }
   }

@@ -220,6 +220,16 @@
       glyphEl.style.maskImage = "";
       glyphEl.style.textShadow = "";
       glyphEl.style.backgroundColor = "";
+      glyphEl.style.backgroundImage = "";
+      glyphEl.style.backgroundSize = "";
+      glyphEl.style.backgroundRepeat = "";
+      glyphEl.style.backgroundPosition = "";
+      glyphEl.style.webkitBackgroundClip = "";
+      glyphEl.style.backgroundClip = "";
+      glyphEl.style.webkitTextFillColor = "";
+      glyphEl.style.padding = "";
+      glyphEl.style.paddingBottom = "";
+      glyphEl.style.borderRadius = "";
     }
   }
 
@@ -396,7 +406,7 @@
         : 0;
     var trackPx =
       st.tracking && Math.abs(st.tracking) > 0.2
-        ? st.tracking * 0.08 * (scale / 0.36)
+        ? st.tracking * 0.16 * (scale / 0.36)
         : 0;
     var netLetter = baseLetterPx + trackPx;
     el.style.letterSpacing =
@@ -428,24 +438,44 @@
         shadows.push("0 0 " + Math.round(gr * 1.7) + "px " + gc);
       }
     }
-    if (st.rgbSeparation > 0.5 && activeBackendSuite !== "native") {
+    var isBrowserDemo =
+      TM.host &&
+      typeof TM.host.getHostId === "function" &&
+      TM.host.getHostId() === "BROWSER";
+    if (
+      st.rgbSeparation > 0.5 &&
+      (activeBackendSuite !== "native" || isBrowserDemo)
+    ) {
       var rgbOff = Math.max(
-        1,
-        Math.min(14, st.rgbSeparation * 0.12 * blurRatio),
+        2,
+        Math.min(18, st.rgbSeparation * 0.16 * blurRatio),
       );
-      shadows.push((-rgbOff).toFixed(1) + "px 0 0 rgba(255,40,80,0.75)");
-      shadows.push(rgbOff.toFixed(1) + "px 0 0 rgba(40,220,255,0.75)");
+      var rgbY = (rgbOff * 0.15).toFixed(1);
+      shadows.push((-rgbOff).toFixed(1) + "px -" + rgbY + "px 0 rgba(255,40,80,0.92)");
+      shadows.push(rgbOff.toFixed(1) + "px " + rgbY + "px 0 rgba(0,224,255,0.92)");
     }
-    if (st.highlightIntensity > 0.5 && st.lightSweepPosition >= -0.2) {
-      var swDx = (st.lightSweepPosition - 0.5) * 32 * blurRatio;
-      var swColor = st.glowColor || "#E0F2FE";
-      var swBlur = Math.max(
-        4,
-        Math.min(22, st.highlightIntensity * 0.2 * blurRatio),
+    var useLightSweep =
+      st.highlightIntensity > 0.5 && st.lightSweepPosition >= -0.2;
+    if (useLightSweep) {
+      var swNorm = Math.max(
+        0,
+        Math.min(1, ((Number(st.lightSweepPosition) || 0) + 0.15) / 1.3),
       );
-      shadows.push(
-        swDx.toFixed(1) + "px 0 " + swBlur.toFixed(0) + "px " + swColor,
-      );
+      var swPeak = Math.sin(swNorm * Math.PI);
+      if (swPeak > 0.08) {
+        var swAlpha = Math.min(
+          0.42,
+          swPeak * (st.highlightIntensity / 100) * 0.42,
+        );
+        var swBlur = Math.max(6, Math.min(16, 12 * blurRatio));
+        shadows.push(
+          "0 0 " +
+            swBlur.toFixed(0) +
+            "px rgba(125,211,252," +
+            swAlpha.toFixed(2) +
+            ")",
+        );
+      }
     }
     var typDesign = (activeDesign && activeDesign.typography) || {};
     if (st.shadowOpacity > 1 && st.shadowDistance > 0.5) {
@@ -544,6 +574,71 @@
 
     el.style.color = st.color ? st.color : activeTextColor;
 
+    // Real visual implementations for Box Pop, Underline Draw & Light Sweep sheen
+    var activeId = activePreset && activePreset.id ? activePreset.id : "";
+    var isBoxPop = activeId === "box-pop" && el === copyEl;
+    var isUnderlineDraw = activeId === "underline-draw" && el === copyEl;
+    if (isBoxPop) {
+      var boxCol = (activeDesign && activeDesign.boxColor) || "#1D64D8";
+      el.style.backgroundColor = boxCol;
+      el.style.padding = "4px 12px";
+      el.style.borderRadius = "8px";
+    } else if (el === copyEl) {
+      el.style.backgroundColor = "";
+      el.style.padding = "";
+      el.style.borderRadius = "";
+    }
+
+    if (useLightSweep) {
+      var baseCol = st.color ? st.color : activeTextColor;
+      var beamCol = st.glowColor || "#E0F2FE";
+      var sweepNorm = Math.max(
+        0,
+        Math.min(1, ((Number(st.lightSweepPosition) || 0) + 0.15) / 1.3),
+      );
+      var sweepPct = (1 - sweepNorm) * 100;
+      el.style.backgroundColor = baseCol;
+      el.style.backgroundImage =
+        "linear-gradient(110deg, " +
+        baseCol +
+        " 0%, " +
+        baseCol +
+        " 36%, #38BDF8 43%, #FFFFFF 50%, " +
+        beamCol +
+        " 55%, #38BDF8 59%, " +
+        baseCol +
+        " 66%, " +
+        baseCol +
+        " 100%)";
+      el.style.backgroundRepeat = "no-repeat";
+      el.style.backgroundSize = "300% 100%";
+      el.style.backgroundPosition = sweepPct.toFixed(1) + "% 0";
+      el.style.webkitBackgroundClip = "text";
+      el.style.backgroundClip = "text";
+      el.style.webkitTextFillColor = "transparent";
+      el.style.paddingBottom = "";
+    } else if (isUnderlineDraw) {
+      var linePct = Math.max(0, Math.min(100, 100 - (st.wipeCompletion || 0)));
+      var lineCol = st.color ? st.color : activeTextColor;
+      el.style.backgroundImage = "linear-gradient(" + lineCol + ", " + lineCol + ")";
+      el.style.backgroundRepeat = "no-repeat";
+      el.style.backgroundPosition = "0 100%";
+      el.style.backgroundSize = linePct.toFixed(1) + "% 2.5px";
+      el.style.paddingBottom = "4px";
+      el.style.webkitBackgroundClip = "";
+      el.style.backgroundClip = "";
+      el.style.webkitTextFillColor = "";
+    } else if (el === copyEl) {
+      el.style.backgroundImage = "";
+      el.style.backgroundRepeat = "";
+      el.style.backgroundPosition = "";
+      el.style.backgroundSize = "";
+      el.style.paddingBottom = "";
+      el.style.webkitBackgroundClip = "";
+      el.style.backgroundClip = "";
+      el.style.webkitTextFillColor = "";
+    }
+
     var hasCropSides =
       st.cropTop > 0.05 ||
       st.cropBottom > 0.05 ||
@@ -588,7 +683,7 @@
             : "";
         clipContainer.style.webkitMaskImage = cropGrad;
         clipContainer.style.maskImage = cropGrad;
-      } else if (st.wipeCompletion > 0.5) {
+      } else if (st.wipeCompletion > 0.5 && !isUnderlineDraw) {
         clipContainer.style.overflow = "hidden";
         var wcN = Math.max(0, Math.min(100, st.wipeCompletion));
         var ang = Number(st.wipeAngle || 270);

@@ -562,6 +562,30 @@ assert(/\.tm-card-grid\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?overflow-y:\s*auto;/.
 assert(/@media\s*\(max-height:\s*520px\)/.test(studioCssP2) && /@media\s*\(max-height:\s*430px\)/.test(studioCssP2), 'studio.css must include compact height breakpoints for small docked CEP panels');
 console.log('PASS: Priority 2 Fixes (Style Preservation, Effect Cleanup/Clear Keys, German MatchNames, Loops, Small Panel CSS)');
 
+// ---------------------------------------------------------------------------
+// 8b. Priority 3 Honest Scoping Checks:
+//     - 7 AE-only presets gated out of Premiere Pro
+//     - 16 near-duplicate presets consolidated cleanly in default gallery views
+//     - Real visual preview implementations for Box Pop, Underline Draw, Light Sweep, RGB Glitch, Tracking Fade
+// ---------------------------------------------------------------------------
+var aeOnlyIds = ['hormozi-pop', 'karaoke-glow', 'typewriter-erase', 'reverse-typewriter', 'scramble-decode', 'wave-flow', 'podcast-split'];
+var pproList = registry.getAll('PPRO').map(function (p) { return p.id; });
+aeOnlyIds.forEach(function (id) {
+  var pr = registry.getById(id);
+  assert(pr && pr.aeOnly === true, id + ' must be flagged aeOnly');
+  assert.strictEqual(pproList.indexOf(id), -1, id + ' must be excluded from PPRO registry list');
+  assert.strictEqual(capabilities.validatePresetForHost(pr, 'full', 'PPRO').executable, false, id + ' must be non-executable on PPRO');
+});
+var hiddenDups = registry.getAll().filter(function (p) { return !!p.galleryHidden; });
+assert(hiddenDups.length >= 12, 'Expected near-duplicate presets consolidated via galleryHidden');
+hiddenDups.forEach(function (dp) {
+  var canon = registry.getById(dp.consolidatedInto);
+  assert(canon && !canon.galleryHidden, dp.id + ' must consolidate into a visible canonical preset');
+});
+var prevSrcP3 = fs.readFileSync(path.join(extDir, 'js', 'services', 'preview-renderer.js'), 'utf8');
+assert(/activeId === "box-pop"/.test(prevSrcP3) && /activeId === "underline-draw"/.test(prevSrcP3) && /useLightSweep/.test(prevSrcP3), 'preview-renderer.js must implement real visuals for Box Pop, Underline Draw, and Light Sweep');
+console.log('PASS: Priority 3 Scoping (7 AE-only gated, ' + hiddenDups.length + ' near-duplicates consolidated, 5 visual presets upgraded)');
+
 // 7c. Update type classification (SemVer fallback, explicit tags, JSON metadata, native assets)
 var cPatch = updater.classifyUpdate('1.0.0', '1.0.1', { name: 'Stability patch', body: '- Fixed scrubbing offset', assets: [{ name: 'text-ui.zip', browser_download_url: 'https://example.com/text-ui.zip' }], html_url: 'https://example.com/rel/1.0.1' });
 assert.strictEqual(cPatch.updateType, 'bugfix');
