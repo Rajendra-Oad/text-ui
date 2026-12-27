@@ -32,3 +32,5 @@ CHANGELOG.md
 RELEASE_NOTES.md
 TEST.md
 installer/GUIDE.txt
+
+node_modules/
