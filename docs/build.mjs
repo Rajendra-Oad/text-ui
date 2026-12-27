@@ -20,6 +20,20 @@ await build({
   outfile: "media/motion.js",
 });
 
+for (const [entry, outfile] of [
+  ["styles.css", "styles.min.css"],
+  ["studio.css", "studio.min.css"],
+  ["site.js", "site.min.js"],
+  ["studio.js", "studio.min.js"],
+]) {
+  await build({
+    entryPoints: [entry],
+    bundle: false,
+    minify: true,
+    outfile,
+  });
+}
+
 for (const [source, destination] of [
   ["@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", "inter.woff2"],
   ["@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2", "serif.woff2"],

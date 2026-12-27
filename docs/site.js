@@ -81,6 +81,7 @@ function setupPreview() {
   const input = $("form input");
   const play = $("#play");
   const seek = $(".transport input");
+  const seekFill = $(".seek-fill");
   const expand = $("#expand");
   const duration = Number(seek.max);
   let text = input.value;
@@ -104,16 +105,17 @@ function setupPreview() {
     params.holdDuration += duration - makePlan().totalDuration;
     plan = makePlan();
     holding = false;
-    title.replaceChildren();
     title.setAttribute("aria-label", text);
+    const frag = document.createDocumentFragment();
     units = [];
     for (const token of plan.segmentation.tokens) {
       const glyph = document.createElement("span");
       glyph.textContent = token.text;
       glyph.setAttribute("aria-hidden", "true");
-      title.append(glyph);
+      frag.append(glyph);
       if (token.animatable) units.push({ glyph, token });
     }
+    title.replaceChildren(frag);
     fit();
   }
 
@@ -125,7 +127,7 @@ function setupPreview() {
   function draw(time) {
     position = time;
     seek.value = time;
-    seek.style.setProperty("--progress", time / duration * 100 + "%");
+    if (seekFill) seekFill.style.transform = "scaleX(" + (time / duration) + ")";
     const clock = "0:0" + Math.floor(time);
     if ($("#time").textContent !== clock) $("#time").textContent = clock;
     // Keep the scrubber moving without re-evaluating static letters during the hold.
@@ -493,6 +495,19 @@ function setupFooterWordmark() {
   link.classList.add("is-split");
 
   let frame = null;
+  let centers = [];
+
+  function measureCenters() {
+    const fRect = footer.getBoundingClientRect();
+    centers = chars.map(item => {
+      const cr = item.el.getBoundingClientRect();
+      return {
+        x: cr.left + cr.width / 2 - fRect.left,
+        y: cr.top + cr.height / 2 - fRect.top,
+        radius: Math.max(200, fRect.width * 0.22)
+      };
+    });
+  }
 
   function step() {
     let moving = false;
@@ -513,20 +528,24 @@ function setupFooterWordmark() {
     if (!frame) frame = requestAnimationFrame(step);
   }
 
+  measureCenters();
+  if ("ResizeObserver" in window) new ResizeObserver(measureCenters).observe(footer);
+  footer.addEventListener("pointerenter", measureCenters);
+
   footer.addEventListener("pointermove", event => {
     if (event.pointerType === "touch") return;
+    if (!centers.length) measureCenters();
     const rect = footer.getBoundingClientRect();
-    const radius = Math.max(200, rect.width * 0.22);
-    footer.style.setProperty("--mx", (event.clientX - rect.left) + "px");
-    footer.style.setProperty("--my", (event.clientY - rect.top) + "px");
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    footer.style.setProperty("--mx", mx + "px");
+    footer.style.setProperty("--my", my + "px");
     footer.style.setProperty("--glow", "1");
-    for (const item of chars) {
-      const cr = item.el.getBoundingClientRect();
-      const dx = event.clientX - (cr.left + cr.width / 2);
-      const dy = event.clientY - (cr.top + cr.height / 2);
-      const dist = Math.hypot(dx, dy);
-      const t = Math.max(0, 1 - dist / radius);
-      item.target = t * t * (3 - 2 * t);
+    for (let i = 0; i < chars.length; i++) {
+      const c = centers[i];
+      const dist = Math.hypot(mx - c.x, my - c.y);
+      const t = Math.max(0, 1 - dist / c.radius);
+      chars[i].target = t * t * (3 - 2 * t);
     }
     kick();
   });
@@ -544,8 +563,15 @@ function setupFooterWordmark() {
   });
 }
 
+function whenIdle(fn) {
+  if ("requestIdleCallback" in window) requestIdleCallback(fn, { timeout: 1200 });
+  else setTimeout(fn, 1);
+}
+
 setupPreview();
-setupStarPrompt();
-setupGitHubStars();
-setupActiveNav();
-setupFooterWordmark();
+whenIdle(() => {
+  setupStarPrompt();
+  setupGitHubStars();
+  setupActiveNav();
+  setupFooterWordmark();
+});

@@ -23,9 +23,9 @@
   <link rel="preload" href="./media/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./media/serif.woff2" as="font" type="font/woff2" crossorigin>
   <style>#studio:not(:modal) .editor{display:none}</style>
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./studio.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="./studio.css"></noscript>
+  <link rel="stylesheet" href="./styles.min.css">
+  <link rel="stylesheet" href="./studio.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="./studio.min.css"></noscript>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -113,7 +113,10 @@
           <button id="play" aria-label="Play preview"><svg aria-hidden="true" class="icon play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8q0-2.4 2.1-1.2l12 7.2q2 1.2 0 2.4l-12 7.2Q6 21.6 6 19.2z"/></svg><svg aria-hidden="true" class="icon pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
           <button id="replay" aria-label="Replay preview"><svg aria-hidden="true" class="icon replay" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6"/></svg></button>
           <span id="time">0:00</span>
-          <input type="range" aria-label="Seek preview" min="0" max="3" step="0.01" value="0">
+          <div class="seek-wrap">
+            <div class="seek-fill" aria-hidden="true"></div>
+            <input type="range" aria-label="Seek preview" min="0" max="3" step="0.01" value="0">
+          </div>
           <span>0:03</span>
           <button id="sendToPanel" aria-haspopup="dialog" aria-controls="studio">Edit in panel <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
           <button id="expand" aria-label="Expand preview"><svg aria-hidden="true" class="icon expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
@@ -292,7 +295,7 @@ cd text-ui
   <script src="./extension/js/core/phase5-library.js" defer></script>
   <script src="./extension/js/core/animation-registry.js" defer></script>
   <script src="./extension/js/core/evaluator.js" defer></script>
-  <script src="./site.js" defer></script>
-  <script src="./studio.js" defer></script>
+  <script src="./site.min.js" defer></script>
+  <script src="./studio.min.js" defer></script>
 </body>
 </html>

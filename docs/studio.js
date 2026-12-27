@@ -244,4 +244,8 @@ function setupStudio() {
   }
 }
 
-setupStudio();
+if ("requestIdleCallback" in window) {
+  requestIdleCallback(setupStudio, { timeout: 1200 });
+} else {
+  setTimeout(setupStudio, 1);
+}
