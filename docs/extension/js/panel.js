@@ -398,6 +398,8 @@
         onToast: showToast,
         onRefresh: refreshHostState,
       });
+    } else if (tabId === "captions") {
+      TM.ui.captions.mount(container, { onToast: showToast });
     } else if (tabId === "effects") {
       TM.ui.effects.mount(container, {
         onInspect: inspectActiveClip,
@@ -526,6 +528,9 @@
 
       TM.nav.init();
       TM.nav.onActivate("tools", function () {});
+      TM.nav.onActivate("captions", function () {
+        ensureTabMounted("captions");
+      });
       TM.nav.onActivate("effects", function () {
         ensureTabMounted("effects");
       });

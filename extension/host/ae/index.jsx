@@ -4446,6 +4446,177 @@ function tmAEClearAnimation() {
   }
 }
 
+function tmAEApplyWordCaptions(payloadStr) {
+  try {
+    var data = tmJsonParse(payloadStr || "{}") || {};
+    var chunks = data.chunks || [];
+    if (!TMAE.isArr(chunks) || chunks.length === 0) {
+      return tmErr("Caption chunks array is required.", "INVALID_CHUNKS");
+    }
+    var style = String(data.style || "pop");
+    var comp = TMAE.activeComp();
+    var sel = comp ? comp.selectedLayers : null;
+    if (!sel || sel.length === 0) {
+      return tmErr("Select a text layer in After Effects first.", "NO_SELECTION");
+    }
+    var layer = sel[0];
+    var tp = layer.property("ADBE Text Properties");
+    if (!tp) {
+      return tmErr("Selected layer is not a Text layer.", "NOT_TEXT");
+    }
+    var srcDocProp = tp.property("ADBE Text Document");
+    var animsGrp = tp.property("ADBE Text Animators");
+    if (!animsGrp) {
+      return tmErr("ADBE Text Animators unavailable on layer.", "PROPERTY_UNAVAILABLE");
+    }
+
+    var fullText = String(data.fullText || "");
+    if (!fullText) {
+      var joined = [];
+      for (var ji = 0; ji < chunks.length; ji++) {
+        if (chunks[ji] && chunks[ji].text) {
+          joined.push(String(chunks[ji].text));
+        }
+      }
+      fullText = joined.join(" ");
+    }
+
+    var inSec = typeof layer.inPoint === "number" ? layer.inPoint : 0;
+    app.beginUndoGroup("Text UI: Apply Word Captions");
+    try {
+      // Update text content only if changed, preserving existing font/size/color/alignment
+      if (srcDocProp && srcDocProp.value && fullText && String(srcDocProp.value.text || "") !== fullText) {
+        var doc = srcDocProp.value;
+        doc.text = fullText;
+        srcDocProp.setValue(doc);
+      }
+
+      // Remove prior Text UI caption animators (clean replace)
+      for (var ri = animsGrp.numProperties; ri >= 1; ri--) {
+        var ex = animsGrp.property(ri);
+        if (ex && String(ex.name || "").indexOf("TM_Captions_") === 0) {
+          try {
+            ex.remove();
+          } catch (eRm) {}
+        }
+      }
+
+      var anim = animsGrp.addProperty("ADBE Text Animator");
+      try {
+        anim.name = "TM_Captions_" + style;
+      } catch (eNm) {}
+
+      var ap = anim.property("ADBE Text Animator Properties");
+      if (style === "highlight") {
+        var fillP = ap.addProperty("ADBE Text Fill Color");
+        if (fillP) {
+          try {
+            fillP.setValue([1, 0.84, 0.1, 1]);
+          } catch (eFc) {}
+        }
+        var scHi = ap.addProperty("ADBE Text Scale 3D");
+        if (scHi) {
+          try {
+            scHi.setValue([108, 108, 100]);
+          } catch (eScH) {}
+        }
+      } else if (style === "reveal") {
+        var opRv = ap.addProperty("ADBE Text Opacity");
+        if (opRv) {
+          try {
+            opRv.setValue(0);
+          } catch (eOpR) {}
+        }
+        var posRv = ap.addProperty("ADBE Text Position 3D");
+        if (posRv) {
+          try {
+            posRv.setValue([0, 18, 0]);
+          } catch (ePosR) {}
+        }
+      } else {
+        var opPop = ap.addProperty("ADBE Text Opacity");
+        if (opPop) {
+          try {
+            opPop.setValue(0);
+          } catch (eOpP) {}
+        }
+        var scPop = ap.addProperty("ADBE Text Scale 3D");
+        if (scPop) {
+          try {
+            scPop.setValue([76, 76, 100]);
+          } catch (eScP) {}
+        }
+      }
+
+      var sels = anim.property("ADBE Text Selectors");
+      var selector = sels.addProperty("ADBE Text Selector");
+      var adv = selector.property("ADBE Text Range Advanced");
+      if (adv) {
+        try {
+          var unitsP = adv.property("ADBE Text Range Units");
+          if (unitsP) {
+            unitsP.setValue(1);
+          }
+        } catch (eUn) {}
+        // Based On: 3 = Words (AE ExtendScript: 1=Chars, 2=Chars excl spaces, 3=Words, 4=Lines)
+        var basedOnProp = null;
+        try {
+          basedOnProp = adv.property("ADBE Text Range Type2");
+        } catch (eB1) {}
+        if (!basedOnProp) {
+          try {
+            basedOnProp = adv.property("ADBE Text Based On");
+          } catch (eB2) {}
+        }
+        if (basedOnProp) {
+          try {
+            basedOnProp.setValue(3);
+          } catch (eBo) {}
+        }
+      }
+
+      var startP = selector.property("ADBE Text Percent Start");
+      var endP = selector.property("ADBE Text Percent End");
+      var total = chunks.length;
+      if (style === "highlight") {
+        if (startP && endP) {
+          for (var hi = 0; hi < total; hi++) {
+            var hc = chunks[hi];
+            var hs = (hi / total) * 100;
+            var he = ((hi + 1) / total) * 100;
+            var ht = inSec + Math.max(0, Number(hc.startTime) || 0);
+            startP.setValueAtTime(ht, hs);
+            endP.setValueAtTime(ht, he);
+          }
+        }
+      } else {
+        if (startP) {
+          for (var ci = 0; ci < total; ci++) {
+            var cc = chunks[ci];
+            var cs = (ci / total) * 100;
+            var ce = ((ci + 1) / total) * 100;
+            var tStart = inSec + Math.max(0, Number(cc.startTime) || 0);
+            var tEnd = inSec + Math.max(Number(cc.startTime) + 0.05, Number(cc.endTime) || Number(cc.startTime) + 0.25);
+            startP.setValueAtTime(tStart, cs);
+            startP.setValueAtTime(tEnd, ce);
+          }
+        }
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+    return tmOk({
+      host: "AEFT",
+      style: style,
+      basedOn: "Words",
+      chunkCount: chunks.length,
+      layer: layer.name
+    });
+  } catch (e) {
+    return tmErr(e, "AE_CAPTIONS_FAILED");
+  }
+}
+
 $._TMN_ = {
   getRuntimeInfo: tmGetRuntimeInfo,
   getLibraryPath: tmGetLibraryPath,
@@ -4463,6 +4634,7 @@ $._TMN_ = {
   ae_listLibrary: tmAEListLibrary,
   ae_deleteTemplate: tmAEDeleteTemplate,
   clearAnimation: tmAEClearAnimation,
+  applyWordCaptions: tmAEApplyWordCaptions,
   loadUserPresets: tmAELoadUserPresets,
   saveUserPreset: tmAESaveUserPreset,
   deleteUserPreset: tmAEDeleteUserPreset,

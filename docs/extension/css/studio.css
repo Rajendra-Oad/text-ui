@@ -2648,7 +2648,7 @@ textarea:focus-visible,
 
 .tm-nav.tm-settings-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
     padding: 2px;
     background: var(--bg-track);
@@ -4114,4 +4114,85 @@ textarea:focus-visible,
     .tm-header-actions {
         gap: 4px;
     }
+}
+
+/* Word-by-Word Captions Tab */
+.tm-cap-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.tm-cap-import-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.tm-cap-dur-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: auto;
+    white-space: nowrap;
+}
+.tm-cap-dur-input {
+    flex: 0 0 64px;
+    width: 64px;
+    min-width: 0;
+    text-align: right;
+}
+.tm-cap-textarea {
+    width: 100%;
+    min-height: 74px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.4;
+}
+.tm-cap-ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.tm-cap-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-height: 120px;
+    overflow-y: auto;
+}
+.tm-cap-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--bg-card-footer);
+    border: 1px solid var(--border-alpha);
+    font-size: 10px;
+    max-width: 100%;
+}
+.tm-cap-time {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.tm-cap-txt {
+    color: #ffffff;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tm-cap-more {
+    font-size: 10px;
+    color: var(--text-muted);
+    align-self: center;
+    padding: 0 4px;
+}
+.tm-cap-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+}
+.tm-cap-apply-btn {
+    flex: 1 1 auto;
 }

@@ -26,6 +26,7 @@
     tmVerifyPhase1: '$._TMN_.verifyPhase1',
     tmInspectSplitCapability: '$._TMN_.inspectSplitCapability',
     tmExecuteMultiClipSplit: '$._TMN_.executeMultiClipSplit',
+    tmApplyWordCaptions: '$._TMN_.applyWordCaptions',
     tmImportTemplate: '$._TMN_.importTemplate',
     tmReadTemplateParams: '$._TMN_.readTemplateParams',
     tmSetTemplateParams: '$._TMN_.setTemplateParams',

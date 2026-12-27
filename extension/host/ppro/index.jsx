@@ -2694,8 +2694,8 @@ function tmVerifyPhase1() {
 TM.inspectSplitCapability = function (clip, seq) {
   if (!clip) { return { supported: false, reason: 'No clip selected.' }; }
   var txt = TM.readText(clip);
-  var comp = TM.findComp(clip, ['Text']);
-  var prop = TM.findProp(comp, 'Source Text');
+  var comp = TM.findComp(clip, ['AE.ADBE GraphicText', 'AE.ADBE Text', 'Text']);
+  var prop = TM.findPropAny(comp, ['ADBE Text Document', 'Source Text', 'Quelltext']);
   var hasJson = false;
   if (prop) {
     try {
@@ -3273,6 +3273,158 @@ function tmDeleteUserPreset(payloadStr) {
   } catch (e) { return tmErr(e, 'DELETE_USER_PRESET_FAILED'); }
 }
 
+function tmApplyWordCaptions(payloadStr) {
+  try {
+    var data = tmJsonParse(payloadStr || '{}') || {};
+    var chunks = data.chunks || [];
+    if (!TM.isArr(chunks) || chunks.length === 0) {
+      return tmErr('Caption chunks array is required.', 'INVALID_CHUNKS');
+    }
+    var style = String(data.style || 'pop');
+    var mogrtPath = data.mogrtPath ? String(data.mogrtPath) : '';
+    var s = TM.selection();
+    if (!s.sel || s.sel.length === 0 || s.sel[0].mediaType === 'Audio') {
+      return tmErr('Select a text or graphic clip on the timeline first.', 'NO_SELECTION');
+    }
+    var orig = s.sel[0];
+    var seq = s.seq;
+    var vTrackCount = seq && seq.videoTracks ? (seq.videoTracks.numTracks !== undefined ? seq.videoTracks.numTracks : (seq.videoTracks.numItems || 0)) : 0;
+    if (!seq || !seq.videoTracks || vTrackCount < 1) {
+      return tmErr('No active video sequence found.', 'NO_SEQUENCE');
+    }
+
+    var textCompNames = ['AE.ADBE GraphicText', 'AE.ADBE Text', 'Text'];
+    var textPropNames = ['ADBE Text Document', 'Source Text', 'Quelltext'];
+    var srcComp = TM.findComp(orig, textCompNames);
+    var srcProp = srcComp ? TM.findPropAny(srcComp, textPropNames) : null;
+    var baseJsonStr = '';
+    if (srcProp) {
+      try {
+        baseJsonStr = String(srcProp.getValue());
+        var parsedCheck = JSON.parse(baseJsonStr);
+        if (!parsedCheck || typeof parsedCheck.textEditValue !== 'string') {
+          baseJsonStr = '';
+        }
+      } catch (eChk) {
+        baseJsonStr = '';
+      }
+    }
+    if (!baseJsonStr && !mogrtPath) {
+      return tmErr('Selected clip Source Text is not writable JSON; supply a bundled .mogrt or choose a standard Essential Graphics text clip.', 'SOURCE_TEXT_UNAVAILABLE');
+    }
+
+    // Find one unlocked empty video track above the selected clip (sequential chunks never overlap)
+    var cap = TM.inspectSplitCapability(orig, seq);
+    var targetTrackIdx = (cap && cap.freeTrackIndices && cap.freeTrackIndices.length > 0)
+      ? cap.freeTrackIndices[0]
+      : -1;
+    if (targetTrackIdx < 0) {
+      return tmErr('Add one empty unlocked video track above your selected text clip to generate sequential captions.', 'NO_FREE_TRACK');
+    }
+    var track = seq.videoTracks[targetTrackIdx];
+    var baseStart = orig.start.seconds;
+    var created = [];
+
+    try {
+      for (var i = 0; i < chunks.length; i++) {
+        var ch = chunks[i];
+        var stSec = baseStart + Math.max(0, Number(ch.startTime) || 0);
+        var enSec = baseStart + Math.max((Number(ch.startTime) || 0) + 0.08, Number(ch.endTime) || ((Number(ch.startTime) || 0) + 0.3));
+        var newClip = null;
+        if (mogrtPath && typeof seq.importMGT === 'function') {
+          try {
+            newClip = seq.importMGT(mogrtPath, stSec, targetTrackIdx, 0);
+          } catch (eMgt) {
+            newClip = null;
+          }
+        }
+        if (!newClip) {
+          track.overwriteClip(orig.projectItem, stSec);
+          for (var ci = 0; ci < track.clips.numItems; ci++) {
+            var cand = track.clips[ci];
+            if (Math.abs(cand.start.seconds - stSec) <= 0.06) {
+              newClip = cand;
+              break;
+            }
+          }
+        }
+        if (!newClip) {
+          throw new Error('CLIP_INSERT_FAILED: Could not place caption chunk #' + (i + 1) + '.');
+        }
+        created.push(newClip);
+        try {
+          newClip.end = TM.mkTime(enSec);
+        } catch (eEnd) {}
+
+        var ncComp = TM.findComp(newClip, textCompNames);
+        var ncProp = ncComp ? TM.findPropAny(ncComp, textPropNames) : null;
+        if (ncProp && baseJsonStr) {
+          var cloned = JSON.parse(baseJsonStr);
+          cloned.textEditValue = String(ch.text || '');
+          ncProp.setValue(JSON.stringify(cloned), true);
+        }
+
+        // Apply clean Pop / Highlight / Reveal keyframes via language-independent matchNames
+        var P = TM.getProps(newClip);
+        var inPoint = (TM.TIME_BASE === 'inpoint' && newClip.inPoint) ? newClip.inPoint.seconds : stSec;
+        var span = Math.max(0.08, enSec - stSec);
+        var pDur = Math.min(0.14, span * 0.45);
+        if (P.scale && TM.supportsKeyframes(P.scale)) {
+          var baseScale = TM.restValue(P.scale, inPoint);
+          if (typeof baseScale === 'number' && isFinite(baseScale)) {
+            if (!P.scale.isTimeVarying()) { P.scale.setTimeVarying(true); }
+            var sStart = style === 'pop' ? baseScale * 0.78 : (style === 'highlight' ? baseScale * 0.96 : baseScale);
+            var sPeak = style === 'pop' ? baseScale * 1.08 : (style === 'highlight' ? baseScale * 1.12 : baseScale);
+            var t0 = TM.mkTime(inPoint);
+            var t1 = TM.mkTime(inPoint + pDur * 0.65);
+            var t2 = TM.mkTime(inPoint + pDur);
+            P.scale.addKey(t0); P.scale.setValueAtKey(t0, sStart, true);
+            if (style === 'pop' || style === 'highlight') {
+              P.scale.addKey(t1); P.scale.setValueAtKey(t1, sPeak, true);
+              P.scale.addKey(t2); P.scale.setValueAtKey(t2, baseScale, true);
+            }
+          }
+        }
+        if (P.opacity && TM.supportsKeyframes(P.opacity)) {
+          var baseOp = TM.restValue(P.opacity, inPoint);
+          if (typeof baseOp === 'number' && isFinite(baseOp)) {
+            if (!P.opacity.isTimeVarying()) { P.opacity.setTimeVarying(true); }
+            var o0 = style === 'highlight' ? baseOp * 0.8 : 0;
+            var ot0 = TM.mkTime(inPoint);
+            var ot1 = TM.mkTime(inPoint + Math.min(0.12, pDur));
+            P.opacity.addKey(ot0); P.opacity.setValueAtKey(ot0, o0, true);
+            P.opacity.addKey(ot1); P.opacity.setValueAtKey(ot1, baseOp, true);
+          }
+        }
+        if (style === 'reveal' && P.pos && TM.supportsKeyframes(P.pos)) {
+          var basePos = TM.coerceVec2(TM.restValue(P.pos, inPoint));
+          if (basePos) {
+            if (!P.pos.isTimeVarying()) { P.pos.setTimeVarying(true); }
+            var isNorm = Math.abs(basePos[0]) <= 10 && Math.abs(basePos[1]) <= 10;
+            var dy = isNorm ? (18 / 1080) : 18;
+            var pt0 = TM.mkTime(inPoint);
+            var pt1 = TM.mkTime(inPoint + pDur);
+            P.pos.addKey(pt0); P.pos.setValueAtKey(pt0, [basePos[0], basePos[1] + dy], true);
+            P.pos.addKey(pt1); P.pos.setValueAtKey(pt1, [basePos[0], basePos[1]], true);
+          }
+        }
+      }
+    } catch (errCap) {
+      for (var ri = created.length - 1; ri >= 0; ri--) {
+        try { if (typeof created[ri].remove === 'function') { created[ri].remove(false, false); } } catch (eRm) {}
+      }
+      throw errCap;
+    }
+
+    return tmOk({
+      host: 'PPRO',
+      style: style,
+      trackIndex: targetTrackIdx,
+      chunksCreated: created.length
+    });
+  } catch (e) { return tmErr(e, 'PPRO_CAPTIONS_FAILED'); }
+}
+
 $._TMN_ = {
   getRuntimeInfo: tmGetRuntimeInfo,
   getLibraryPath: tmGetLibraryPath,
@@ -3280,6 +3432,7 @@ $._TMN_ = {
   applyAnimationPlan: tmApplyAnimationPlan,
   inspectSplitCapability: tmInspectSplitCapability,
   executeMultiClipSplit: tmExecuteMultiClipSplit,
+  applyWordCaptions: tmApplyWordCaptions,
   loadUserPresets: tmLoadUserPresets,
   saveUserPreset: tmSaveUserPreset,
   deleteUserPreset: tmDeleteUserPreset,

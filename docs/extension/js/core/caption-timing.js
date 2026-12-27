@@ -185,11 +185,90 @@
     });
   }
 
+  function chunkWords(wordList, wordsPerChunk) {
+    var size = Number(wordsPerChunk) === 2 ? 2 : 1;
+    var src = Array.isArray(wordList) ? wordList : [];
+    var chunks = [];
+    for (var i = 0; i < src.length; i += size) {
+      var group = src.slice(i, i + size);
+      if (!group.length) continue;
+      var texts = [];
+      for (var j = 0; j < group.length; j++) {
+        var wt = String(group[j].word !== undefined ? group[j].word : (group[j].text || '')).trim();
+        if (wt) texts.push(wt);
+      }
+      if (!texts.length) continue;
+      var s = Number(group[0].startTime) || 0;
+      var e = Number(group[group.length - 1].endTime);
+      if (!isFinite(e) || e <= s) e = s + 0.25;
+      chunks.push({
+        index: chunks.length,
+        text: texts.join(' '),
+        wordCount: texts.length,
+        startTime: Number(s.toFixed(4)),
+        endTime: Number(e.toFixed(4)),
+        captionGroup: group[0].captionGroup !== undefined ? group[0].captionGroup : null
+      });
+    }
+    return chunks;
+  }
+
+  function buildWordChunksFromInput(inputText, options) {
+    options = options || {};
+    var size = Number(options.wordsPerChunk) === 2 ? 2 : 1;
+    var raw = String(inputText || '');
+    var isSrt = /-->/.test(raw);
+    var words = [];
+    var cues = [];
+    var totalDuration = isFinite(Number(options.totalDuration)) && Number(options.totalDuration) > 0
+      ? Number(options.totalDuration)
+      : 4.0;
+
+    if (isSrt) {
+      var parsed = parseSRT(raw, { allowEstimatedWords: true });
+      cues = parsed.cues || [];
+      words = parsed.words || [];
+      if (words.length > 0) {
+        totalDuration = Math.max(0.2, Number(words[words.length - 1].endTime) || totalDuration);
+      }
+    } else {
+      var tokens = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim().split(/\s+/).filter(Boolean);
+      if (tokens.length > 0) {
+        var perWord = totalDuration / tokens.length;
+        for (var i = 0; i < tokens.length; i++) {
+          var st = i * perWord;
+          var et = (i + 1) * perWord;
+          words.push({
+            word: tokens[i],
+            startTime: Number(st.toFixed(4)),
+            endTime: Number(et.toFixed(4)),
+            captionGroup: 1,
+            estimated: true
+          });
+        }
+      }
+    }
+
+    var chunks = chunkWords(words, size);
+    var fullText = words.map(function (w) { return w.word; }).join(' ');
+    return {
+      sourceFormat: isSrt ? 'srt' : 'text',
+      wordsPerChunk: size,
+      totalDuration: Number(totalDuration.toFixed(4)),
+      cues: cues,
+      words: words,
+      chunks: chunks,
+      fullText: fullText
+    };
+  }
+
   var api = {
     parseSrtTimestamp: parseSrtTimestamp,
     parseSRT: parseSRT,
     parseWordTranscriptJSON: parseWordTranscriptJSON,
-    fromManualWordTimings: fromManualWordTimings
+    fromManualWordTimings: fromManualWordTimings,
+    chunkWords: chunkWords,
+    buildWordChunksFromInput: buildWordChunksFromInput
   };
 
   TM.captionTiming = api;

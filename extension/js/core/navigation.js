@@ -44,7 +44,7 @@
   TM.nav = {
     init: function () {
       tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tm-settings-nav .tm-tab-btn'));
-      var ids = ['tools', 'effects', 'plugins', 'presets'];
+      var ids = ['tools', 'captions', 'effects', 'plugins', 'presets'];
       for (var i = 0; i < ids.length; i++) {
         tabPanels[ids[i]] = document.getElementById('tab-' + ids[i]);
       }

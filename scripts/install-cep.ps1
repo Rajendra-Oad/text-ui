@@ -28,7 +28,7 @@ $required   = @(
     'js\core\capabilities.js', 'js\core\host-bridge.js', 'js\core\selection.js', 'js\core\navigation.js',
     'js\services\preview-renderer.js', 'js\services\application-controller.js', 'js\services\parameter-inspector.js', 'js\services\effect-stack.js',
     'js\services\preset-manager.js', 'js\services\diagnostics.js', 'js\services\updater.js', 'js\services\local-scanner.js',
-    'js\ui\tab-animations.js', 'js\ui\tab-effects.js', 'js\ui\tab-plugins.js', 'js\ui\tab-presets.js',
+    'js\ui\tab-animations.js', 'js\ui\tab-captions.js', 'js\ui\tab-effects.js', 'js\ui\tab-plugins.js', 'js\ui\tab-presets.js',
     'lib\CSInterface.js', 'jsx\bootstrap.jsx', 'host\ppro\index.jsx', 'host\ae\index.jsx', 'CSXS\manifest.xml'
 )
 $userPreset = Join-Path $source 'js\presets.user.js'

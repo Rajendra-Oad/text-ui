@@ -686,6 +686,199 @@ assert(effStackSrcT4.indexOf("'Remove animation'") !== -1 && effStackSrcT4.index
 console.log('PASS: Task 4 Clean Effect Swapping & Unified "Remove animation" (PPRO + AEFT)');
 
 // ---------------------------------------------------------------------------
+// 8c. Task 6: Word-by-Word Captions Workflow (.srt + chunking + AE/PPRO ES3)
+// ---------------------------------------------------------------------------
+var captionMod = require(path.join(extDir, 'js', 'core', 'caption-timing.js'));
+var sampleSrt = [
+  '',
+  '1',
+  '00:00:00,500 --> 00:00:02,000',
+  '<b>Go big</b>',
+  'right now',
+  '',
+  '',
+  '2',
+  '00:00:02.250 --> 00:00:03.750',
+  'Ship fast today',
+  ''
+].join('\r\n');
+
+var srt1 = captionMod.buildWordChunksFromInput(sampleSrt, { wordsPerChunk: 1 });
+assert.strictEqual(srt1.sourceFormat, 'srt');
+assert.strictEqual(srt1.cues.length, 2, 'Must parse 2 multi-line SRT cues despite extra empty lines/CRLF');
+assert.strictEqual(srt1.chunks.length, 7, 'Expected 7 single-word chunks');
+assert.strictEqual(srt1.chunks[0].text, 'Go');
+assert.strictEqual(srt1.chunks[0].startTime, 0.5);
+assert.strictEqual(srt1.chunks[3].text, 'now');
+assert(Math.abs(srt1.chunks[3].endTime - 2.0) < 0.01, 'Cue 1 last word must end near 2.0s');
+assert.strictEqual(srt1.chunks[4].text, 'Ship');
+assert(Math.abs(srt1.chunks[4].startTime - 2.25) < 0.01, 'Cue 2 must support dot milliseconds');
+
+var srt2 = captionMod.buildWordChunksFromInput(sampleSrt, { wordsPerChunk: 2 });
+assert.strictEqual(srt2.chunks.length, 4, '7 words with chunk size 2 must yield 4 chunks');
+assert.strictEqual(srt2.chunks[0].text, 'Go big');
+assert.strictEqual(srt2.chunks[1].text, 'right now');
+assert.strictEqual(srt2.chunks[2].text, 'Ship fast');
+assert.strictEqual(srt2.chunks[3].text, 'today');
+assert(srt2.chunks[0].endTime > srt2.chunks[0].startTime);
+
+var plain2 = captionMod.buildWordChunksFromInput('One two three four five', { wordsPerChunk: 2, totalDuration: 5.0 });
+assert.strictEqual(plain2.sourceFormat, 'text');
+assert.strictEqual(plain2.chunks.length, 3);
+assert.strictEqual(plain2.chunks[0].text, 'One two');
+assert.strictEqual(plain2.chunks[0].startTime, 0);
+assert.strictEqual(plain2.chunks[0].endTime, 2);
+assert.strictEqual(plain2.chunks[2].text, 'five');
+assert.strictEqual(plain2.chunks[2].endTime, 5);
+
+// AE mock applyWordCaptions (Based On: Words = 3, replaces prior TM_Captions_* animator)
+(function () {
+  var capDoc = { text: 'Old', font: 'Inter-Bold', fontSize: 64, fauxBold: true, fillColor: [1, 1, 1], justification: 2 };
+  var animsArr = [{ name: 'TM_Captions_pop', remove: function () { animsArr.splice(animsArr.indexOf(this), 1); } }];
+  var recorded = { basedOn: null, startKeys: [], endKeys: [] };
+  var makeSelProp = function (arr) { return { setValueAtTime: function (t, v) { arr.push({ t: t, v: v }); } }; };
+  var advGrp = {
+    property: function (mn) {
+      if (mn === 'ADBE Text Range Units') return { setValue: function () {} };
+      if (mn === 'ADBE Text Range Type2') return { setValue: function (v) { recorded.basedOn = v; } };
+      return null;
+    }
+  };
+  var selObj = {
+    property: function (mn) {
+      if (mn === 'ADBE Text Range Advanced') return advGrp;
+      if (mn === 'ADBE Text Percent Start') return makeSelProp(recorded.startKeys);
+      if (mn === 'ADBE Text Percent End') return makeSelProp(recorded.endKeys);
+      return null;
+    }
+  };
+  var animsObj = {
+    get numProperties() { return animsArr.length; },
+    property: function (i) { return animsArr[i - 1]; },
+    addProperty: function () {
+      var a = {
+        name: '',
+        property: function (mn) {
+          if (mn === 'ADBE Text Animator Properties') return { addProperty: function () { return { setValue: function () {} }; } };
+          if (mn === 'ADBE Text Selectors') return { addProperty: function () { return selObj; } };
+          return null;
+        }
+      };
+      animsArr.push(a);
+      return a;
+    }
+  };
+  var tpObj = { property: function (mn) { return mn === 'ADBE Text Animators' ? animsObj : (mn === 'ADBE Text Document' ? { value: capDoc, setValue: function (d) { capDoc = d; } } : null); } };
+  var aeSbCap = {
+    $: {}, console: console, Math: Math, String: String, Number: Number, Boolean: Boolean, Array: Array, Object: Object, JSON: JSON, RegExp: RegExp, Date: Date, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, isFinite: isFinite,
+    Folder: { myDocuments: { fsName: '/tmp' } }, File: function (p) { this.fsName = p; this.exists = false; },
+    app: { version: '23.6.0', project: { activeItem: { duration: 4, selectedLayers: [{ name: 'CapLayer', inPoint: 0, property: function (mn) { return mn === 'ADBE Text Properties' ? tpObj : null; } }] } }, beginUndoGroup: function () {}, endUndoGroup: function () {} }
+  };
+  aeSbCap.CompItem = function () {};
+  Object.setPrototypeOf(aeSbCap.app.project.activeItem, aeSbCap.CompItem.prototype);
+  vm.createContext(aeSbCap);
+  vm.runInContext(aeHostSrcT4, aeSbCap);
+  var aeCapRes = JSON.parse(aeSbCap.$._TMN_.applyWordCaptions(JSON.stringify({ style: 'highlight', fullText: srt2.fullText, chunks: srt2.chunks })));
+  assert.strictEqual(aeCapRes.ok, true, 'AE applyWordCaptions failed: ' + JSON.stringify(aeCapRes));
+  assert.strictEqual(aeCapRes.basedOn, 'Words');
+  assert.strictEqual(recorded.basedOn, 3, 'AE Range Selector Based On must be 3 (Words)');
+  assert.strictEqual(animsArr.length, 1, 'Old TM_Captions_pop must be replaced cleanly');
+  assert.strictEqual(animsArr[0].name, 'TM_Captions_highlight');
+  assert.strictEqual(recorded.startKeys.length, 4);
+  assert.strictEqual(recorded.endKeys.length, 4);
+  assert.strictEqual(capDoc.font, 'Inter-Bold', 'AE captions must preserve font');
+  assert.strictEqual(capDoc.fontSize, 64, 'AE captions must preserve fontSize');
+}());
+
+// PPRO mock applyWordCaptions (sequential chunks on 1 free track, preserves style, writes Pop scale keys)
+(function () {
+  var inserted = [];
+  var mkClip = function (st, en, textObj) {
+    var stJson = JSON.stringify(textObj);
+    var scaleKeys = [];
+    var opKeys = [];
+    var mkKProp = function (arr, baseVal, mn, dn) {
+      var tv = false;
+      return {
+        matchName: mn, displayName: dn,
+        getValue: function () { return baseVal; },
+        getValueAtTime: function () { return baseVal; },
+        setValue: function (v) { baseVal = v; },
+        isTimeVarying: function () { return tv; },
+        setTimeVarying: function (b) { tv = b; },
+        areKeyframesSupported: function () { return true; },
+        getKeys: function () { return arr; },
+        addKey: function (t) { arr.push({ t: t.seconds, v: baseVal }); },
+        setValueAtKey: function (t, v) { arr[arr.length - 1].v = v; }
+      };
+    };
+    var txtProp = {
+      matchName: 'ADBE Text Document', displayName: 'Source Text',
+      getValue: function () { return stJson; },
+      setValue: function (v) { stJson = v; },
+      getKeys: function () { return []; }
+    };
+    var comps = [
+      { matchName: 'AE.ADBE Vector Motion', displayName: 'Vector Motion', properties: mkColl([mkKProp([], [960, 540], 'AE.ADBE Vector Motion-0001', 'Position'), mkKProp(scaleKeys, 100, 'AE.ADBE Vector Motion-0002', 'Scale')]) },
+      { matchName: 'AE.ADBE Opacity', displayName: 'Opacity', properties: mkColl([mkKProp(opKeys, 100, 'AE.ADBE Opacity-0001', 'Opacity')]) },
+      { matchName: 'AE.ADBE GraphicText', displayName: 'Text', properties: mkColl([txtProp]) }
+    ];
+    return {
+      name: 'Title', mediaType: 'Video', projectItem: { name: 'TitleItem' },
+      start: { seconds: st }, end: { seconds: en }, inPoint: { seconds: st }, outPoint: { seconds: en },
+      components: mkColl(comps),
+      _getText: function () { return JSON.parse(stJson); },
+      _scaleKeys: scaleKeys, _opKeys: opKeys
+    };
+  };
+  var origClip = mkClip(0, 5, { textEditValue: 'Template', fontEditValue: 'Arial-BoldMT', fontSizeEditValue: 72, fauxBold: true, fauxItalic: false, justification: 2 });
+  var v0 = { clips: mkColl([origClip]), isLocked: function () { return false; } };
+  var v1Clips = [];
+  var v1 = {
+    clips: mkColl(v1Clips), isLocked: function () { return false; },
+    overwriteClip: function (item, t) {
+      var nc = mkClip(t, t + 1, origClip._getText());
+      v1Clips.push(nc);
+      v1.clips = mkColl(v1Clips);
+      inserted.push(nc);
+    }
+  };
+  var vTracksObj = mkColl([v0, v1]);
+  vTracksObj.numTracks = 2;
+  var pproCapSb = {
+    $: {}, console: console, Math: Math, String: String, Number: Number, Boolean: Boolean, Array: Array, Object: Object, JSON: JSON, RegExp: RegExp, Date: Date, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, isFinite: isFinite,
+    Folder: { myDocuments: { fsName: '/tmp' } }, File: function (p) { this.fsName = p; this.exists = false; },
+    Time: function () { this.seconds = 0; },
+    app: {
+      version: '22.6.2',
+      project: {
+        activeSequence: {
+          frameSizeHorizontal: 1920, frameSizeVertical: 1080,
+          videoTracks: vTracksObj,
+          getSettings: function () { return { videoFrameRate: { seconds: 1 / 30 } }; },
+          getSelection: function () { return [origClip]; }
+        }
+      }
+    }
+  };
+  vm.createContext(pproCapSb);
+  vm.runInContext(pproHostSrcT4, pproCapSb);
+  var pproCapRes = JSON.parse(pproCapSb.$._TMN_.applyWordCaptions(JSON.stringify({ style: 'pop', chunks: srt2.chunks })));
+  assert.strictEqual(pproCapRes.ok, true, 'PPRO applyWordCaptions failed: ' + JSON.stringify(pproCapRes));
+  assert.strictEqual(pproCapRes.chunksCreated, 4, 'Must create 4 sequential caption clips');
+  assert.strictEqual(inserted[0]._getText().textEditValue, 'Go big');
+  assert.strictEqual(inserted[0]._getText().fontEditValue, 'Arial-BoldMT', 'Must preserve font');
+  assert.strictEqual(inserted[0]._getText().fontSizeEditValue, 72, 'Must preserve fontSize');
+  assert.strictEqual(inserted[0]._getText().fauxBold, true, 'Must preserve bold');
+  assert.strictEqual(inserted[0]._scaleKeys.length, 3, 'Pop style must write 3 scale keyframes');
+  assert.strictEqual(inserted[0]._opKeys.length, 2, 'Pop style must write 2 opacity keyframes');
+}());
+
+var capTabHtml = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
+assert(capTabHtml.indexOf('data-tab="captions"') !== -1 && capTabHtml.indexOf('js/ui/tab-captions.js') !== -1, 'index.html must mount Captions tab');
+console.log('PASS: Task 6 Word-by-Word Captions (SRT/Text Chunking + AE Based On Words + PPRO Sequential Clips)');
+
+// ---------------------------------------------------------------------------
 // 8b. Priority 3 Honest Scoping Checks:
 //     - 7 AE-only presets gated out of Premiere Pro
 //     - 16 near-duplicate presets consolidated cleanly in default gallery views

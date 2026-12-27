@@ -339,6 +339,15 @@
                         <button
                             type="button"
                             class="tm-tab-btn"
+                            data-tab="captions"
+                            role="tab"
+                            aria-selected="false"
+                        >
+                            Captions
+                        </button>
+                        <button
+                            type="button"
+                            class="tm-tab-btn"
                             data-tab="effects"
                             role="tab"
                             aria-selected="false"
@@ -617,6 +626,7 @@ Diagnostics idle.</pre>
                         </details>
                     </section>
 
+                    <section id="tab-captions" hidden></section>
                     <section id="tab-effects" hidden></section>
                     <section id="tab-plugins" hidden></section>
                     <section id="tab-presets" hidden></section>
@@ -720,6 +730,7 @@ Diagnostics idle.</pre>
 
         <!-- UI Tab Views -->
         <script src="js/ui/tab-animations.js"></script>
+        <script src="js/ui/tab-captions.js"></script>
         <script src="js/ui/tab-effects.js"></script>
         <script src="js/ui/tab-plugins.js"></script>
         <script src="js/ui/tab-presets.js"></script>
