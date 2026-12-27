@@ -15,6 +15,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify release tag matches manifest and build version
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          MANIFEST_VER="$(sed -n 's/.*ExtensionBundleVersion="\([^"]*\)".*/\1/p' extension/CSXS/manifest.xml | head -n1)"
+          BUILD_VER="$(sed -n "s/.*TM\.BUILD_VERSION = '\([^']*\)'.*/\1/p" extension/js/core/capabilities.js | head -n1)"
+          echo "tag=$TAG_VER manifest=$MANIFEST_VER build=$BUILD_VER"
+          test -n "$TAG_VER" && test "$TAG_VER" = "$MANIFEST_VER" && test "$TAG_VER" = "$BUILD_VER"
+
       - name: Package text-ui.zip (production whitelist)
         run: |
           rm -rf dist-release text-ui.zip

@@ -31,14 +31,14 @@ console.log('--- Running Phase 7 Production Stability & Release Candidate Tests 
 // 1. Deployment Version Consistency & Installer Definition Validation (7.1, 7.17, 7.22)
 // ---------------------------------------------------------------------------
 assert.strictEqual(capabilities.get('PPRO').hostId, 'PPRO');
-assert.strictEqual(global.TM.BUILD_VERSION, '1.0.5', 'Build version must match release tag 1.0.5');
+assert.strictEqual(global.TM.BUILD_VERSION, '1.0.6', 'Build version must match release tag 1.0.6');
 
 var manifestXml = fs.readFileSync(path.join(extDir, 'CSXS', 'manifest.xml'), 'utf8');
-assert(/ExtensionBundleVersion="1\.0\.5"/.test(manifestXml), 'CEP manifest must use numeric ExtensionBundleVersion="1.0.5"');
-assert(!/1\.0\.5-rc/.test(manifestXml), 'Adobe CSXS manifest Version attributes must stay numeric (no -rc suffix)');
+assert(/ExtensionBundleVersion="1\.0\.6"/.test(manifestXml), 'CEP manifest must use numeric ExtensionBundleVersion="1.0.6"');
+assert(!/1\.0\.6-rc/.test(manifestXml), 'Adobe CSXS manifest Version attributes must stay numeric (no -rc suffix)');
 
 var issSrc = fs.readFileSync(path.join(rootDir, 'installer', 'TextMotionNative.iss'), 'utf8');
-assert(/#define ProductVersion "1\.0\.5"/.test(issSrc), 'Inno Setup ProductVersion must match 1.0.5');
+assert(/#define ProductVersion "1\.0\.6"/.test(issSrc), 'Inno Setup ProductVersion must match 1.0.6');
 assert(/OutputBaseFilename=TextMotionNative-Setup-v\{#ProductVersion\}/.test(issSrc), 'Installer output name must include version');
 assert(/Presets\.user\.js|presets\.user\.js/i.test(issSrc) && /onlyifdoesntexist/.test(issSrc), 'Installer must preserve presets.user.js');
 assert(/CurStepChanged/.test(issSrc) && /cep-backups/.test(issSrc), 'Installer must back up existing CEP extension before upgrading');
@@ -50,7 +50,7 @@ assert(recoverPs1.indexOf('host\\ppro\\index.jsx') !== -1 && recoverPs1.indexOf(
 var verifyPs1 = fs.readFileSync(path.join(rootDir, 'scripts', 'verify-cep-install.ps1'), 'utf8');
 assert(verifyPs1.indexOf('phase5-library.js') !== -1 && verifyPs1.indexOf('ExtensionBundleVersion') !== -1 && verifyPs1.indexOf('Duplicate') !== -1);
 
-console.log('PASS: Version Consistency (v1.0.5), Numeric CEP Manifest (1.0.5), Installer & Recovery Checks');
+console.log('PASS: Version Consistency (v1.0.6), Numeric CEP Manifest (1.0.6), Installer & Recovery Checks');
 
 // ---------------------------------------------------------------------------
 // 2. Host Connection Honesty (7.2) & Unsupported/Offline Lifecycle
@@ -271,7 +271,7 @@ pipeCtx.TM.controller.apply(registry.getById('apple-blur'), { phase: 'in', durat
 assert(pipeRes && pipeRes.ok && pipeRes.pipelineTrace, 'Controller must attach structured pipelineTrace');
 assert(pipeRes.pipelineTrace.stages.some(function (s) { return s.stage === 'readback' && s.ok === true; }), 'Pipeline trace must confirm readback stage');
 var exported = JSON.parse(pipeCtx.TM.diagnostics.exportReport());
-assert.strictEqual(exported.buildVersion, '1.0.5');
+assert.strictEqual(exported.buildVersion, '1.0.6');
 assert.strictEqual(exported.hostVersion, '23.6.0');
 assert(exported.lastPipelineTrace && exported.lastRollbackStatus === 'None needed');
 assert(!/[A-Za-z]:[\\/]+Users[\\/]+(?!Test\b|Public\b|Default\b)[^\\/\s"]+/i.test(JSON.stringify(exported)), 'Exported diagnostic report must omit personal user home path');
@@ -279,7 +279,7 @@ assert(!/[A-Za-z]:[\\/]+Users[\\/]+(?!Test\b|Public\b|Default\b)[^\\/\s"]+/i.tes
 // Version mismatch detection
 pipeCtx.cep = { fs: { readFile: function () { return { err: 0, data: 'ExtensionBundleVersion="0.6.0"' }; } } };
 var deployChk = pipeCtx.TM.diagnostics.verifyDeployment();
-assert.strictEqual(deployChk.versionMatch, false, 'Stale 0.6.0 manifest vs 1.0.5 MUST be flagged mismatch');
+assert.strictEqual(deployChk.versionMatch, false, 'Stale 0.6.0 manifest vs 1.0.6 MUST be flagged mismatch');
 
 console.log('PASS: 9-Stage Pipeline Trace, Diagnostics Report (No PII) & Deployment Mismatch Detection');
 

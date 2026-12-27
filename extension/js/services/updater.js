@@ -677,6 +677,19 @@
             if (!nodes.fs.existsSync(nodes.path.join(srcRoot, 'index.html'))) {
               throw new Error('Update archive is missing index.html');
             }
+            var stagedManifestVer = '';
+            try {
+              var smPath = nodes.path.join(srcRoot, 'CSXS', 'manifest.xml');
+              if (nodes.fs.existsSync(smPath)) {
+                var sXml = nodes.fs.readFileSync(smPath, 'utf8');
+                var sMatch = String(sXml).match(/ExtensionBundleVersion="([^"]+)"/);
+                if (sMatch) stagedManifestVer = sMatch[1];
+              }
+            } catch (eSm) {}
+            var verMismatch = !!(
+              stagedManifestVer &&
+              compareSemVer(stagedManifestVer, updateInfo.latestVersion) < 0
+            );
             copyDirRecursiveSync(extDir, backupDir, nodes.fs, nodes.path, '');
             backupCreated = true;
 
@@ -690,10 +703,17 @@
             try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eC2) {}
             try { removeDirRecursiveSync(backupDir, nodes.fs, nodes.path); } catch (eC3) {}
 
+            // Prevent infinite re-prompting if a release zip shipped a stale manifest version or CEP caches it briefly.
+            setDismissedVersion(updateInfo.latestVersion);
+
             onDone({
               ok: true,
               version: updateInfo.latestVersion,
-              message: 'Updated to v' + updateInfo.latestVersion + ' — Reloading...'
+              manifestVersion: stagedManifestVer || updateInfo.latestVersion,
+              versionMismatch: verMismatch,
+              message: verMismatch
+                ? 'Installed v' + updateInfo.latestVersion + ' (archive manifest reported v' + stagedManifestVer + ') — Reloading...'
+                : 'Updated to v' + updateInfo.latestVersion + ' — Reloading...'
             });
           } catch (eApply) {
             var restored = false;
