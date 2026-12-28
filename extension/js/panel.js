@@ -360,6 +360,14 @@
       var pill = el("tm-conn-pill");
       var hdrStatus = el("tm-header-host-status");
       var applyBtn = el("tm-btn-apply");
+      var removeAnimBtn = el("tm-btn-remove-anim");
+      if (removeAnimBtn) {
+        if (!TM.host.isCEP()) {
+          removeAnimBtn.disabled = true;
+        } else {
+          removeAnimBtn.disabled = !sel.hasSelection;
+        }
+      }
 
       var fpsNote =
         sel.connected && sel.fps
@@ -613,6 +621,27 @@
         TM.ui.animations.applySelected();
       });
     var createBtn = el("tm-btn-create");
+    var removeAnimBtn = el("tm-btn-remove-anim");
+    var footerActions = document.querySelector
+      ? document.querySelector(".tm-footer-actions")
+      : null;
+    if (removeAnimBtn) {
+      if (hostId === "PPRO") {
+        // Premiere cannot create new layers — replace dead Create slot with 1-click Remove animation.
+        if (createBtn) createBtn.hidden = true;
+        removeAnimBtn.hidden = false;
+        removeAnimBtn.textContent = "Remove animation";
+      } else if (hostId === "AEFT") {
+        removeAnimBtn.hidden = false;
+        removeAnimBtn.textContent = "Remove";
+        if (footerActions && footerActions.classList) {
+          footerActions.classList.add("is-three");
+        }
+      } else {
+        removeAnimBtn.hidden = true;
+      }
+      removeAnimBtn.addEventListener("click", clearClipKeys);
+    }
     if (createBtn) {
       if (hostId === "PPRO") {
         createBtn.disabled = true;
