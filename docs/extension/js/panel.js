@@ -592,6 +592,44 @@
     var overlay = el("tm-onboarding-overlay");
     var helpBtn = el("tm-btn-help");
     var gotItBtn = el("tm-onboarding-got-it");
+
+    // Track keyboard vs pointer modality so mouse clicks never leave focus rings on buttons.
+    document.addEventListener(
+      "pointerdown",
+      function () {
+        if (document.body && document.body.classList) {
+          document.body.classList.remove("tm-using-keyboard");
+        }
+      },
+      true,
+    );
+    document.addEventListener(
+      "mousedown",
+      function () {
+        if (document.body && document.body.classList) {
+          document.body.classList.remove("tm-using-keyboard");
+        }
+      },
+      true,
+    );
+    document.addEventListener(
+      "keydown",
+      function (ev) {
+        if (
+          ev.key === "Tab" ||
+          ev.key === "ArrowUp" ||
+          ev.key === "ArrowDown" ||
+          ev.key === "ArrowLeft" ||
+          ev.key === "ArrowRight"
+        ) {
+          if (document.body && document.body.classList) {
+            document.body.classList.add("tm-using-keyboard");
+          }
+        }
+      },
+      true,
+    );
+
     if (!overlay) return;
 
     function isSeen() {
@@ -606,18 +644,18 @@
         global.localStorage.setItem(ONBOARD_KEY, "1");
       } catch (e) {}
     }
-    function openOverlay() {
+    function openOverlay(focusBtn) {
       overlay.hidden = false;
-      if (gotItBtn && typeof gotItBtn.focus === "function") {
+      if (focusBtn && gotItBtn && typeof gotItBtn.focus === "function") {
         try {
           gotItBtn.focus();
         } catch (e) {}
       }
     }
-    function closeOverlay() {
+    function closeOverlay(restoreFocus) {
       markSeen();
       overlay.hidden = true;
-      if (helpBtn && typeof helpBtn.focus === "function") {
+      if (restoreFocus && helpBtn && typeof helpBtn.focus === "function") {
         try {
           helpBtn.focus();
         } catch (e) {}
@@ -625,23 +663,27 @@
     }
 
     if (helpBtn) {
-      helpBtn.addEventListener("click", openOverlay);
+      helpBtn.addEventListener("click", function (ev) {
+        openOverlay(ev && ev.detail === 0);
+      });
     }
     if (gotItBtn) {
-      gotItBtn.addEventListener("click", closeOverlay);
+      gotItBtn.addEventListener("click", function (ev) {
+        closeOverlay(ev && ev.detail === 0);
+      });
     }
     overlay.addEventListener("click", function (ev) {
-      if (ev.target === overlay) closeOverlay();
+      if (ev.target === overlay) closeOverlay(false);
     });
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && !overlay.hidden) {
         ev.preventDefault();
-        closeOverlay();
+        closeOverlay(true);
       }
     });
 
     if (!isSeen()) {
-      openOverlay();
+      openOverlay(false);
     }
   }
 
