@@ -1877,10 +1877,14 @@
         card.setAttribute("aria-disabled", "true");
       }
       card.setAttribute("data-id", p.id);
+      var approxNote =
+        cap.backend && cap.backend.fallbackQuality === "Partial Approximation"
+          ? cap.backend.fallbackReason || cap.reason || "Approximation"
+          : "";
       card.title =
         p.name +
         (isAeOnly ? " (AE only)" : "") +
-        (p.description ? " — " + p.description : "");
+        (approxNote ? " — Approx: " + approxNote : p.description ? " — " + p.description : "");
 
       var tagLabel = isAeOnly
         ? "AE only"
@@ -1911,14 +1915,6 @@
           '<span class="tm-card-avail" title="' +
           escapeHtml(cap.reason) +
           '">N/A</span>';
-      } else if (
-        cap.backend &&
-        cap.backend.fallbackQuality === "Partial Approximation"
-      ) {
-        availDot =
-          '<span class="tm-card-avail subtle" title="' +
-          escapeHtml(cap.backend.fallbackReason || cap.reason) +
-          '">Approx</span>';
       } else if (hostId !== "BROWSER" && cap.statusKind === "warn") {
         availDot =
           '<span class="tm-card-avail subtle" title="' +

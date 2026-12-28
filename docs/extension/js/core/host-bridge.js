@@ -147,6 +147,13 @@
   }
 
   TM.host = {
+    detect: function () {
+      detectHost();
+      if (document && document.body) {
+        document.body.setAttribute('data-host', HOST);
+      }
+      return HOST;
+    },
     init: function (cb) {
       detectHost();
       document.body.setAttribute('data-host', HOST);

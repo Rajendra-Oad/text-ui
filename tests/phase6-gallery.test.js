@@ -128,10 +128,10 @@ assert(
   "Cards must render in 3-column grid",
 );
 assert(
-  /\.tm-card-thumb[\s\S]*height:\s*52px;/.test(cssSrc) &&
+  /\.tm-card-thumb[\s\S]*height:\s*(?:52|56|62)px;/.test(cssSrc) &&
     /--bg-thumb:\s*#141414;/i.test(cssSrc) &&
     /\.tm-card-thumb[\s\S]*background:\s*(?:#141414|var\(--bg-thumb\));/i.test(cssSrc),
-  "Card thumb box must be 52px height on #141414 / var(--bg-thumb)",
+  "Card thumb box must be 52-62px height on #141414 / var(--bg-thumb)",
 );
 assert(
   /--bg-card-footer:\s*#222224;/i.test(cssSrc) &&

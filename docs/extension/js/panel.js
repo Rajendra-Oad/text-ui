@@ -33,6 +33,7 @@
     cepActive: false,
   };
   var lastHostText = "";
+  var isConnectingHost = false;
   var globalShortcutsBound = false;
 
   function bindGlobalShortcuts() {
@@ -187,6 +188,29 @@
     });
   }
 
+  var lastRuntimeInfo = null;
+  var lastAutoSelSig = "";
+  var autoPollInFlight = false;
+  var autoPollTimer = null;
+
+  function applySelectionSnapshot(rt, selRes) {
+    TM.selection.updateFromHost(rt, selRes);
+    TM.diagnostics.updateStatus(lastBridgeInfo, rt, TM.selection.getState());
+    var st = TM.selection.getState();
+    var txtInp = el("tm-preview-text");
+    var userEditing = txtInp && document.activeElement === txtInp;
+    if (!userEditing && st.sourceText && st.sourceText !== lastHostText) {
+      lastHostText = st.sourceText;
+      if (txtInp) {
+        txtInp.value = st.sourceText;
+        TM.preview.setText(st.sourceText);
+        if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
+          TM.ui.animations.syncCardText(st.sourceText);
+        }
+      }
+    }
+  }
+
   function refreshHostState() {
     var hostId = TM.host.getHostId();
     if (!TM.host.isCEP()) {
@@ -199,28 +223,59 @@
       return;
     }
     TM.host.callHost("tmGetRuntimeInfo", undefined, function (rt) {
+      if (rt && rt.ok) lastRuntimeInfo = rt;
       var selFn = hostId === "AEFT" ? "ae_readComp" : "tmGetSelection";
       TM.host.callHost(selFn, undefined, function (selRes) {
-        TM.selection.updateFromHost(rt, selRes);
-        TM.diagnostics.updateStatus(
-          lastBridgeInfo,
-          rt,
-          TM.selection.getState(),
-        );
-        var st = TM.selection.getState();
-        if (st.sourceText && st.sourceText !== lastHostText) {
-          lastHostText = st.sourceText;
-          var txtInp = el("tm-preview-text");
-          if (txtInp) {
-            txtInp.value = st.sourceText;
-            TM.preview.setText(st.sourceText);
-            if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
-              TM.ui.animations.syncCardText(st.sourceText);
-            }
-          }
-        }
+        lastAutoSelSig = "";
+        applySelectionSnapshot(rt || lastRuntimeInfo, selRes);
       });
     });
+  }
+
+  function pollSelectionOnce() {
+    if (!TM.host.isCEP() || document.hidden || autoPollInFlight) return;
+    if (!lastRuntimeInfo) {
+      autoPollInFlight = true;
+      TM.host.callHost("tmGetRuntimeInfo", undefined, function (rt) {
+        autoPollInFlight = false;
+        if (rt && rt.ok) {
+          lastRuntimeInfo = rt;
+          pollSelectionOnce();
+        }
+      });
+      return;
+    }
+    var hostId = TM.host.getHostId();
+    var selFn = hostId === "AEFT" ? "ae_readComp" : "tmGetSelection";
+    autoPollInFlight = true;
+    TM.host.callHost(selFn, undefined, function (selRes) {
+      autoPollInFlight = false;
+      if (!selRes) return;
+      var sig = JSON.stringify([
+        !!selRes.ok,
+        selRes.clip || selRes.layer || "",
+        selRes.selectedCount || selRes.graphics || 0,
+        selRes.durationSec || 0,
+        hostId === "AEFT"
+          ? selRes.sourceText || ""
+          : selRes.text && selRes.text.readable
+            ? selRes.text.text
+            : "",
+      ]);
+      if (sig === lastAutoSelSig) return;
+      lastAutoSelSig = sig;
+      applySelectionSnapshot(lastRuntimeInfo, selRes);
+    });
+  }
+
+  function startAutoSelectionSync() {
+    if (!TM.host.isCEP() || typeof global.setInterval !== "function") return;
+    if (autoPollTimer) global.clearInterval(autoPollTimer);
+    autoPollTimer = global.setInterval(pollSelectionOnce, 1200);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) pollSelectionOnce();
+    });
+    global.addEventListener("focus", pollSelectionOnce);
   }
 
   function initResizer() {
@@ -323,15 +378,20 @@
           ")";
       if (hdrStatus) {
         var hid = TM.host.getHostId();
-        hdrStatus.textContent = sel.connected
-          ? hid === "PPRO"
-            ? "Premiere"
-            : hid === "AEFT"
-              ? "After Effects"
-              : hid
-          : TM.host.isCEP()
-            ? "Offline"
-            : "Preview";
+        if (!sel.connected) {
+          hdrStatus.textContent = isConnectingHost
+            ? "Connecting\u2026"
+            : TM.host.isCEP()
+              ? "Offline"
+              : "Preview";
+        } else if (!sel.hasSelection) {
+          hdrStatus.textContent = "No clip";
+        } else if (Number(sel.selectedCount || 0) > 1) {
+          hdrStatus.textContent =
+            Number(sel.selectedCount) + (hid === "AEFT" ? " layers" : " clips");
+        } else {
+          hdrStatus.textContent = hid === "PPRO" ? "Premiere" : hid === "AEFT" ? "After Effects" : hid;
+        }
       }
       if (badge) {
         badge.textContent = sel.compatStatus;
@@ -352,9 +412,11 @@
             ? sel.hasSelection
               ? "ok"
               : "warn"
-            : TM.host.isCEP()
-              ? "err"
-              : "warn");
+            : isConnectingHost
+              ? "connecting"
+              : TM.host.isCEP()
+                ? "err"
+                : "warn");
 
       if (applyBtn) {
         var hostNow = TM.host.getHostId();
@@ -413,38 +475,178 @@
   }
 
   function boot() {
+    // 1. Detect host synchronously (0.1ms) and paint the entire UI immediately so opening never feels stuck.
+    var hostId =
+      typeof TM.host.detect === "function"
+        ? TM.host.detect()
+        : TM.host.getHostId();
+    var caps = TM.capabilities.get(hostId);
+    var inCep = TM.host.isCEP();
+    isConnectingHost = inCep;
+
+    var badge = el("tm-host-badge");
+    if (badge) {
+      badge.textContent = caps.hostLabel;
+      badge.className = "tm-host-badge " + caps.badgeClass;
+    }
+
+    if (inCep) {
+      var hdrInit = el("tm-header-host-status");
+      var dotInit = el("tm-conn-dot");
+      if (hdrInit) hdrInit.textContent = "Connecting\u2026";
+      if (dotInit) dotInit.className = "tm-dot connecting";
+    }
+
+    var modeBar = el("tm-stack-mode");
+    if (modeBar) {
+      modeBar.hidden = false;
+      modeBar.addEventListener("click", function (ev) {
+        var b = ev.target.closest ? ev.target.closest("button") : null;
+        if (!b) return;
+        var btns = modeBar.querySelectorAll("button");
+        for (var i = 0; i < btns.length; i++)
+          btns[i].classList.toggle("active", btns[i] === b);
+        TM.ui.animations.setMode(b.getAttribute("data-mode"));
+      });
+    }
+
+    var applyBtn = el("tm-btn-apply");
+    if (applyBtn) applyBtn.textContent = "Apply to Clip";
+
+    TM.preview.init();
+    TM.diagnostics.init();
+    if (TM.updater && typeof TM.updater.init === "function") {
+      TM.updater.init({ onToast: showToast });
+    }
+    bindSelectionFooter();
+    initResizer();
+
+    var txtInp = el("tm-preview-text");
+    try {
+      var savedTxt = global.localStorage.getItem("tmPreviewText");
+      if (savedTxt && txtInp) txtInp.value = savedTxt;
+    } catch (eT) {}
+    if (txtInp) {
+      TM.preview.setText(txtInp.value);
+      txtInp.addEventListener("input", function () {
+        try {
+          global.localStorage.setItem("tmPreviewText", txtInp.value);
+        } catch (eS) {}
+        TM.preview.setText(txtInp.value);
+        if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
+          TM.ui.animations.syncCardText(txtInp.value);
+        }
+      });
+      txtInp.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === "Escape") txtInp.blur();
+      });
+    }
+
+    var bgGroup = el("tm-bg-group");
+    var colInp = el("tm-preview-color");
+    if (bgGroup) {
+      bgGroup.addEventListener("click", function (ev) {
+        var d = ev.target.closest ? ev.target.closest(".tm-bg-dot") : null;
+        if (!d) return;
+        var all = bgGroup.querySelectorAll(".tm-bg-dot");
+        for (var i = 0; i < all.length; i++)
+          all[i].classList.toggle("active", all[i] === d);
+        var bg = d.getAttribute("data-bg");
+        TM.preview.setBackground(bg);
+        if (
+          bg === "light" &&
+          colInp &&
+          colInp.value.toLowerCase() === "#ffffff"
+        ) {
+          colInp.value = "#141416";
+          var hexEl = el("tm-preview-color-hex");
+          if (hexEl) hexEl.value = "#141416";
+          TM.preview.setTextColor("#141416");
+        }
+      });
+    }
+
+    if (colInp) {
+      colInp.addEventListener("input", function () {
+        var hexOut = el("tm-preview-color-hex");
+        if (hexOut)
+          hexOut.value = String(colInp.value || "#FFFFFF").toUpperCase();
+        TM.preview.setTextColor(colInp.value);
+      });
+    }
+
+    TM.nav.init();
+    TM.nav.onActivate("tools", function () {});
+    TM.nav.onActivate("captions", function () {
+      ensureTabMounted("captions");
+    });
+    TM.nav.onActivate("effects", function () {
+      ensureTabMounted("effects");
+    });
+    TM.nav.onActivate("plugins", function () {
+      ensureTabMounted("plugins");
+    });
+    TM.nav.onActivate("presets", function () {
+      ensureTabMounted("presets");
+    });
+
+    ensureTabMounted("animations");
+    bindGlobalShortcuts();
+    initOnboarding();
+
+    if (el("tm-btn-refresh"))
+      el("tm-btn-refresh").addEventListener("click", refreshHostState);
+    if (el("tm-btn-inspect"))
+      el("tm-btn-inspect").addEventListener("click", inspectActiveClip);
+    if (el("tm-btn-pull-clip"))
+      el("tm-btn-pull-clip").addEventListener("click", pullTextFromClip);
+    if (el("tm-btn-reset"))
+      el("tm-btn-reset").addEventListener("click", function () {
+        TM.ui.animations.reset();
+      });
+    if (el("tm-btn-save"))
+      el("tm-btn-save").addEventListener("click", function () {
+        TM.ui.animations.savePreset();
+      });
+    if (el("tm-btn-apply"))
+      el("tm-btn-apply").addEventListener("click", function () {
+        TM.ui.animations.applySelected();
+      });
+    var createBtn = el("tm-btn-create");
+    if (createBtn) {
+      if (hostId === "PPRO") {
+        createBtn.disabled = true;
+        createBtn.title =
+          "Create Layer is After Effects only — use Apply to Clip in Premiere";
+        createBtn.setAttribute("aria-label", createBtn.title);
+      }
+      createBtn.addEventListener("click", function () {
+        if (TM.host.getHostId() === "AEFT") {
+          TM.ui.animations.buildAELayer();
+        } else if (TM.host.getHostId() !== "PPRO") {
+          showToast(
+            "Create builds new animated text layers in After Effects (or open ... > Presets for MOGRTs).",
+            false,
+          );
+        }
+      });
+    }
+
+    // 2. Connect to Premiere Pro / After Effects asynchronously in the background.
     TM.host.init(function (bridgeInfo) {
       lastBridgeInfo = bridgeInfo;
-      var hostId = TM.host.getHostId();
-      var caps = TM.capabilities.get(hostId);
-
-      var badge = el("tm-host-badge");
-      if (badge) {
-        badge.textContent = caps.hostLabel;
-        badge.className = "tm-host-badge " + caps.badgeClass;
-      }
-
-      var modeBar = el("tm-stack-mode");
-      if (modeBar) {
-        modeBar.hidden = false;
-        modeBar.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b) return;
-          var btns = modeBar.querySelectorAll("button");
-          for (var i = 0; i < btns.length; i++)
-            btns[i].classList.toggle("active", btns[i] === b);
-          TM.ui.animations.setMode(b.getAttribute("data-mode"));
+      isConnectingHost = false;
+      if (TM.presets && TM.presets.syncFromHost) {
+        TM.presets.syncFromHost(TM.host, function () {
+          if (mountedTabs.presets && TM.ui.presets && TM.ui.presets.refresh) {
+            TM.ui.presets.refresh();
+          }
         });
       }
+      refreshHostState();
+      startAutoSelectionSync();
 
-      var applyBtn = el("tm-btn-apply");
-      if (applyBtn) applyBtn.textContent = "Apply to Clip";
-
-      TM.preview.init();
-      TM.diagnostics.init();
-      if (TM.updater && typeof TM.updater.init === "function") {
-        TM.updater.init({ onToast: showToast });
-      }
+      // 3. Defer heavy local font & plugin scanning until idle after host connect.
       if (TM.localScanner && typeof TM.localScanner.scheduleScan === "function") {
         TM.localScanner.scheduleScan(function () {
           if (
@@ -462,128 +664,6 @@
           }
         });
       }
-      bindSelectionFooter();
-      initResizer();
-      if (TM.presets && TM.presets.syncFromHost) {
-        TM.presets.syncFromHost(TM.host, function () {
-          if (mountedTabs.presets && TM.ui.presets && TM.ui.presets.refresh) {
-            TM.ui.presets.refresh();
-          }
-        });
-      }
-
-      var txtInp = el("tm-preview-text");
-      try {
-        var savedTxt = global.localStorage.getItem("tmPreviewText");
-        if (savedTxt && txtInp) txtInp.value = savedTxt;
-      } catch (eT) {}
-      if (txtInp) {
-        TM.preview.setText(txtInp.value);
-        txtInp.addEventListener("input", function () {
-          try {
-            global.localStorage.setItem("tmPreviewText", txtInp.value);
-          } catch (eS) {}
-          TM.preview.setText(txtInp.value);
-          if (TM.ui && TM.ui.animations && TM.ui.animations.syncCardText) {
-            TM.ui.animations.syncCardText(txtInp.value);
-          }
-        });
-        txtInp.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === "Escape") txtInp.blur();
-        });
-      }
-
-      var bgGroup = el("tm-bg-group");
-      var colInp = el("tm-preview-color");
-      if (bgGroup) {
-        bgGroup.addEventListener("click", function (ev) {
-          var d = ev.target.closest ? ev.target.closest(".tm-bg-dot") : null;
-          if (!d) return;
-          var all = bgGroup.querySelectorAll(".tm-bg-dot");
-          for (var i = 0; i < all.length; i++)
-            all[i].classList.toggle("active", all[i] === d);
-          var bg = d.getAttribute("data-bg");
-          TM.preview.setBackground(bg);
-          if (
-            bg === "light" &&
-            colInp &&
-            colInp.value.toLowerCase() === "#ffffff"
-          ) {
-            colInp.value = "#141416";
-            var hexEl = el("tm-preview-color-hex");
-            if (hexEl) hexEl.value = "#141416";
-            TM.preview.setTextColor("#141416");
-          }
-        });
-      }
-
-      if (colInp) {
-        colInp.addEventListener("input", function () {
-          var hexOut = el("tm-preview-color-hex");
-          if (hexOut)
-            hexOut.value = String(colInp.value || "#FFFFFF").toUpperCase();
-          TM.preview.setTextColor(colInp.value);
-        });
-      }
-
-      TM.nav.init();
-      TM.nav.onActivate("tools", function () {});
-      TM.nav.onActivate("captions", function () {
-        ensureTabMounted("captions");
-      });
-      TM.nav.onActivate("effects", function () {
-        ensureTabMounted("effects");
-      });
-      TM.nav.onActivate("plugins", function () {
-        ensureTabMounted("plugins");
-      });
-      TM.nav.onActivate("presets", function () {
-        ensureTabMounted("presets");
-      });
-
-      ensureTabMounted("animations");
-      bindGlobalShortcuts();
-      initOnboarding();
-
-      if (el("tm-btn-refresh"))
-        el("tm-btn-refresh").addEventListener("click", refreshHostState);
-      if (el("tm-btn-inspect"))
-        el("tm-btn-inspect").addEventListener("click", inspectActiveClip);
-      if (el("tm-btn-pull-clip"))
-        el("tm-btn-pull-clip").addEventListener("click", pullTextFromClip);
-      if (el("tm-btn-reset"))
-        el("tm-btn-reset").addEventListener("click", function () {
-          TM.ui.animations.reset();
-        });
-      if (el("tm-btn-save"))
-        el("tm-btn-save").addEventListener("click", function () {
-          TM.ui.animations.savePreset();
-        });
-      if (el("tm-btn-apply"))
-        el("tm-btn-apply").addEventListener("click", function () {
-          TM.ui.animations.applySelected();
-        });
-      var createBtn = el("tm-btn-create");
-      if (createBtn) {
-        if (hostId === "PPRO") {
-          createBtn.disabled = true;
-          createBtn.title =
-            "Create Layer is After Effects only — use Apply to Clip in Premiere";
-          createBtn.setAttribute("aria-label", createBtn.title);
-        }
-        createBtn.addEventListener("click", function () {
-          if (TM.host.getHostId() === "AEFT") {
-            TM.ui.animations.buildAELayer();
-          } else if (TM.host.getHostId() !== "PPRO") {
-            showToast(
-              "Create builds new animated text layers in After Effects (or open ... > Presets for MOGRTs).",
-              false,
-            );
-          }
-        });
-      }
-
-      refreshHostState();
     });
   }
 

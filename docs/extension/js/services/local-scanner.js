@@ -328,9 +328,17 @@
     runScan: runScan,
     scheduleScan: function (onComplete) {
       if (!isLiveCEP() || !getNodeRequire()) return;
-      global.setTimeout(function () {
+      var run = function () {
         runScan({ onComplete: onComplete });
-      }, 120);
+      };
+      // Defer heavy synchronous font/plugin disk scan until after first paint and host handshake.
+      global.setTimeout(function () {
+        if (typeof global.requestIdleCallback === 'function') {
+          global.requestIdleCallback(run, { timeout: 1200 });
+        } else {
+          run();
+        }
+      }, 1500);
     }
   };
 
