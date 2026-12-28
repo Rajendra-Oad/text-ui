@@ -275,7 +275,10 @@
         };
       }
 
-      var liveAdapters = TM.pluginAdapters || (typeof require === 'function' ? require('./plugin-adapters.js') : null);
+      var liveAdapters = TM.pluginAdapters;
+      if (!liveAdapters) {
+        try { liveAdapters = (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require('./plugin-adapters.js') : null; } catch (ePa) { liveAdapters = null; }
+      }
       var backendInfo = liveAdapters ? liveAdapters.selectBackend(preset, options, hostId) : null;
       if (backendInfo && !backendInfo.executable) {
         return {
@@ -304,7 +307,10 @@
         });
       }
       var rtState = runtimeState[hostId];
-      var fxReg = TM.effectRegistry || (typeof require === 'function' ? require('./effect-registry.js') : null);
+      var fxReg = TM.effectRegistry;
+      if (!fxReg) {
+        try { fxReg = (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require('./effect-registry.js') : null; } catch (eFx) { fxReg = null; }
+      }
       var missingFx = [];
       var allRuntimeConfirmed = reqFx.length > 0 && rtState && rtState.discoveryProbed;
 

@@ -1000,6 +1000,29 @@ updater.checkForUpdates({
   offlineDone = true;
   assert.strictEqual(placeholderDone, true);
   console.log('PASS: GitHub Auto-Updater (SemVer, Classification, presets.user.js Preservation, Offline Fallback)');
+
+  // 8. CEP --mixed-context regression: simulate global.require throwing relative to index.html
+  var indexHtmlCep = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
+  var coreScripts = [];
+  var reCore = /<script src="(js\/core\/[^"]+)"><\/script>/g, mCore;
+  while ((mCore = reCore.exec(indexHtmlCep))) coreScripts.push(mCore[1]);
+  assert(coreScripts.indexOf('js/core/evaluator.js') < coreScripts.indexOf('js/core/plugin-adapters.js'), 'evaluator.js must load before plugin-adapters.js in index.html');
+  var cepSb = {
+    window: null, console: console, Math: Math, String: String, Number: Number, Boolean: Boolean, Array: Array, Object: Object, JSON: JSON, RegExp: RegExp, Date: Date, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, isFinite: isFinite,
+    require: function (id) { throw new Error("Cannot find module '" + id + "'"); },
+    TM: {}
+  };
+  cepSb.window = cepSb;
+  vm.createContext(cepSb);
+  ['js/presets.js', 'js/presets.user.js'].concat(coreScripts).forEach(function (rel) {
+    vm.runInContext(fs.readFileSync(path.join(extDir, rel), 'utf8'), cepSb, { filename: rel });
+  });
+  assert(cepSb.TM.pluginAdapters && typeof cepSb.TM.pluginAdapters.selectBackend === 'function', 'TM.pluginAdapters must register cleanly in CEP --mixed-context');
+  assert(cepSb.TM.keyframeGen && cepSb.TM.evaluator && cepSb.TM.registry && cepSb.TM.registry.getAll().length === 92, 'All 92 presets & core modules must boot cleanly in CEP --mixed-context (got keyframeGen=' + !!cepSb.TM.keyframeGen + ' eval=' + !!cepSb.TM.evaluator + ' reg=' + (cepSb.TM.registry ? cepSb.TM.registry.getAll().length : 'missing') + ')');
+  var capChkCep = cepSb.TM.capabilities.validatePresetForHost(cepSb.TM.registry.getById('apple-blur'), {}, 'PPRO');
+  assert(capChkCep && typeof capChkCep.executable === 'boolean', 'capabilities.validatePresetForHost must work cleanly in CEP --mixed-context');
+  console.log('PASS: CEP --mixed-context Load Order & Safe require() Regression (92 presets, 0 errors)');
+
   console.log('ALL PHASE 7 PRODUCTION STABILITY TESTS PASSED.');
 });
 setTimeout(function () {

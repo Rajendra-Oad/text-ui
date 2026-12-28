@@ -2,9 +2,12 @@
   'use strict';
 
   var TM = global.TM = global.TM || {};
-  var easing = TM.easing || (typeof require === 'function' ? require('./easing.js') : null);
-  var evaluator = TM.evaluator || (typeof require === 'function' ? require('./evaluator.js') : null);
-  var adapters = TM.pluginAdapters || (typeof require === 'function' ? require('./plugin-adapters.js') : null);
+  function safeReq(p) {
+    try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+  }
+  var easing = TM.easing || safeReq('./easing.js');
+  var evaluator = TM.evaluator || safeReq('./evaluator.js');
+  var adapters = TM.pluginAdapters || safeReq('./plugin-adapters.js');
 
   var SUPPORTED_FPS = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
 

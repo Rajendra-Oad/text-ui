@@ -2,7 +2,10 @@
   'use strict';
 
   var TM = global.TM = global.TM || {};
-  var segmentation = TM.segmentation || (typeof require === 'function' ? require('./text-segmentation.js') : null);
+  function safeReq(p) {
+    try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+  }
+  var segmentation = TM.segmentation || safeReq('./text-segmentation.js');
 
   function parseSrtTimestamp(ts) {
     // Format: HH:MM:SS,mmm or HH:MM:SS.mmm

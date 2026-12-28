@@ -2,7 +2,10 @@
   'use strict';
 
   var TM = global.TM = global.TM || {};
-  var easing = TM.easing || (typeof require === 'function' ? require('./easing.js') : null);
+  function safeReq(p) {
+    try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+  }
+  var easing = TM.easing || safeReq('./easing.js');
 
   var TRACK_CHANNEL_MAP = {
     posX: 'transform',
@@ -1065,7 +1068,7 @@
 
   function buildGranularPlan(preset, sourceText, scope, params, clipDurationSec) {
     params = params || {};
-    var segmentation = TM.segmentation || (typeof require === 'function' ? require('./text-segmentation.js') : null);
+    var segmentation = TM.segmentation || safeReq('./text-segmentation.js');
     var normScope = (scope === 'letter') ? 'character' : (scope || 'full');
     var segOpts = {
       rangeStart: params.rangeStart,

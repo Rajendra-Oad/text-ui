@@ -2,8 +2,11 @@
   'use strict';
 
   var TM = global.TM = global.TM || {};
-  var schema = TM.schema || (typeof require === 'function' ? require('./preset-schema.js') : null);
-  var phase5 = TM.phase5Library || (typeof require === 'function' ? require('./phase5-library.js') : null);
+  function safeReq(p) {
+    try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+  }
+  var schema = TM.schema || safeReq('./preset-schema.js');
+  var phase5 = TM.phase5Library || safeReq('./phase5-library.js');
 
   // Phase 1 Core Verified-Engine Presets (exact Section 5 definitions + full schema v1)
   var PHASE1_PRESETS = [

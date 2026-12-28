@@ -2,8 +2,11 @@
   'use strict';
 
   var TM = global.TM = global.TM || {};
-  var discovery = TM.pluginDiscovery || (typeof require === 'function' ? require('./plugin-discovery.js') : null);
-  var evaluator = TM.evaluator || (typeof require === 'function' ? require('./evaluator.js') : null);
+  function safeReq(p) {
+    try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+  }
+  var discovery = TM.pluginDiscovery || safeReq('./plugin-discovery.js');
+  var evaluator = TM.evaluator || safeReq('./evaluator.js');
 
   // Abstract normalized animation channels -> candidate plugin parameter matchNames / aliases.
   // Never hardcodes property indices; always resolves against host-discovered parameter descriptors.

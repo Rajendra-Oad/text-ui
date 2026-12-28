@@ -5,11 +5,14 @@
 
   function audit(opts) {
     opts = opts || {};
-    var registry = opts.registry || TM.registry || (typeof require === 'function' ? require('./animation-registry.js') : null);
-    var schema = opts.schema || TM.schema || (typeof require === 'function' ? require('./preset-schema.js') : null);
-    var evaluator = opts.evaluator || TM.evaluator || (typeof require === 'function' ? require('./evaluator.js') : null);
-    var plugDisc = opts.pluginDiscovery || TM.pluginDiscovery || (typeof require === 'function' ? require('./plugin-discovery.js') : null);
-    var plugAdapters = opts.pluginAdapters || TM.pluginAdapters || (typeof require === 'function' ? require('./plugin-adapters.js') : null);
+    function safeReq(p) {
+      try { return (typeof module !== 'undefined' && module.exports && typeof require === 'function') ? require(p) : null; } catch (e) { return null; }
+    }
+    var registry = opts.registry || TM.registry || safeReq('./animation-registry.js');
+    var schema = opts.schema || TM.schema || safeReq('./preset-schema.js');
+    var evaluator = opts.evaluator || TM.evaluator || safeReq('./evaluator.js');
+    var plugDisc = opts.pluginDiscovery || TM.pluginDiscovery || safeReq('./plugin-discovery.js');
+    var plugAdapters = opts.pluginAdapters || TM.pluginAdapters || safeReq('./plugin-adapters.js');
 
     var presets = registry ? registry.getAll() : [];
     var spec60 = (registry && registry.SPEC_60_MAPPING) || [];
