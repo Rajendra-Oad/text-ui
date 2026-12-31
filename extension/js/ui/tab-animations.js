@@ -6,8 +6,8 @@
   var CATEGORIES = [
     { id: "all", label: "All" },
     { id: "saved", label: "Saved" },
-    { id: "spring", label: "Spring" },
-    { id: "viral", label: "Viral" },
+    { id: "spring", label: "Elastic" },
+    { id: "viral", label: "Punchy" },
     { id: "captions", label: "Captions" },
     { id: "slide", label: "Slide" },
     { id: "bounce", label: "Bounce" },
@@ -1162,13 +1162,7 @@
 
   function setSearchOpen(open) {
     state.searchOpen = !!open;
-    var openBtn = document.getElementById("tm-btn-search-open");
-    var pills = document.getElementById("tm-cat-pills");
-    var box = document.getElementById("tm-inline-search-box");
     var inp = document.getElementById("tm-anim-search");
-    if (openBtn) openBtn.hidden = state.searchOpen;
-    if (pills) pills.hidden = state.searchOpen;
-    if (box) box.hidden = !state.searchOpen;
     if (state.searchOpen && inp && typeof inp.focus === "function") {
       inp.focus();
     }
@@ -2772,19 +2766,17 @@
       ? "Active Word Highlight color (Preview & After Effects native; Premiere Whole Graphic is single fill color)"
       : "Highlight active word during playback";
 
-    var catPillsHtml = "";
+    var catOptsHtml = "";
     for (var i = 0; i < CATEGORIES.length; i++) {
       var c = CATEGORIES[i];
-      catPillsHtml +=
-        '<button type="button" class="tm-cat-pill' +
-        (c.id === state.category ? " active" : "") +
-        '" data-cat="' +
+      catOptsHtml +=
+        '<option value="' +
         c.id +
-        '" role="tab" aria-selected="' +
-        (c.id === state.category ? "true" : "false") +
-        '">' +
+        '"' +
+        (c.id === state.category ? " selected" : "") +
+        ">" +
         escapeHtml(c.label) +
-        "</button>";
+        "</option>";
     }
 
     var easeOpts = (TM.easing && TM.easing.UI_OPTIONS) || [
@@ -2857,16 +2849,16 @@
       "" +
       '<div id="tm-gallery-view" class="tm-gallery-view">' +
       '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
-      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
-      '      <button type="button" class="active" data-phase="in">In</button>' +
-      '      <button type="button" data-phase="out">Out</button>' +
-      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
-      '      <button type="button" data-phase="loop">Loop</button>' +
-      "    </div>" +
       '    <div class="tm-seg tm-seg-compact tm-seg-unit" id="tm-target-seg" aria-label="Text unit">' +
       '      <button type="button" data-target="letter">Letter</button>' +
       '      <button type="button" data-target="word">Word</button>' +
       '      <button type="button" data-target="line">Line</button>' +
+      "    </div>" +
+      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
+      '      <button type="button" class="active" data-phase="in">In</button>' +
+      '      <button type="button" data-phase="out">Out</button>' +
+      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
+      '      <button type="button" data-phase="loop" title="Loop" aria-label="Loop">Loop</button>' +
       "    </div>" +
       '    <div class="tm-seg tm-seg-compact tm-seg-speed" id="tm-speed-seg" aria-label="Speed">' +
       '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">0.6x</button>' +
@@ -2875,23 +2867,17 @@
       "    </div>" +
       "  </div>" +
       '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
-      '    <button type="button" class="tm-search-icon-btn" id="tm-btn-search-open" title="Search animations" aria-label="Search animations">' +
-      '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '        <circle cx="7" cy="7" r="4.5" />' +
-      '        <path d="M10.5 10.5L13.5 13.5" />' +
-      "      </svg>" +
-      "    </button>" +
-      '    <div class="tm-cat-pills" id="tm-cat-pills" role="tablist" aria-label="Preset categories">' +
-      catPillsHtml +
-      "</div>" +
-      '    <div class="tm-inline-search-box" id="tm-inline-search-box" hidden>' +
+      '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
       '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '        <circle cx="7" cy="7" r="4.5" />' +
       '        <path d="M10.5 10.5L13.5 13.5" />' +
       "      </svg>" +
-      '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search animations..." aria-label="Search animations" />' +
-      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Close search" aria-label="Close search">&times;</button>' +
+      '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search" aria-label="Search animations" />' +
+      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search">&times;</button>' +
       "    </div>" +
+      '    <select id="tm-cat-select" class="tm-dark-select tm-cat-select" aria-label="Preset category">' +
+      catOptsHtml +
+      "</select>" +
       '    <button type="button" class="tm-customize-btn" id="tm-btn-customize" title="Customize animation parameters">' +
       '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '        <path d="M2.5 4h1.5M7 4h6.5M2.5 8h6.5M12 8h1.5M2.5 12h3M8.5 12h5" />' +
@@ -2899,7 +2885,7 @@
       '        <circle cx="10.5" cy="8" r="1.5" />' +
       '        <circle cx="7" cy="12" r="1.5" />' +
       "      </svg>" +
-      "      <span>Customize</span>" +
+      "      <span>Edit</span>" +
       "    </button>" +
       "  </div>" +
       '  <div class="tm-card-grid" id="tm-anim-grid"></div>' +
@@ -4300,21 +4286,13 @@
         }
       }
       if (galViewEl) galViewEl.hidden = !!state.inspectorOpen;
-      if (inlineSearchEl) inlineSearchEl.hidden = !state.searchOpen;
 
-      var searchOpenBtn = document.getElementById("tm-btn-search-open");
       var searchCloseBtn = document.getElementById("tm-btn-search-close");
       var searchEl = document.getElementById("tm-anim-search");
-      if (searchOpenBtn) {
-        searchOpenBtn.addEventListener("click", function () {
-          setSearchOpen(true);
-        });
-      }
       if (searchCloseBtn) {
         searchCloseBtn.addEventListener("click", function () {
           state.query = "";
           if (searchEl) searchEl.value = "";
-          setSearchOpen(false);
           renderCards();
         });
       }
@@ -4328,26 +4306,15 @@
           if (ev.key === "Escape") {
             state.query = "";
             searchEl.value = "";
-            setSearchOpen(false);
             renderCards();
           }
         });
       }
 
-      var catPills = document.getElementById("tm-cat-pills");
-      if (catPills) {
-        catPills.addEventListener("click", function (ev) {
-          var btn = ev.target.closest
-            ? ev.target.closest(".tm-cat-pill")
-            : null;
-          if (!btn) return;
-          state.category = btn.getAttribute("data-cat") || "all";
-          var allPills = catPills.querySelectorAll(".tm-cat-pill");
-          for (var i = 0; i < allPills.length; i++) {
-            var act = allPills[i] === btn;
-            allPills[i].classList.toggle("active", act);
-            allPills[i].setAttribute("aria-selected", act ? "true" : "false");
-          }
+      var catSelect = document.getElementById("tm-cat-select");
+      if (catSelect) {
+        catSelect.addEventListener("change", function () {
+          state.category = catSelect.value || "all";
           renderCards();
         });
       }

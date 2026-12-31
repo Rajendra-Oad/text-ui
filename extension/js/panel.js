@@ -385,20 +385,20 @@
           sel.compatStatus +
           ")";
       if (hdrStatus) {
-        var hid = TM.host.getHostId();
         if (!sel.connected) {
           hdrStatus.textContent = isConnectingHost
             ? "Connecting\u2026"
             : TM.host.isCEP()
               ? "Offline"
-              : "Preview";
+              : "Select a text clip on the timeline";
         } else if (!sel.hasSelection) {
-          hdrStatus.textContent = "No clip";
+          hdrStatus.textContent = "Select a text clip on the timeline";
         } else if (Number(sel.selectedCount || 0) > 1) {
+          var hid = TM.host.getHostId();
           hdrStatus.textContent =
             Number(sel.selectedCount) + (hid === "AEFT" ? " layers" : " clips");
         } else {
-          hdrStatus.textContent = hid === "PPRO" ? "Premiere" : hid === "AEFT" ? "After Effects" : hid;
+          hdrStatus.textContent = sel.clipName || "Clip selected";
         }
       }
       if (badge) {
@@ -430,7 +430,7 @@
         var hostNow = TM.host.getHostId();
         var batchCnt = Number(sel.selectedCount || 0);
         if (!TM.host.isCEP()) {
-          applyBtn.textContent = "Apply to Clip";
+          applyBtn.textContent = "Apply to clip";
           applyBtn.disabled = true;
           applyBtn.title = "Open inside Premiere Pro or After Effects to apply";
         } else {
@@ -438,8 +438,8 @@
             batchCnt > 1
               ? "Apply to " +
                 batchCnt +
-                (hostNow === "AEFT" ? " Layers" : " Clips")
-              : "Apply to Clip";
+                (hostNow === "AEFT" ? " layers" : " clips")
+              : "Apply to clip";
           applyBtn.disabled = !sel.hasSelection;
           applyBtn.title = sel.hasSelection
             ? batchCnt > 1
@@ -622,39 +622,48 @@
       });
     var createBtn = el("tm-btn-create");
     var removeAnimBtn = el("tm-btn-remove-anim");
-    var footerActions = document.querySelector
-      ? document.querySelector(".tm-footer-actions")
-      : null;
-    if (removeAnimBtn) {
-      if (hostId === "PPRO") {
-        // Premiere cannot create new layers — replace dead Create slot with 1-click Remove animation.
-        if (createBtn) createBtn.hidden = true;
-        removeAnimBtn.hidden = false;
-        removeAnimBtn.textContent = "Remove animation";
-      } else if (hostId === "AEFT") {
-        removeAnimBtn.hidden = false;
-        removeAnimBtn.textContent = "Remove";
-        if (footerActions && footerActions.classList) {
-          footerActions.classList.add("is-three");
+    var moreBtn = el("tm-footer-more-btn");
+    var moreMenu = el("tm-footer-more-menu");
+    function setMoreMenuOpen(open) {
+      if (!moreMenu || !moreBtn) return;
+      moreMenu.hidden = !open;
+      moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    if (moreBtn && moreMenu) {
+      moreBtn.addEventListener("click", function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        setMoreMenuOpen(moreMenu.hidden);
+      });
+      document.addEventListener("click", function (ev) {
+        if (moreMenu.hidden) return;
+        if (!moreMenu.contains(ev.target) && ev.target !== moreBtn) {
+          setMoreMenuOpen(false);
         }
-      } else {
-        removeAnimBtn.hidden = true;
-      }
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !moreMenu.hidden) {
+          setMoreMenuOpen(false);
+        }
+      });
+    }
+    if (removeAnimBtn) {
+      removeAnimBtn.hidden = false;
       removeAnimBtn.addEventListener("click", clearClipKeys);
     }
     if (createBtn) {
       if (hostId === "PPRO") {
         createBtn.disabled = true;
         createBtn.title =
-          "Create Layer is After Effects only — use Apply to Clip in Premiere";
+          "Create text layer is After Effects only — use Apply to clip in Premiere";
         createBtn.setAttribute("aria-label", createBtn.title);
       }
       createBtn.addEventListener("click", function () {
+        setMoreMenuOpen(false);
         if (TM.host.getHostId() === "AEFT") {
           TM.ui.animations.buildAELayer();
         } else if (TM.host.getHostId() !== "PPRO") {
           showToast(
-            "Create builds new animated text layers in After Effects (or open ... > Presets for MOGRTs).",
+            "Create builds new animated text layers in After Effects (or open Settings > Presets for MOGRTs).",
             false,
           );
         }
