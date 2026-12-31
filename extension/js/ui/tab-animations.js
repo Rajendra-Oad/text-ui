@@ -2921,44 +2921,12 @@
       "  </div>" +
       '  <div class="tm-customize-scroll" id="tm-customize-scroll">' +
       '  <div class="tm-cust-pane" id="tm-cust-pane-motion">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Preset</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-inspector-preset-meta">' +
       '    <span class="tm-preset-heading" id="tm-selected-title">Soft Blur</span>' +
       '    <div class="tm-controls-badges"><span id="tm-exec-indicator" class="tm-status-badge disk" hidden>Preview</span></div>' +
       "  </div>" +
       '  <div id="tm-timing-warn" class="tm-warn-banner" hidden></div>' +
-      '  <div class="tm-settings-card" id="tm-core-card">' +
-      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
-      curvePillsHtml +
-      "</div>" +
-      barSliderRow(
-        "tm-row-speed",
-        "Speed",
-        "tm-ctrl-speed",
-        0.25,
-        3,
-        0.05,
-        state.speed,
-      ) +
-      barSliderRow(
-        "tm-row-stagger",
-        "Stagger",
-        "tm-ctrl-stagger",
-        0,
-        0.5,
-        0.005,
-        state.stagger / 1000,
-      ) +
-      '    <div class="tm-order-wrap" id="tm-row-order">' +
-      '      <span class="tm-order-title">Order</span>' +
-      '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
-      '        <button type="button" class="active" data-order="forward">First</button>' +
-      '        <button type="button" data-order="reverse">Last</button>' +
-      '        <button type="button" data-order="center-out">Center</button>' +
-      '        <button type="button" data-order="outside-in">Edges</button>' +
-      '        <button type="button" data-order="random">Random</button>' +
-      "      </div>" +
-      "    </div>" +
-      "  </div>" +
       '  <div id="tm-anim-settings-section">' +
       '    <div class="tm-group-label">ANIMATION SETTINGS</div>' +
       '    <div class="tm-settings-card" id="tm-anim-settings-card">' +
@@ -3255,7 +3223,8 @@
       "</select></div>" +
       "    </div>" +
       "  </div>" +
-      '  <div class="tm-group-label">TIMING</div>' +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Timing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-timing-card">' +
       barSliderRow(
         "tm-row-dur",
@@ -3332,6 +3301,47 @@
         state.kfEase,
       ) +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Curve</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-core-card">' +
+      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
+      curvePillsHtml +
+      "</div>" +
+      barSliderRow(
+        "tm-row-speed",
+        "Speed",
+        "tm-ctrl-speed",
+        0.25,
+        3,
+        0.05,
+        state.speed,
+      ) +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-order-card">' +
+      barSliderRow(
+        "tm-row-stagger",
+        "Stagger",
+        "tm-ctrl-stagger",
+        0,
+        0.5,
+        0.005,
+        state.stagger / 1000,
+      ) +
+      '    <div class="tm-order-wrap" id="tm-row-order">' +
+      '      <span class="tm-order-title">Order</span>' +
+      '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
+      '        <button type="button" class="active" data-order="forward">First</button>' +
+      '        <button type="button" data-order="reverse">Last</button>' +
+      '        <button type="button" data-order="center-out">Center</button>' +
+      '        <button type="button" data-order="outside-in">Edges</button>' +
+      '        <button type="button" data-order="random">Random</button>' +
+      "      </div>" +
+      "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-wiggle-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-wiggle-expand" aria-expanded="false">' +
@@ -3445,9 +3455,10 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-style" hidden>' +
-      '  <div class="tm-group-label">TYPOGRAPHY</div>' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Font</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-text-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-font-family">' +
       '      <span class="tm-bar-label">Font</span>' +
@@ -3503,6 +3514,10 @@
         state.underlineThickness,
       ) +
       "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colours</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-colours-card">' +
       '    <div class="tm-bar-row" id="tm-row-text-color" title="' +
       textColorTitle +
       '">' +
@@ -3528,6 +3543,8 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Stroke and shadow</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-stroke-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-stroke-expand" aria-expanded="false">' +
@@ -3610,6 +3627,8 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Highlight</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-word-hl-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-word-hl" title="' +
       hlTitle +
@@ -3630,8 +3649,9 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Box</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div id="tm-caption-box-section">' +
-      '    <div class="tm-group-label">CAPTION BOX</div>' +
       '    <div class="tm-settings-card" id="tm-caption-box-card">' +
       '      <div class="tm-bar-row" id="tm-row-box-color">' +
       '        <span class="tm-bar-label">Box Color</span>' +
@@ -3664,9 +3684,74 @@
       ) +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-layout" hidden>' +
-      '  <div class="tm-group-label">SPACING</div>' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Position grid</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-layout-card">' +
+      '      <div class="tm-pos-grid-wrap">' +
+      '        <span class="tm-order-title">Anchor Snap</span>' +
+      '        <div class="tm-pos-grid" id="tm-pos-grid" role="group" aria-label="9-Point Position Anchor Grid">' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-left" title="Top-Left" aria-label="Snap Top Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-center" title="Top-Center" aria-label="Snap Top Center" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-right" title="Top-Right" aria-label="Snap Top Right" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="middle-left" title="Middle-Left" aria-label="Snap Middle Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot active" data-anchor="center" title="Center" aria-label="Snap Center" aria-pressed="true" tabindex="0"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="middle-right" title="Middle-Right" aria-label="Snap Middle Right" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-left" title="Bottom-Left" aria-label="Snap Bottom Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-center" title="Bottom-Center" aria-label="Snap Bottom Center" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-right" title="Bottom-Right" aria-label="Snap Bottom Right" aria-pressed="false" tabindex="-1"></button>' +
+      "        </div>" +
+      "      </div>" +
+      barSliderRow(
+        "tm-row-pos-x",
+        "Pos X",
+        "tm-ctrl-pos-x",
+        -960,
+        960,
+        1,
+        state.posX,
+      ) +
+      barSliderRow(
+        "tm-row-pos-y",
+        "Pos Y",
+        "tm-ctrl-pos-y",
+        -540,
+        540,
+        1,
+        state.posY,
+      ) +
+      '    <div class="tm-bar-row" id="tm-row-layout-sync">' +
+      '      <span class="tm-bar-label">Clip Sync</span>' +
+      '      <div class="tm-ul-mode-seg" id="tm-layout-sync-seg" role="group" aria-label="Apply layout position to timeline clip">' +
+      '        <button type="button" class="active" data-sync="clip" aria-pressed="true">Apply to Clip</button>' +
+      '        <button type="button" data-sync="preview" aria-pressed="false">Preview Only</button>' +
+      "      </div>" +
+      "    </div>" +
+      '    <div class="tm-note-wrap" id="tm-layout-sync-note">Keeps existing timeline clip position until Anchor Snap or Pos X/Y is adjusted.</div>' +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Alignment</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-align-card">' +
+      '      <div class="tm-align-col">' +
+      '        <div class="tm-align-seg" id="tm-text-align-seg" role="group" aria-label="Text Alignment">' +
+      '          <button type="button" data-align="left" aria-pressed="false" title="Align Left">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M2 6h5M2 9.25h7"/></svg>' +
+      "            <span>Left</span>" +
+      "          </button>" +
+      '          <button type="button" class="active" data-align="center" aria-pressed="true" title="Align Center">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M3.5 6h5M2.5 9.25h7"/></svg>' +
+      "            <span>Center</span>" +
+      "          </button>" +
+      '          <button type="button" data-align="right" aria-pressed="false" title="Align Right">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M5 6h5M3 9.25h7"/></svg>' +
+      "            <span>Right</span>" +
+      "          </button>" +
+      "        </div>" +
+      "      </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Spacing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-spacing-card">' +
       barSliderRow(
         "tm-row-line-height",
@@ -3704,69 +3789,8 @@
         state.letterGap,
       ) +
       "  </div>" +
-      '  <div class="tm-group-label">LAYOUT &amp; POSITION</div>' +
-      '  <div class="tm-settings-card" id="tm-layout-card">' +
-      '    <div class="tm-align-pos-split">' +
-      '      <div class="tm-align-col">' +
-      '        <span class="tm-order-title">Alignment</span>' +
-      '        <div class="tm-align-seg" id="tm-text-align-seg" role="group" aria-label="Text Alignment">' +
-      '          <button type="button" data-align="left" aria-pressed="false" title="Align Left">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M2 6h5M2 9.25h7"/></svg>' +
-      "            <span>Left</span>" +
-      "          </button>" +
-      '          <button type="button" class="active" data-align="center" aria-pressed="true" title="Align Center">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M3.5 6h5M2.5 9.25h7"/></svg>' +
-      "            <span>Center</span>" +
-      "          </button>" +
-      '          <button type="button" data-align="right" aria-pressed="false" title="Align Right">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M5 6h5M3 9.25h7"/></svg>' +
-      "            <span>Right</span>" +
-      "          </button>" +
-      "        </div>" +
-      "      </div>" +
-      '      <div class="tm-pos-grid-wrap">' +
-      '        <span class="tm-order-title">Anchor Snap</span>' +
-      '        <div class="tm-pos-grid" id="tm-pos-grid" role="group" aria-label="9-Point Position Anchor Grid">' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-left" title="Top-Left" aria-label="Snap Top Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-center" title="Top-Center" aria-label="Snap Top Center" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-right" title="Top-Right" aria-label="Snap Top Right" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="middle-left" title="Middle-Left" aria-label="Snap Middle Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot active" data-anchor="center" title="Center" aria-label="Snap Center" aria-pressed="true" tabindex="0"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="middle-right" title="Middle-Right" aria-label="Snap Middle Right" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-left" title="Bottom-Left" aria-label="Snap Bottom Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-center" title="Bottom-Center" aria-label="Snap Bottom Center" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-right" title="Bottom-Right" aria-label="Snap Bottom Right" aria-pressed="false" tabindex="-1"></button>' +
-      "        </div>" +
-      "      </div>" +
-      "    </div>" +
-      barSliderRow(
-        "tm-row-pos-x",
-        "Pos X",
-        "tm-ctrl-pos-x",
-        -960,
-        960,
-        1,
-        state.posX,
-      ) +
-      barSliderRow(
-        "tm-row-pos-y",
-        "Pos Y",
-        "tm-ctrl-pos-y",
-        -540,
-        540,
-        1,
-        state.posY,
-      ) +
-      '    <div class="tm-bar-row" id="tm-row-layout-sync">' +
-      '      <span class="tm-bar-label">Clip Sync</span>' +
-      '      <div class="tm-ul-mode-seg" id="tm-layout-sync-seg" role="group" aria-label="Apply layout position to timeline clip">' +
-      '        <button type="button" class="active" data-sync="clip" aria-pressed="true">Apply to Clip</button>' +
-      '        <button type="button" data-sync="preview" aria-pressed="false">Preview Only</button>' +
-      "      </div>" +
-      "    </div>" +
-      '    <div class="tm-note-wrap" id="tm-layout-sync-note">Keeps existing timeline clip position until Anchor Snap or Pos X/Y is adjusted.</div>' +
-      "  </div>" +
-      '  <div class="tm-group-label">CAPTIONS &amp; WRAP</div>' +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Wrap and safe margin</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-caption-wrap-card">' +
       barSliderRow(
         "tm-row-max-words",
@@ -3796,6 +3820,7 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       "  </div>" +
       "</div>"

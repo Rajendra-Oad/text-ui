@@ -2275,6 +2275,50 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     color: var(--text-primary);
 }
 
+/* Collapsible Inspector Group Sections */
+.tm-group-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    min-width: 0;
+}
+.tm-group-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+    list-style: none;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    user-select: none;
+}
+.tm-group-summary::-webkit-details-marker {
+    display: none;
+}
+.tm-group-summary:hover {
+    color: var(--text-primary);
+}
+.tm-group-chevron {
+    display: inline-block;
+    font-size: 11px;
+    transition: transform 120ms ease;
+}
+.tm-group-details[open] > .tm-group-summary .tm-group-chevron {
+    transform: rotate(90deg);
+}
+.tm-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+}
+
 /* Collapsible Toggle Cards (Wiggle / Motion Blur / More Settings) */
 .tm-toggle-card {
     background: var(--bg-surface);
