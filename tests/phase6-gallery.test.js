@@ -152,16 +152,14 @@ assert(
 );
 assert(
   /--bg-segment-active:\s*#3a3d41;/i.test(cssSrc) &&
-    /\.tm-seg-compact button\.active[\s\S]*border-radius:\s*0;[\s\S]*box-shadow:\s*none;/i.test(
+    /\.tm-seg-compact button\.active[\s\S]*border-radius:\s*4px;[\s\S]*color:\s*var\(--accent\);/i.test(
       cssSrc,
     ),
-  "Active compact segment item must use a flat highlight with 0 border-radius and no underline",
+  "Active compact segment item must use a raised 4px tactile switch cap with amber text",
 );
 assert(
-  /\.tm-cat-pill\.active[\s\S]*box-shadow:\s*inset 0 -2px 0 var\(--accent\);/i.test(
-    cssSrc,
-  ),
-  "Active category pill must use an amber underline",
+  /\.tm-cat-pill\.active[\s\S]*color:\s*var\(--accent\);/i.test(cssSrc),
+  "Active category pill must use raised tactile switch styling with amber text",
 );
 assert(
   /\.tm-stage[\s\S]*height:\s*170px;/i.test(cssSrc),
