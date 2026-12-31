@@ -1889,7 +1889,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-text-case-seg button.active,
 .tm-text-case-seg button.active:hover {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-weight: 600;
 }
 
@@ -2096,6 +2096,19 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     border-color: var(--border-focus);
 }
 
+.tm-bar-track-wrap.is-bipolar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.35);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
 .tm-bar-fill {
     position: absolute;
     left: 0;
@@ -2106,6 +2119,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     border-radius: var(--radius-btn);
     box-shadow: none;
     pointer-events: none;
+    z-index: 0;
 }
 
 .tm-bar-thumb {
@@ -3036,7 +3050,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     background-color: var(--accent-blue);
     background-image: var(--btn-blue-grad);
     border-color: rgba(255, 255, 255, 0.18);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-weight: 600;
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.22),
@@ -3415,7 +3429,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     background: var(--accent-blue);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: var(--radius-sm);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-size: var(--font-label);
     font-weight: 600;
     cursor: pointer;
@@ -3564,7 +3578,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-ul-mode-seg button.active,
 .tm-ul-mode-seg button.active:hover {
     background: var(--accent-blue);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-weight: 600;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
@@ -3606,7 +3620,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-bg-dot.active,
 .tm-bg-dot.active:hover {
     background: var(--accent-blue);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-weight: 600;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }

@@ -10,19 +10,53 @@
     return d;
   }
 
+  function computeBarFillStyle(min, max, val) {
+    var span = max - min || 1;
+    var pct = Math.max(0, Math.min(100, ((val - min) / span) * 100));
+    var isBipolar = min < 0 && max > 0;
+    var leftPct = 0;
+    var widthPct = pct;
+    if (isBipolar) {
+      var zeroPct = Math.max(0, Math.min(100, ((0 - min) / span) * 100));
+      if (val === 0) {
+        leftPct = zeroPct;
+        widthPct = 0;
+      } else if (val > 0) {
+        leftPct = zeroPct;
+        widthPct = Math.max(0, pct - zeroPct);
+      } else {
+        leftPct = pct;
+        widthPct = Math.max(0, zeroPct - pct);
+      }
+    }
+    return {
+      isBipolar: isBipolar,
+      pct: pct,
+      leftStr: leftPct.toFixed(2) + '%',
+      widthStr: widthPct.toFixed(2) + '%',
+      thumbLeft: 'calc(' + pct.toFixed(2) + '% - ' + (pct * 0.03).toFixed(2) + 'px)'
+    };
+  }
+
   function paintRange(input, displayVal) {
     if (!input) return;
     var min = Number(input.min) || 0;
     var max = Number(input.max) || 100;
     var val = Number(input.value) || 0;
-    var pct = Math.max(0, Math.min(100, ((val - min) / (max - min || 1)) * 100));
+    var geom = computeBarFillStyle(min, max, val);
     var id = input.id;
     var fillEl = id ? document.getElementById(id + '-fill') : null;
     var thumbEl = id ? document.getElementById(id + '-thumb') : null;
     if (fillEl || thumbEl) {
-      if (fillEl && fillEl.style) fillEl.style.width = pct.toFixed(2) + '%';
+      if (fillEl && fillEl.style) {
+        fillEl.style.left = geom.leftStr;
+        fillEl.style.width = geom.widthStr;
+      }
+      if (fillEl && fillEl.parentNode && fillEl.parentNode.classList) {
+        fillEl.parentNode.classList.toggle('is-bipolar', geom.isBipolar);
+      }
       if (thumbEl && thumbEl.style) {
-        thumbEl.style.left = 'calc(' + pct.toFixed(2) + '% - ' + (pct * 0.03).toFixed(2) + 'px)';
+        thumbEl.style.left = geom.thumbLeft;
       }
       if (displayVal !== undefined && id) {
         var rdEl = document.getElementById(id + '-readout');
@@ -31,7 +65,7 @@
       return;
     }
     if (input.style) {
-      input.style.background = 'linear-gradient(to right, #2B82F6 0%, #2B82F6 ' + pct + '%, #262629 ' + pct + '%, #262629 100%)';
+      input.style.background = 'linear-gradient(to right, #f2b33d 0%, #f2b33d ' + geom.pct + '%, #262629 ' + geom.pct + '%, #262629 100%)';
     }
   }
 
@@ -55,18 +89,16 @@
     var max = opts.max !== undefined ? Number(opts.max) : 100;
     var step = opts.step !== undefined ? Number(opts.step) : 1;
     var val = opts.value !== undefined ? Number(opts.value) : min;
-    var pct = Math.max(0, Math.min(100, ((val - min) / (max - min || 1)) * 100));
-    var pctStr = pct.toFixed(2) + '%';
-    var thumbLeft = 'calc(' + pctStr + ' - ' + (pct * 0.03).toFixed(2) + 'px)';
+    var geom = computeBarFillStyle(min, max, val);
     var formatted = typeof opts.format === 'function' ? opts.format(val) : defaultFormat(val, opts.unit, opts.decimals);
     var safeEsc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
 
     return '' +
       '<div class="tm-bar-row" id="' + safeEsc(rowId) + '">' +
       '  <span class="tm-bar-label" title="' + safeEsc(label) + '">' + safeEsc(label) + '</span>' +
-      '  <div class="tm-bar-track-wrap">' +
-      '    <div class="tm-bar-fill" id="' + safeEsc(id) + '-fill" style="width:' + pctStr + '"></div>' +
-      '    <div class="tm-bar-thumb" id="' + safeEsc(id) + '-thumb" style="left:' + thumbLeft + '"></div>' +
+      '  <div class="tm-bar-track-wrap' + (geom.isBipolar ? ' is-bipolar' : '') + '">' +
+      '    <div class="tm-bar-fill" id="' + safeEsc(id) + '-fill" style="left:' + geom.leftStr + ';width:' + geom.widthStr + '"></div>' +
+      '    <div class="tm-bar-thumb" id="' + safeEsc(id) + '-thumb" style="left:' + geom.thumbLeft + '"></div>' +
       '    <input id="' + safeEsc(id) + '" class="tm-bar-range tm-range" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + safeEsc(label) + '"/>' +
       '  </div>' +
       '  <input id="' + safeEsc(id) + '-readout" class="tm-bar-readout" type="text" value="' + safeEsc(formatted) + '" aria-label="' + safeEsc(label) + ' value"/>' +

@@ -1143,7 +1143,8 @@
     }
     for (var i = 0; i < btns.length; i++) {
       var t = btns[i].getAttribute("data-target");
-      var active = t === state.targeting;
+      var active =
+        t === state.targeting || (state.targeting === "full" && t === "line");
       btns[i].classList.toggle("active", active);
       if (TM.segmentation && typeof TM.segmentation.segment === "function") {
         var norm = t === "letter" ? "character" : t;
@@ -2878,7 +2879,7 @@
       '        <path d="M10.5 10.5L13.5 13.5" />' +
       "      </svg>" +
       '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search" aria-label="Search animations" />' +
-      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search">&times;</button>' +
+      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search" hidden>&times;</button>' +
       "    </div>" +
       '    <select id="tm-cat-select" class="tm-dark-select tm-cat-select" aria-label="Preset category">' +
       catOptsHtml +
@@ -3515,7 +3516,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colours</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colors</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-colours-card">' +
       '    <div class="tm-bar-row" id="tm-row-text-color" title="' +
       textColorTitle +
@@ -4318,16 +4319,23 @@
 
       var searchCloseBtn = document.getElementById("tm-btn-search-close");
       var searchEl = document.getElementById("tm-anim-search");
+      function syncSearchClearBtn() {
+        if (!searchCloseBtn) return;
+        searchCloseBtn.hidden = !(searchEl && searchEl.value && searchEl.value.length > 0);
+      }
+      syncSearchClearBtn();
       if (searchCloseBtn) {
         searchCloseBtn.addEventListener("click", function () {
           state.query = "";
           if (searchEl) searchEl.value = "";
+          syncSearchClearBtn();
           renderCards();
         });
       }
       if (searchEl) {
         searchEl.addEventListener("input", function () {
           state.query = searchEl.value || "";
+          syncSearchClearBtn();
           if (searchTimer) global.clearTimeout(searchTimer);
           searchTimer = global.setTimeout(renderCards, 90);
         });
@@ -4335,6 +4343,7 @@
           if (ev.key === "Escape") {
             state.query = "";
             searchEl.value = "";
+            syncSearchClearBtn();
             renderCards();
           }
         });

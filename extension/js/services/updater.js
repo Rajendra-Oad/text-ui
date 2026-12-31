@@ -836,11 +836,27 @@
     var progLbl = el('tm-update-progress-label');
     var actBtn = el('tm-update-action');
     var laterBtn = el('tm-update-later');
+    var clamped = Math.max(0, Math.min(100, Number(pct) || 0));
     if (progWrap) progWrap.hidden = false;
-    if (progFill) progFill.style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + '%';
-    if (progLbl) progLbl.textContent = labelText || ('Updating ' + Math.round(Number(pct) || 0) + '%...');
-    if (actBtn) actBtn.disabled = true;
-    if (laterBtn) laterBtn.disabled = true;
+    if (progFill) progFill.style.width = clamped + '%';
+    if (progLbl) progLbl.textContent = labelText || ('Updating ' + Math.round(clamped) + '%...');
+    if (actBtn) {
+      if (clamped >= 100) {
+        actBtn.disabled = false;
+        actBtn.textContent = 'Reload Panel';
+        actBtn.setAttribute('data-mode', 'reload');
+      } else {
+        if (!actBtn.getAttribute('data-prev-label')) {
+          actBtn.setAttribute('data-prev-label', actBtn.textContent || 'Update Now');
+        }
+        actBtn.disabled = true;
+        actBtn.textContent = 'Updating...';
+      }
+    }
+    if (laterBtn) {
+      laterBtn.hidden = true;
+      laterBtn.disabled = true;
+    }
   }
 
   function resetBannerProgress() {
@@ -852,8 +868,18 @@
     if (progWrap) progWrap.hidden = true;
     if (progFill) progFill.style.width = '0%';
     if (progLbl) progLbl.textContent = '';
-    if (actBtn) actBtn.disabled = false;
-    if (laterBtn) laterBtn.disabled = false;
+    if (actBtn) {
+      actBtn.disabled = false;
+      var prev = actBtn.getAttribute('data-prev-label');
+      if (prev) {
+        actBtn.textContent = prev;
+        actBtn.removeAttribute('data-prev-label');
+      }
+    }
+    if (laterBtn) {
+      laterBtn.hidden = false;
+      laterBtn.disabled = false;
+    }
   }
 
   function showBanner(info) {
@@ -932,9 +958,15 @@
   }
 
   function handleActionClick() {
-    if (!activeUpdate || isUpdating) return;
     var actBtn = el('tm-update-action');
     var mode = actBtn ? actBtn.getAttribute('data-mode') : 'download';
+    if (mode === 'reload') {
+      if (global.location && typeof global.location.reload === 'function') {
+        global.location.reload();
+      }
+      return;
+    }
+    if (!activeUpdate || isUpdating) return;
     if (mode !== 'auto') {
       openReleaseUrl(activeUpdate.releaseUrl);
       return;
@@ -955,13 +987,8 @@
           return;
         }
         if (res && res.ok) {
-          setBannerProgress(100, res.message || ('Updated to v' + res.version + ' — Reloading...'));
-          callbacks.onToast(res.message || ('Updated to v' + res.version + ' — Reloading...'), false);
-          global.setTimeout(function () {
-            if (global.location && typeof global.location.reload === 'function') {
-              global.location.reload();
-            }
-          }, 900);
+          setBannerProgress(100, res.message || ('Updated to v' + res.version + ' — Ready to reload'));
+          callbacks.onToast(res.message || ('Updated to v' + res.version + ' — Click Reload Panel'), false);
         } else {
           resetBannerProgress();
           var errMsg = (res && res.error ? res.error : 'Update failed.') +
@@ -1057,6 +1084,8 @@
     performUpdate: performUpdate,
     showBanner: showBanner,
     hideBanner: hideBanner,
+    setBannerProgress: setBannerProgress,
+    resetBannerProgress: resetBannerProgress,
     openReleaseUrl: openReleaseUrl,
     init: function (opts) {
       if (opts && typeof opts.onToast === 'function') {
