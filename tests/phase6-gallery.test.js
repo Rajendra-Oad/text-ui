@@ -33,19 +33,19 @@ assert(
 );
 assert(
   panelSrc.indexOf(
-    "Create Layer is After Effects only — use Apply to Clip in Premiere",
+    "Create text layer is After Effects only — use Apply to clip in Premiere",
   ) !== -1,
-  "Premiere Create button must explain that Create Layer is After Effects only",
+  "Premiere Create button must explain that Create text layer is After Effects only",
 );
 assert(
   /createBtn\.disabled\s*=\s*true/.test(panelSrc),
   "Premiere Create button must be disabled instead of acting as a dead toast button",
 );
 
-// 1. Structural & Aesthetic Gates (Asteria Phase 1 Design System Tokens & App Shell + Functional Integrity)
+// 1. Structural & Aesthetic Gates (Glyphbeat Cutting-Room Design Tokens & App Shell + Functional Integrity)
 assert(
-  htmlSrc.indexOf(">Text UI<") !== -1,
-  "Header must render Text UI brand title",
+  htmlSrc.indexOf(">Glyphbeat<") !== -1,
+  "Header must render Glyphbeat brand title",
 );
 assert(
   htmlSrc.indexOf('id="tm-conn-dot"') !== -1 &&
@@ -86,28 +86,30 @@ assert(
   "Text input row must include embedded Clip pull button",
 );
 assert(
-  />\s*Apply to Clip\s*</.test(htmlSrc) && />\s*Create\s*</.test(htmlSrc),
-  "Sticky footer must render Apply to Clip & Create",
+  />\s*Apply to clip\s*</.test(htmlSrc) &&
+    />\s*Create text layer\s*</.test(htmlSrc) &&
+    />\s*Remove animation\s*</.test(htmlSrc),
+  "Sticky footer must render Apply to clip, Remove animation, and Create text layer in menu",
 );
 assert(
-  !/<svg[^>]*class="[^"]*graph/i.test(htmlSrc),
-  "No unnecessary graph/timeline editor allowed",
+  htmlSrc.indexOf('id="tm-timeline-strip"') !== -1 &&
+    htmlSrc.indexOf('id="tm-tl-blocks"') !== -1 &&
+    htmlSrc.indexOf('id="tm-tl-playhead"') !== -1 &&
+    htmlSrc.indexOf('id="tm-tl-timecode"') !== -1,
+  "24px timeline strip must render blocks, playhead, and timecode elements",
 );
 
 assert(
-  /\.tm-stage-progress[\s\S]*height:\s*3px;[\s\S]*background:\s*#2C2C2E;/i.test(
-    cssSrc,
-  ),
-  "Preview progress track must be a 3px #2C2C2E bar",
-);
-assert(
-  /\.tm-stage-progress-bar[\s\S]*background:\s*#2B82F6;/i.test(cssSrc),
-  "Preview progress fill must use #2B82F6",
+  /\.tm-timeline-strip[\s\S]*height:\s*24px;/.test(cssSrc) &&
+    /\.tm-tl-playhead[\s\S]*width:\s*2px;[\s\S]*background:\s*var\(--accent\);/i.test(
+      cssSrc,
+    ),
+  "Timeline strip must be 24px high with a 2px amber playhead",
 );
 assert(
   /\.tm-stage-keyframe-marker[\s\S]*width:\s*1\.5px;/.test(cssSrc) &&
     /\.tm-stage-keyframe-span/.test(cssSrc),
-  "Keyframe windows must be styled as flush hairline ticks and tinted track spans",
+  "Keyframe windows must retain hairline ticks and span hooks",
 );
 assert(
   /\[role="slider"\]:focus-visible/.test(cssSrc) &&
@@ -115,64 +117,72 @@ assert(
   "Custom sliders and button-like controls must retain visible keyboard focus",
 );
 assert(
-  /--bg-app:\s*#18181A/i.test(cssSrc) && /--bg-stage:\s*#111111/i.test(cssSrc),
-  "Asteria dark tokens must be defined on :root",
+  /--bg-app:\s*#1f2022/i.test(cssSrc) &&
+    /--bg-stage:\s*#0e0f10/i.test(cssSrc) &&
+    /--bg-surface:\s*#2a2c2f/i.test(cssSrc) &&
+    /--bg-elevated:\s*#3a3d41/i.test(cssSrc),
+  "Glyphbeat cutting-room surface tokens must be defined on :root",
 );
 assert(
-  /--accent-blue:\s*#1d64d8/i.test(cssSrc) &&
-    /--danger-text:\s*#FF453A/i.test(cssSrc),
-  "Accent blue and danger tokens must match WCAG dark studio spec",
+  /--accent:\s*#f2b33d/i.test(cssSrc) &&
+    /--accent-ink:\s*#17120a/i.test(cssSrc) &&
+    /--danger-text:\s*#ff6961/i.test(cssSrc),
+  "Amber accent, ink-on-accent, and danger tokens must match Glyphbeat spec",
 );
 assert(
-  /grid-template-columns:\s*repeat\(3,\s*1fr\)/.test(cssSrc),
-  "Cards must render in 3-column grid",
+  /\.tm-anim-card[\s\S]*flex-direction:\s*row;[\s\S]*height:\s*48px;/.test(
+    cssSrc,
+  ),
+  "Preset items must render as 48px horizontal rows",
 );
 assert(
-  /\.tm-card-thumb[\s\S]*height:\s*(?:52|56|62)px;/.test(cssSrc) &&
-    /--bg-thumb:\s*#141414;/i.test(cssSrc) &&
-    /\.tm-card-thumb[\s\S]*background:\s*(?:#141414|var\(--bg-thumb\));/i.test(cssSrc),
-  "Card thumb box must be 52-62px height on #141414 / var(--bg-thumb)",
+  /\.tm-card-thumb[\s\S]*width:\s*80px;[\s\S]*background:\s*var\(--bg-stage\);/i.test(
+    cssSrc,
+  ),
+  "Row sample box must be 80px wide on var(--bg-stage)",
 );
 assert(
-  /--bg-card-footer:\s*#222224;/i.test(cssSrc) &&
-    /\.tm-card-name[\s\S]*color:\s*#9A9A9E;[\s\S]*background:\s*(?:#222224|var\(--bg-card-footer\));/i.test(
+  /--bg-card-footer:\s*#25272a;/i.test(cssSrc) &&
+    /\.tm-card-name[\s\S]*color:\s*var\(--text-primary\);/i.test(cssSrc),
+  "Row label must use var(--text-primary) cleanly",
+);
+assert(
+  /\.tm-anim-card\.active[\s\S]*inset 3px 0 0 var\(--accent\);/i.test(cssSrc),
+  "Selected row must use a 3px amber left edge",
+);
+assert(
+  /--bg-segment-active:\s*#3a3d41;/i.test(cssSrc) &&
+    /\.tm-seg-compact button\.active[\s\S]*box-shadow:\s*inset 0 -2px 0 var\(--accent\);/i.test(
       cssSrc,
     ),
-  "Card footer must use #222224 / var(--bg-card-footer) background and #9A9A9E single-line text",
+  "Active compact segment item must use an amber underline",
 );
 assert(
-  /\.tm-anim-card\.active[\s\S]*border:\s*1\.5px solid (?:#2B82F6|var\(--accent-blue\));/i.test(cssSrc),
-  "Selected card border must be 1.5px solid accent blue",
-);
-assert(
-  /--bg-segment-active:\s*#3a3a3c;/i.test(cssSrc) &&
-    /\.tm-seg-compact button\.active[\s\S]*background:\s*(?:#3A3A3C|var\(--bg-segment-active\));/i.test(cssSrc),
-  "Active compact segment pill must use #3A3A3C / var(--bg-segment-active)",
-);
-assert(
-  /\.tm-cat-pill\.active[\s\S]*background:\s*(?:#1d64d8|#2B82F6|var\(--accent(?:-blue)?\));/i.test(cssSrc),
-  "Active category pill must use accent blue token",
+  /\.tm-cat-pill\.active[\s\S]*box-shadow:\s*inset 0 -2px 0 var\(--accent\);/i.test(
+    cssSrc,
+  ),
+  "Active category pill must use an amber underline",
 );
 assert(
   /\.tm-stage[\s\S]*height:\s*170px;/i.test(cssSrc),
   "Preview stage area must be 170px high",
 );
 assert(
-  /\.tm-curve-pill\.active[\s\S]*background:\s*#FFFFFF;[\s\S]*color:\s*#111111;/i.test(
+  /\.tm-curve-pill\.active[\s\S]*background:\s*var\(--accent\);[\s\S]*color:\s*var\(--accent-ink\);/i.test(
     cssSrc,
   ),
-  "Active curve pill must use #FFFFFF background and #111111 text",
+  "Active curve pill must use amber accent background and dark ink",
 );
 assert(
   /\.tm-bar-row[\s\S]*grid-template-columns:\s*84px 1fr 56px;/.test(cssSrc),
   "Bar slider row must use 84px 1fr 56px 3-col layout",
 );
 assert(
-  /--bg-track:\s*#121214;/i.test(cssSrc) &&
-    /\.tm-bar-track-wrap[\s\S]*height:\s*22px;[\s\S]*background:\s*(?:#121214|var\(--bg-track\));/i.test(
+  /--bg-track:\s*#151618;/i.test(cssSrc) &&
+    /\.tm-bar-track-wrap[\s\S]*height:\s*22px;[\s\S]*background:\s*(?:#151618|var\(--bg-track\));/i.test(
       cssSrc,
     ),
-  "Bar slider track must be 22px high on #121214 / var(--bg-track)",
+  "Bar slider track must be 22px high on var(--bg-track)",
 );
 assert(
   /\.tm-bar-thumb[\s\S]*width:\s*3px;[\s\S]*background:\s*#FFFFFF;/i.test(
@@ -181,8 +191,8 @@ assert(
   "Bar slider thumb must be 3px #FFFFFF vertical bar",
 );
 assert(
-  /\.tm-bar-readout[\s\S]*color:\s*#4B96FF;/i.test(cssSrc),
-  "Bar slider readout must use #4B96FF tabular numbers",
+  /\.tm-bar-readout[\s\S]*color:\s*var\(--accent\);/i.test(cssSrc),
+  "Bar slider readout must use amber accent tabular numbers",
 );
 assert(
   /\.tm-ios-switch[\s\S]*\.tm-ios-slider/.test(cssSrc),
@@ -401,7 +411,7 @@ vm.createContext(ctx);
 });
 
 // 3. Initial Wireframe & Phase 3 Bar Readout Verification
-assert.strictEqual(idMap["tm-selected-title"].textContent, "Apple Blur");
+assert.strictEqual(idMap["tm-selected-title"].textContent, "Soft Blur");
 assert.strictEqual(idMap["tm-ctrl-dur-readout"].value, "0.65 s");
 assert.strictEqual(idMap["tm-ctrl-stagger-readout"].value, "0.035 s");
 assert.strictEqual(idMap["tm-ctrl-speed-readout"].value, "1x");
@@ -547,27 +557,14 @@ assert.strictEqual(
 );
 assert.strictEqual(idMap["tm-customize-view"].hidden, true);
 
-idMap["tm-btn-search-open"]._trigger("click");
-assert.strictEqual(
-  idMap["tm-inline-search-box"].hidden,
-  false,
-  "Search button must expand inline search box",
-);
-assert.strictEqual(
-  idMap["tm-cat-pills"].hidden,
-  true,
-  "Search button must hide category pills",
-);
+assert(idMap["tm-cat-select"], "Category dropdown must exist");
+idMap["tm-anim-search"].value = "blur";
+idMap["tm-anim-search"]._trigger("input");
 idMap["tm-btn-search-close"]._trigger("click");
 assert.strictEqual(
-  idMap["tm-inline-search-box"].hidden,
-  true,
-  "Clear search button must close inline search",
-);
-assert.strictEqual(
-  idMap["tm-cat-pills"].hidden,
-  false,
-  "Clear search button must restore category pills",
+  idMap["tm-anim-search"].value,
+  "",
+  "Clear search button must clear the search input",
 );
 
 // 7. Settings Gear & Navigation Subtabs (Full-Panel Settings -> Effects / Plugins / Presets -> Back to Animations)
@@ -908,8 +905,8 @@ assert(
   "Dynamic viewport height 100dvh must follow 100vh fallback on .tm-shell",
 );
 assert(
-  /oklch\(/.test(cssSrc) && /in oklch/.test(cssSrc),
-  "OKLCH palette and OKLCH gradients must be present with sRGB fallbacks",
+  /oklch\(/.test(cssSrc) && !/oklch\(0\.61 0\.205 258\)/.test(cssSrc),
+  "OKLCH status colors must remain without leftover blue UI accent overrides",
 );
 assert(
   /mask-image:\s*linear-gradient\(/.test(cssSrc),
@@ -920,7 +917,7 @@ assert(
   "Multiply depth shading must be present",
 );
 assert(
-  /--border-alpha:\s*rgba\(255,\s*255,\s*255,\s*0\.14\)/.test(cssSrc),
+  /--border-alpha:\s*rgba\(255,\s*255,\s*255,\s*0\.1\)/.test(cssSrc),
   "Translucent alpha borders must be defined",
 );
 assert(
@@ -932,13 +929,9 @@ assert(
   "Curve presets must use 24px desktop hit-target height",
 );
 assert(
-  /--radius-btn:\s*7px;/.test(cssSrc) &&
-    /\.tm-cat-pill[\s\S]*border-radius:\s*var\(--radius-btn\);/.test(cssSrc),
-  "Category scroll pills and buttons must share unified --radius-btn (7px) radius",
-);
-assert(
-  /\.tm-cat-pills[\s\S]*transparent 0%,\s*#000 10px/.test(cssSrc),
-  "Category scroll row must fade on both left and right edges",
+  /--radius-btn:\s*6px;/.test(cssSrc) &&
+    /\.tm-cat-select[\s\S]*border-radius:\s*var\(--radius-btn\);/.test(cssSrc),
+  "Category select and controls must share unified --radius-btn (6px) radius",
 );
 assert(
   /\.tm-back-btn span[\s\S]*display:\s*none;/.test(cssSrc),
@@ -963,6 +956,6 @@ assert(
 );
 
 console.log(
-  "PASS: Phase 1-4 Asteria Shell, Gallery, Curves, Bar Sliders, Typography, Spacing, Layout, Keyframes & Presets",
+  "PASS: Glyphbeat Shell, Timeline Strip, 48px Rows, Category Select, Inspector Groups, Typography, Layout, Keyframes & Presets",
 );
 console.log("ALL PHASE 6 GALLERY TESTS PASSED.");

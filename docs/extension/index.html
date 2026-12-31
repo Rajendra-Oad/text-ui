@@ -4,28 +4,28 @@
         <meta charset="utf-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Text UI</title>
+        <title>Glyphbeat</title>
         <link rel="icon" href="data:," />
         <link rel="stylesheet" href="css/studio.css" />
     </head>
     <body data-host="BROWSER">
         <div class="tm-shell" id="tm-shell">
-            <!-- Top Header (38px height): Text UI | Host Status + Diagnostics (...) -->
+            <!-- Top Header (38px height): Glyphbeat | Clip Status + Help + Settings -->
             <header class="tm-header">
                 <div class="tm-brand">
-                    <span class="tm-brand-title">Text UI</span>
+                    <span class="tm-brand-title">Glyphbeat</span>
                 </div>
                 <div class="tm-header-actions">
                     <span
                         class="tm-conn-pill"
                         id="tm-conn-pill"
-                        title="Host status &amp; selection (open ... for details)"
+                        title="Clip &amp; host status (open Settings for details)"
                     >
                         <span class="tm-dot" id="tm-conn-dot"></span>
                         <span
                             class="tm-header-status"
                             id="tm-header-host-status"
-                            >Preview</span
+                            >Select a text clip on the timeline</span
                         >
                         <span class="tm-sel-sr" id="tm-sel-info"
                             >Detecting selection...</span
@@ -36,7 +36,7 @@
                         class="tm-icon-btn tm-help-btn"
                         type="button"
                         title="How to use"
-                        aria-label="How to use Text UI"
+                        aria-label="How to use Glyphbeat"
                     >
                         ?
                     </button>
@@ -44,19 +44,23 @@
                         id="tm-btn-settings"
                         class="tm-icon-btn tm-more-btn"
                         type="button"
-                        title="Diagnostics, Host Tools, Effects, Plugins &amp; Presets"
-                        aria-label="Diagnostics and Settings"
+                        title="Settings, Status, Captions, Effects, Plugins &amp; Presets"
+                        aria-label="Settings"
                     >
                         <svg
-                            width="16"
-                            height="16"
+                            width="15"
+                            height="15"
                             viewBox="0 0 16 16"
-                            fill="currentColor"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.35"
+                            stroke-linejoin="round"
                             aria-hidden="true"
                         >
-                            <circle cx="3.5" cy="8" r="1.25" />
-                            <circle cx="8" cy="8" r="1.25" />
-                            <circle cx="12.5" cy="8" r="1.25" />
+                            <circle cx="8" cy="8" r="2.1" />
+                            <path
+                                d="M6.8 2h2.4l.35 1.55c.42.14.81.34 1.16.6l1.5-.52 1.2 2.08-1.18 1.05c.05.24.07.49.07.74s-.02.5-.07.74l1.18 1.05-1.2 2.08-1.5-.52c-.35.26-.74.46-1.16.6L9.2 14H6.8l-.35-1.55a4.8 4.8 0 0 1-1.16-.6l-1.5.52-1.2-2.08 1.18-1.05a4.6 4.6 0 0 1 0-1.48L2.59 6.71l1.2-2.08 1.5.52c.35-.26.74-.46 1.16-.6L6.8 2z"
+                            />
                         </svg>
                     </button>
                 </div>
@@ -143,7 +147,49 @@
                 </div>
             </aside>
 
-            <!-- Preview Stage (resizable dark canvas + floating circular Play/Replay + Scrubbable Progress Bar + Drag Resizer) -->
+            <!-- Text Input Row ABOVE Preview with Embedded Clip Pull Button -->
+            <section class="tm-text-input-section">
+                <div class="tm-text-input-box">
+                    <input
+                        id="tm-preview-text"
+                        class="tm-stage-text-input"
+                        type="text"
+                        value=""
+                        placeholder="Go big now"
+                        aria-label="Preview text"
+                    />
+                    <button
+                        id="tm-btn-pull-clip"
+                        class="tm-clip-pull-btn"
+                        type="button"
+                        title="Pull text from selected timeline clip"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect
+                                x="2.5"
+                                y="3.5"
+                                width="11"
+                                height="9"
+                                rx="1.75"
+                            />
+                            <path d="M5.5 7h5M5.5 9.5h3.5" />
+                        </svg>
+                        <span>Clip</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Preview Stage (resizable dark canvas + floating circular Play/Replay + Scrubbable Timeline + Drag Resizer) -->
             <section class="tm-preview-section">
                 <div class="tm-stage-card" id="tm-stage-card">
                     <div id="tm-stage" class="tm-stage bg-dark">
@@ -210,28 +256,49 @@
                                 </svg>
                             </button>
                         </div>
-                        <div
-                            id="tm-stage-progress"
-                            class="tm-stage-progress"
-                            role="slider"
-                            tabindex="0"
-                            aria-label="Animation preview progress"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            aria-valuenow="0"
-                            aria-valuetext="0%"
-                        >
-                            <div
-                                id="tm-stage-progress-bar"
-                                class="tm-stage-progress-bar"
-                            ></div>
-                            <div
-                                id="tm-stage-keyframe-markers"
-                                class="tm-stage-keyframe-markers"
-                                aria-hidden="true"
-                            ></div>
-                        </div>
                     </div>
+                </div>
+                <!-- 24px Cutting-Room Timeline Strip -->
+                <div class="tm-timeline-strip" id="tm-timeline-strip">
+                    <button
+                        id="tm-tl-play"
+                        class="tm-tl-play-btn"
+                        type="button"
+                        title="Play / Pause Preview (Space)"
+                        aria-label="Pause Preview"
+                        aria-pressed="true"
+                    >
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                            <rect x="2.5" y="2.25" width="2.4" height="7.5" rx="0.6" />
+                            <rect x="7.1" y="2.25" width="2.4" height="7.5" rx="0.6" />
+                        </svg>
+                    </button>
+                    <span id="tm-tl-timecode" class="tm-tl-timecode">00:00.0</span>
+                    <div
+                        id="tm-stage-progress"
+                        class="tm-stage-progress tm-tl-track"
+                        role="slider"
+                        tabindex="0"
+                        aria-label="Animation preview progress"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                        aria-valuetext="0%"
+                    >
+                        <div id="tm-tl-blocks" class="tm-tl-blocks" aria-hidden="true"></div>
+                        <div id="tm-tl-ticks" class="tm-tl-ticks" aria-hidden="true"></div>
+                        <div
+                            id="tm-stage-keyframe-markers"
+                            class="tm-stage-keyframe-markers"
+                            aria-hidden="true"
+                        ></div>
+                        <div
+                            id="tm-stage-progress-bar"
+                            class="tm-stage-progress-bar tm-tl-fill"
+                        ></div>
+                        <div id="tm-tl-playhead" class="tm-tl-playhead" aria-hidden="true"></div>
+                    </div>
+                    <span id="tm-tl-speed" class="tm-tl-speed">1x</span>
                 </div>
                 <div
                     id="tm-stage-resizer"
@@ -242,48 +309,6 @@
                     title="Drag to adjust preview height · Double-click to reset"
                 >
                     <span></span>
-                </div>
-            </section>
-
-            <!-- Text Input Row with Embedded Clip Pull Button -->
-            <section class="tm-text-input-section">
-                <div class="tm-text-input-box">
-                    <input
-                        id="tm-preview-text"
-                        class="tm-stage-text-input"
-                        type="text"
-                        value=""
-                        placeholder="Go big now"
-                        aria-label="Preview text"
-                    />
-                    <button
-                        id="tm-btn-pull-clip"
-                        class="tm-clip-pull-btn"
-                        type="button"
-                        title="Pull text from selected timeline clip"
-                    >
-                        <svg
-                            width="13"
-                            height="13"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <rect
-                                x="2.5"
-                                y="3.5"
-                                width="11"
-                                height="9"
-                                rx="1.75"
-                            />
-                            <path d="M5.5 7h5M5.5 9.5h3.5" />
-                        </svg>
-                        <span>Clip</span>
-                    </button>
                 </div>
             </section>
 
@@ -418,7 +443,7 @@
                                 <div
                                     class="tm-seg tm-seg-compact"
                                     id="tm-stack-mode"
-                                    title="Application mode: Replace Text UI, Add compatible, or Replace touched properties"
+                                    title="Application mode: Replace Glyphbeat, Add compatible, or Replace touched properties"
                                 >
                                     <button
                                         type="button"
@@ -535,7 +560,7 @@ Diagnostics idle.</pre>
 
                         <details class="tm-toggle-card tm-probe-details">
                             <summary class="tm-toggle-card-hd tm-probe-summary">
-                                <span>Paths &amp; Developer Probes</span>
+                                <span>Developer tools</span>
                                 <span
                                     class="tm-chevron-glyph"
                                     aria-hidden="true"
@@ -633,31 +658,62 @@ Diagnostics idle.</pre>
                 </section>
             </main>
 
-            <!-- Sticky Two-Button Footer Bar -->
+            <!-- Sticky Footer Bar: Remove (plain text) | ... menu (Create) | Apply to clip (amber) -->
             <footer class="tm-footer">
                 <div class="tm-footer-actions">
+                    <button
+                        type="button"
+                        class="tm-footer-remove-text"
+                        id="tm-btn-remove-anim"
+                        title="Remove Glyphbeat effects and animation keyframes while keeping text styling unchanged"
+                    >
+                        Remove animation
+                    </button>
+                    <div class="tm-footer-more-wrap">
+                        <button
+                            type="button"
+                            class="tm-icon-btn tm-footer-more-btn"
+                            id="tm-footer-more-btn"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                            aria-controls="tm-footer-more-menu"
+                            aria-label="More actions"
+                            title="More actions"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <circle cx="3.5" cy="8" r="1.2" />
+                                <circle cx="8" cy="8" r="1.2" />
+                                <circle cx="12.5" cy="8" r="1.2" />
+                            </svg>
+                        </button>
+                        <div
+                            id="tm-footer-more-menu"
+                            class="tm-footer-more-menu"
+                            role="menu"
+                            hidden
+                        >
+                            <button
+                                type="button"
+                                class="tm-footer-menu-item tm-footer-create"
+                                id="tm-btn-create"
+                                role="menuitem"
+                            >
+                                Create text layer
+                            </button>
+                        </div>
+                    </div>
                     <button
                         type="button"
                         class="tm-btn primary tm-footer-apply"
                         id="tm-btn-apply"
                     >
-                        Apply to Clip
-                    </button>
-                    <button
-                        type="button"
-                        class="tm-btn tm-footer-create"
-                        id="tm-btn-create"
-                    >
-                        Create
-                    </button>
-                    <button
-                        type="button"
-                        class="tm-btn tm-footer-remove"
-                        id="tm-btn-remove-anim"
-                        title="Remove Text UI effects and animation keyframes while keeping text styling unchanged"
-                        hidden
-                    >
-                        Remove animation
+                        Apply to clip
                     </button>
                 </div>
             </footer>
@@ -675,7 +731,7 @@ Diagnostics idle.</pre>
             >
                 <div class="tm-onboarding-card">
                     <h2 id="tm-onboarding-title" class="tm-onboarding-title">
-                        How to Use Text UI
+                        How to Use Glyphbeat
                     </h2>
                     <ol class="tm-onboarding-steps">
                         <li>

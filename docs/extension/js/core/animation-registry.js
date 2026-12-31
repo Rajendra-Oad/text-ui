@@ -642,7 +642,7 @@
     {
       schemaVersion: 3,
       id: 'hormozi-pop',
-      name: 'Hormozi Pop',
+      name: 'Creator Pop',
       category: 'captions',
       tags: ['captions', 'reels', 'word', 'bounce', 'kinetic'],
       description: 'Short-form caption pop (80% -> 108% -> 100%) with active-word #FFD400 highlighting and optional stroke/shadow (180 ms/word).',

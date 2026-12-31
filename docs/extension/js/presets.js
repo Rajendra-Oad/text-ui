@@ -36,7 +36,7 @@
       tracks: { posY: [{ t: 0, v: 36 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 1, v: 100 }] }
     },
     {
-      id: 'apple-blur', name: 'Apple Blur', category: 'slide', anchor: 'start',
+      id: 'apple-blur', name: 'Soft Blur', category: 'slide', anchor: 'start',
       duration: 0.55, ease: 'easeOutQuint',
       tracks: { posY: [{ t: 0, v: 26 }, { t: 1, v: 0 }], scale: [{ t: 0, v: 94 }, { t: 1, v: 100 }], opacity: [{ t: 0, v: 0 }, { t: 1, v: 100 }] }
     },

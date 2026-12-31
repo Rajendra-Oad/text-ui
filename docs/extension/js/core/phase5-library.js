@@ -6,7 +6,7 @@
   // Mapping from original 60-animation specification (Section 5.1) -> canonical unique preset IDs
   var SPEC_60_MAPPING = [
     { num: 1, name: 'Pop & Drop', id: 'pop-and-drop', category: 'A - Viral & Social Media' },
-    { num: 2, name: 'Hormozi Pop', id: 'hormozi-pop', category: 'A - Viral & Social Media' },
+    { num: 2, name: 'Creator Pop', id: 'hormozi-pop', category: 'A - Viral & Social Media' },
     { num: 3, name: 'Snap Zoom', id: 'snap-zoom', category: 'A - Viral & Social Media' },
     { num: 4, name: 'Slam & Shake', id: 'slam-and-shake', category: 'A - Viral & Social Media' },
     { num: 5, name: 'Rubber Band', id: 'rubber-band', category: 'A - Viral & Social Media' },
@@ -783,7 +783,7 @@
       nativeFallback: { supported: true, quality: 'Close Approximation', label: 'Native Gaussian Blur + Turbulent Displace' }
     },
     {
-      schemaVersion: 5, id: 'chatgpt-color-flow', name: 'ChatGPT Color Flow', category: 'typography',
+      schemaVersion: 5, id: 'chatgpt-color-flow', name: 'Gradient Flow', category: 'typography',
       tags: ['typography', 'cinematic', 'premium', 'entrance'],
       description: 'Multi-stop glowing spectrum reveal (#2563EB -> #38BDF8 -> #A78BFA -> #E0E7FF -> #FFFFFF) with upward rise & blur dissipation.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'character', 'word', 'line'], phases: ['in', 'out', 'in-out'],
@@ -857,7 +857,7 @@
   // In-place Section 5.2 upgrades for existing legacy preset IDs (preserves IDs, prevents duplicate entries)
   var LEGACY_UPGRADES = {
     'apple-blur': {
-      schemaVersion: 5, id: 'apple-blur', name: 'Apple Blur', category: 'cinematic',
+      schemaVersion: 5, id: 'apple-blur', name: 'Soft Blur', category: 'cinematic',
       tags: ['cinematic', 'blur', 'entrance', 'exit', 'typography', 'premium'],
       description: 'Soft +30 px rise, Blur 20 -> 0, Opacity 0% -> 100% with exponential deceleration (35 ms char / 90 ms word stagger).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'character', 'word', 'line'], phases: ['in', 'out', 'in-out'],

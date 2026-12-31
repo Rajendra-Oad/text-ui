@@ -4365,7 +4365,7 @@ function tmAEClearAnimation() {
     var animsRemoved = 0;
     var masksRemoved = 0;
     var midSec = comp.duration ? comp.duration / 2 : 0;
-    app.beginUndoGroup("Text UI: Remove animation");
+    app.beginUndoGroup("Glyphbeat: Remove animation");
     try {
       for (var i = 0; i < sel.length; i++) {
         var layer = sel[i];
@@ -4482,7 +4482,7 @@ function tmAEApplyWordCaptions(payloadStr) {
     }
 
     var inSec = typeof layer.inPoint === "number" ? layer.inPoint : 0;
-    app.beginUndoGroup("Text UI: Apply Word Captions");
+    app.beginUndoGroup("Glyphbeat: Apply Word Captions");
     try {
       // Update text content only if changed, preserving existing font/size/color/alignment
       if (srcDocProp && srcDocProp.value && fullText && String(srcDocProp.value.text || "") !== fullText) {

@@ -1129,7 +1129,7 @@
     }
     if (tlTicksEl) {
       tlTicksEl.innerHTML = "";
-      var tgt = activeParams && activeParams.targeting;
+      var tgt = activeScope || (activeParams && activeParams.targeting);
       if (
         (tgt === "letter" || tgt === "word" || tgt === "character") &&
         activeGranularPlan &&

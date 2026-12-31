@@ -6,8 +6,8 @@
   var CATEGORIES = [
     { id: "all", label: "All" },
     { id: "saved", label: "Saved" },
-    { id: "spring", label: "Spring" },
-    { id: "viral", label: "Viral" },
+    { id: "spring", label: "Elastic" },
+    { id: "viral", label: "Punchy" },
     { id: "captions", label: "Captions" },
     { id: "slide", label: "Slide" },
     { id: "bounce", label: "Bounce" },
@@ -1162,13 +1162,7 @@
 
   function setSearchOpen(open) {
     state.searchOpen = !!open;
-    var openBtn = document.getElementById("tm-btn-search-open");
-    var pills = document.getElementById("tm-cat-pills");
-    var box = document.getElementById("tm-inline-search-box");
     var inp = document.getElementById("tm-anim-search");
-    if (openBtn) openBtn.hidden = state.searchOpen;
-    if (pills) pills.hidden = state.searchOpen;
-    if (box) box.hidden = !state.searchOpen;
     if (state.searchOpen && inp && typeof inp.focus === "function") {
       inp.focus();
     }
@@ -1927,27 +1921,23 @@
         "tm-card-glyph" + (miniMeta.cls ? " " + miniMeta.cls : "");
       card.innerHTML =
         '<div class="tm-card-thumb">' +
-        tagHtml +
-        availDot +
         '<span class="' +
         glyphClasses +
         '">' +
         buildCardGlyphInnerHtml(p, sampleText) +
         "</span>" +
         "</div>" +
-        '<div class="tm-card-name">' +
+        '<div class="tm-card-meta">' +
+        '<span class="tm-card-name">' +
         escapeHtml(p.name) +
-        "</div>";
+        "</span>" +
+        (tagHtml || availDot
+          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
+          : "") +
+        "</div>" +
+        '<div class="tm-card-row-actions"></div>';
 
-      var favBtn = document.createElement("button");
-      favBtn.type = "button";
-      favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
-      favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
-      favBtn.setAttribute("aria-label", "Favorite " + p.name);
-      favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
-      favBtn.innerHTML = isFav ? "&#9733;" : "&#9734;";
-      card.querySelector(".tm-card-thumb").appendChild(favBtn);
-
+      var rowActions = card.querySelector(".tm-card-row-actions");
       var delBtn = null;
       if (p.category === "saved") {
         delBtn = document.createElement("button");
@@ -1956,8 +1946,17 @@
         delBtn.title = "Delete saved preset";
         delBtn.setAttribute("aria-label", "Delete saved preset " + p.name);
         delBtn.innerHTML = "&times;";
-        card.querySelector(".tm-card-thumb").appendChild(delBtn);
+        rowActions.appendChild(delBtn);
       }
+
+      var favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
+      favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
+      favBtn.setAttribute("aria-label", "Favorite " + p.name);
+      favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
+      favBtn.innerHTML = isFav ? "&#9733;" : "&#9734;";
+      rowActions.appendChild(favBtn);
 
       (function (preset, cardEl, favEl, delEl) {
         var glyph = cardEl.querySelector(".tm-card-glyph");
@@ -2023,7 +2022,7 @@
       emptyMsg.style.gridColumn = "1/-1";
       emptyMsg.textContent =
         state.category === "saved"
-          ? "No saved presets yet. Save from Customize or Import JSON."
+          ? "Star a preset to keep it here"
           : "No animations match this filter.";
       grid.appendChild(emptyMsg);
     }
@@ -2772,19 +2771,17 @@
       ? "Active Word Highlight color (Preview & After Effects native; Premiere Whole Graphic is single fill color)"
       : "Highlight active word during playback";
 
-    var catPillsHtml = "";
+    var catOptsHtml = "";
     for (var i = 0; i < CATEGORIES.length; i++) {
       var c = CATEGORIES[i];
-      catPillsHtml +=
-        '<button type="button" class="tm-cat-pill' +
-        (c.id === state.category ? " active" : "") +
-        '" data-cat="' +
+      catOptsHtml +=
+        '<option value="' +
         c.id +
-        '" role="tab" aria-selected="' +
-        (c.id === state.category ? "true" : "false") +
-        '">' +
+        '"' +
+        (c.id === state.category ? " selected" : "") +
+        ">" +
         escapeHtml(c.label) +
-        "</button>";
+        "</option>";
     }
 
     var easeOpts = (TM.easing && TM.easing.UI_OPTIONS) || [
@@ -2857,16 +2854,16 @@
       "" +
       '<div id="tm-gallery-view" class="tm-gallery-view">' +
       '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
-      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
-      '      <button type="button" class="active" data-phase="in">In</button>' +
-      '      <button type="button" data-phase="out">Out</button>' +
-      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
-      '      <button type="button" data-phase="loop">Loop</button>' +
-      "    </div>" +
       '    <div class="tm-seg tm-seg-compact tm-seg-unit" id="tm-target-seg" aria-label="Text unit">' +
       '      <button type="button" data-target="letter">Letter</button>' +
       '      <button type="button" data-target="word">Word</button>' +
       '      <button type="button" data-target="line">Line</button>' +
+      "    </div>" +
+      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
+      '      <button type="button" class="active" data-phase="in">In</button>' +
+      '      <button type="button" data-phase="out">Out</button>' +
+      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
+      '      <button type="button" data-phase="loop" title="Loop" aria-label="Loop">Loop</button>' +
       "    </div>" +
       '    <div class="tm-seg tm-seg-compact tm-seg-speed" id="tm-speed-seg" aria-label="Speed">' +
       '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">0.6x</button>' +
@@ -2875,23 +2872,17 @@
       "    </div>" +
       "  </div>" +
       '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
-      '    <button type="button" class="tm-search-icon-btn" id="tm-btn-search-open" title="Search animations" aria-label="Search animations">' +
-      '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '        <circle cx="7" cy="7" r="4.5" />' +
-      '        <path d="M10.5 10.5L13.5 13.5" />' +
-      "      </svg>" +
-      "    </button>" +
-      '    <div class="tm-cat-pills" id="tm-cat-pills" role="tablist" aria-label="Preset categories">' +
-      catPillsHtml +
-      "</div>" +
-      '    <div class="tm-inline-search-box" id="tm-inline-search-box" hidden>' +
+      '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
       '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '        <circle cx="7" cy="7" r="4.5" />' +
       '        <path d="M10.5 10.5L13.5 13.5" />' +
       "      </svg>" +
-      '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search animations..." aria-label="Search animations" />' +
-      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Close search" aria-label="Close search">&times;</button>' +
+      '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search" aria-label="Search animations" />' +
+      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search">&times;</button>' +
       "    </div>" +
+      '    <select id="tm-cat-select" class="tm-dark-select tm-cat-select" aria-label="Preset category">' +
+      catOptsHtml +
+      "</select>" +
       '    <button type="button" class="tm-customize-btn" id="tm-btn-customize" title="Customize animation parameters">' +
       '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '        <path d="M2.5 4h1.5M7 4h6.5M2.5 8h6.5M12 8h1.5M2.5 12h3M8.5 12h5" />' +
@@ -2899,7 +2890,7 @@
       '        <circle cx="10.5" cy="8" r="1.5" />' +
       '        <circle cx="7" cy="12" r="1.5" />' +
       "      </svg>" +
-      "      <span>Customize</span>" +
+      "      <span>Edit</span>" +
       "    </button>" +
       "  </div>" +
       '  <div class="tm-card-grid" id="tm-anim-grid"></div>' +
@@ -2930,46 +2921,13 @@
       "  </div>" +
       '  <div class="tm-customize-scroll" id="tm-customize-scroll">' +
       '  <div class="tm-cust-pane" id="tm-cust-pane-motion">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Preset</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-inspector-preset-meta">' +
-      '    <span class="tm-preset-heading" id="tm-selected-title">Apple Blur</span>' +
+      '    <span class="tm-preset-heading" id="tm-selected-title">Soft Blur</span>' +
       '    <div class="tm-controls-badges"><span id="tm-exec-indicator" class="tm-status-badge disk" hidden>Preview</span></div>' +
       "  </div>" +
       '  <div id="tm-timing-warn" class="tm-warn-banner" hidden></div>' +
-      '  <div class="tm-settings-card" id="tm-core-card">' +
-      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
-      curvePillsHtml +
-      "</div>" +
-      barSliderRow(
-        "tm-row-speed",
-        "Speed",
-        "tm-ctrl-speed",
-        0.25,
-        3,
-        0.05,
-        state.speed,
-      ) +
-      barSliderRow(
-        "tm-row-stagger",
-        "Stagger",
-        "tm-ctrl-stagger",
-        0,
-        0.5,
-        0.005,
-        state.stagger / 1000,
-      ) +
-      '    <div class="tm-order-wrap" id="tm-row-order">' +
-      '      <span class="tm-order-title">Order</span>' +
-      '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
-      '        <button type="button" class="active" data-order="forward">First</button>' +
-      '        <button type="button" data-order="reverse">Last</button>' +
-      '        <button type="button" data-order="center-out">Center</button>' +
-      '        <button type="button" data-order="outside-in">Edges</button>' +
-      '        <button type="button" data-order="random">Random</button>' +
-      "      </div>" +
-      "    </div>" +
-      "  </div>" +
       '  <div id="tm-anim-settings-section">' +
-      '    <div class="tm-group-label">ANIMATION SETTINGS</div>' +
       '    <div class="tm-settings-card" id="tm-anim-settings-card">' +
       barSliderRow(
         "tm-row-bounce",
@@ -3264,7 +3222,8 @@
       "</select></div>" +
       "    </div>" +
       "  </div>" +
-      '  <div class="tm-group-label">TIMING</div>' +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Timing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-timing-card">' +
       barSliderRow(
         "tm-row-dur",
@@ -3341,6 +3300,47 @@
         state.kfEase,
       ) +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Curve</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-core-card">' +
+      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
+      curvePillsHtml +
+      "</div>" +
+      barSliderRow(
+        "tm-row-speed",
+        "Speed",
+        "tm-ctrl-speed",
+        0.25,
+        3,
+        0.05,
+        state.speed,
+      ) +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-order-card">' +
+      barSliderRow(
+        "tm-row-stagger",
+        "Stagger",
+        "tm-ctrl-stagger",
+        0,
+        0.5,
+        0.005,
+        state.stagger / 1000,
+      ) +
+      '    <div class="tm-order-wrap" id="tm-row-order">' +
+      '      <span class="tm-order-title">Order</span>' +
+      '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
+      '        <button type="button" class="active" data-order="forward">First</button>' +
+      '        <button type="button" data-order="reverse">Last</button>' +
+      '        <button type="button" data-order="center-out">Center</button>' +
+      '        <button type="button" data-order="outside-in">Edges</button>' +
+      '        <button type="button" data-order="random">Random</button>' +
+      "      </div>" +
+      "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-wiggle-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-wiggle-expand" aria-expanded="false">' +
@@ -3454,9 +3454,10 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-style" hidden>' +
-      '  <div class="tm-group-label">TYPOGRAPHY</div>' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Font</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-text-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-font-family">' +
       '      <span class="tm-bar-label">Font</span>' +
@@ -3512,6 +3513,10 @@
         state.underlineThickness,
       ) +
       "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colours</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-colours-card">' +
       '    <div class="tm-bar-row" id="tm-row-text-color" title="' +
       textColorTitle +
       '">' +
@@ -3537,6 +3542,8 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Stroke and shadow</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-stroke-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-stroke-expand" aria-expanded="false">' +
@@ -3619,6 +3626,8 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Highlight</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-word-hl-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-word-hl" title="' +
       hlTitle +
@@ -3639,8 +3648,9 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Box</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div id="tm-caption-box-section">' +
-      '    <div class="tm-group-label">CAPTION BOX</div>' +
       '    <div class="tm-settings-card" id="tm-caption-box-card">' +
       '      <div class="tm-bar-row" id="tm-row-box-color">' +
       '        <span class="tm-bar-label">Box Color</span>' +
@@ -3673,9 +3683,74 @@
       ) +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-layout" hidden>' +
-      '  <div class="tm-group-label">SPACING</div>' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Position grid</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-layout-card">' +
+      '      <div class="tm-pos-grid-wrap">' +
+      '        <span class="tm-order-title">Anchor Snap</span>' +
+      '        <div class="tm-pos-grid" id="tm-pos-grid" role="group" aria-label="9-Point Position Anchor Grid">' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-left" title="Top-Left" aria-label="Snap Top Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-center" title="Top-Center" aria-label="Snap Top Center" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="top-right" title="Top-Right" aria-label="Snap Top Right" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="middle-left" title="Middle-Left" aria-label="Snap Middle Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot active" data-anchor="center" title="Center" aria-label="Snap Center" aria-pressed="true" tabindex="0"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="middle-right" title="Middle-Right" aria-label="Snap Middle Right" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-left" title="Bottom-Left" aria-label="Snap Bottom Left" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-center" title="Bottom-Center" aria-label="Snap Bottom Center" aria-pressed="false" tabindex="-1"></button>' +
+      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-right" title="Bottom-Right" aria-label="Snap Bottom Right" aria-pressed="false" tabindex="-1"></button>' +
+      "        </div>" +
+      "      </div>" +
+      barSliderRow(
+        "tm-row-pos-x",
+        "Pos X",
+        "tm-ctrl-pos-x",
+        -960,
+        960,
+        1,
+        state.posX,
+      ) +
+      barSliderRow(
+        "tm-row-pos-y",
+        "Pos Y",
+        "tm-ctrl-pos-y",
+        -540,
+        540,
+        1,
+        state.posY,
+      ) +
+      '    <div class="tm-bar-row" id="tm-row-layout-sync">' +
+      '      <span class="tm-bar-label">Clip Sync</span>' +
+      '      <div class="tm-ul-mode-seg" id="tm-layout-sync-seg" role="group" aria-label="Apply layout position to timeline clip">' +
+      '        <button type="button" class="active" data-sync="clip" aria-pressed="true">Apply to Clip</button>' +
+      '        <button type="button" data-sync="preview" aria-pressed="false">Preview Only</button>' +
+      "      </div>" +
+      "    </div>" +
+      '    <div class="tm-note-wrap" id="tm-layout-sync-note">Keeps existing timeline clip position until Anchor Snap or Pos X/Y is adjusted.</div>' +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Alignment</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-align-card">' +
+      '      <div class="tm-align-col">' +
+      '        <div class="tm-align-seg" id="tm-text-align-seg" role="group" aria-label="Text Alignment">' +
+      '          <button type="button" data-align="left" aria-pressed="false" title="Align Left">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M2 6h5M2 9.25h7"/></svg>' +
+      "            <span>Left</span>" +
+      "          </button>" +
+      '          <button type="button" class="active" data-align="center" aria-pressed="true" title="Align Center">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M3.5 6h5M2.5 9.25h7"/></svg>' +
+      "            <span>Center</span>" +
+      "          </button>" +
+      '          <button type="button" data-align="right" aria-pressed="false" title="Align Right">' +
+      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M5 6h5M3 9.25h7"/></svg>' +
+      "            <span>Right</span>" +
+      "          </button>" +
+      "        </div>" +
+      "      </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Spacing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-spacing-card">' +
       barSliderRow(
         "tm-row-line-height",
@@ -3713,69 +3788,8 @@
         state.letterGap,
       ) +
       "  </div>" +
-      '  <div class="tm-group-label">LAYOUT &amp; POSITION</div>' +
-      '  <div class="tm-settings-card" id="tm-layout-card">' +
-      '    <div class="tm-align-pos-split">' +
-      '      <div class="tm-align-col">' +
-      '        <span class="tm-order-title">Alignment</span>' +
-      '        <div class="tm-align-seg" id="tm-text-align-seg" role="group" aria-label="Text Alignment">' +
-      '          <button type="button" data-align="left" aria-pressed="false" title="Align Left">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M2 6h5M2 9.25h7"/></svg>' +
-      "            <span>Left</span>" +
-      "          </button>" +
-      '          <button type="button" class="active" data-align="center" aria-pressed="true" title="Align Center">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M3.5 6h5M2.5 9.25h7"/></svg>' +
-      "            <span>Center</span>" +
-      "          </button>" +
-      '          <button type="button" data-align="right" aria-pressed="false" title="Align Right">' +
-      '            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2.75h8M5 6h5M3 9.25h7"/></svg>' +
-      "            <span>Right</span>" +
-      "          </button>" +
-      "        </div>" +
-      "      </div>" +
-      '      <div class="tm-pos-grid-wrap">' +
-      '        <span class="tm-order-title">Anchor Snap</span>' +
-      '        <div class="tm-pos-grid" id="tm-pos-grid" role="group" aria-label="9-Point Position Anchor Grid">' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-left" title="Top-Left" aria-label="Snap Top Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-center" title="Top-Center" aria-label="Snap Top Center" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="top-right" title="Top-Right" aria-label="Snap Top Right" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="middle-left" title="Middle-Left" aria-label="Snap Middle Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot active" data-anchor="center" title="Center" aria-label="Snap Center" aria-pressed="true" tabindex="0"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="middle-right" title="Middle-Right" aria-label="Snap Middle Right" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-left" title="Bottom-Left" aria-label="Snap Bottom Left" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-center" title="Bottom-Center" aria-label="Snap Bottom Center" aria-pressed="false" tabindex="-1"></button>' +
-      '          <button type="button" class="tm-pos-dot" data-anchor="bottom-right" title="Bottom-Right" aria-label="Snap Bottom Right" aria-pressed="false" tabindex="-1"></button>' +
-      "        </div>" +
-      "      </div>" +
-      "    </div>" +
-      barSliderRow(
-        "tm-row-pos-x",
-        "Pos X",
-        "tm-ctrl-pos-x",
-        -960,
-        960,
-        1,
-        state.posX,
-      ) +
-      barSliderRow(
-        "tm-row-pos-y",
-        "Pos Y",
-        "tm-ctrl-pos-y",
-        -540,
-        540,
-        1,
-        state.posY,
-      ) +
-      '    <div class="tm-bar-row" id="tm-row-layout-sync">' +
-      '      <span class="tm-bar-label">Clip Sync</span>' +
-      '      <div class="tm-ul-mode-seg" id="tm-layout-sync-seg" role="group" aria-label="Apply layout position to timeline clip">' +
-      '        <button type="button" class="active" data-sync="clip" aria-pressed="true">Apply to Clip</button>' +
-      '        <button type="button" data-sync="preview" aria-pressed="false">Preview Only</button>' +
-      "      </div>" +
-      "    </div>" +
-      '    <div class="tm-note-wrap" id="tm-layout-sync-note">Keeps existing timeline clip position until Anchor Snap or Pos X/Y is adjusted.</div>' +
-      "  </div>" +
-      '  <div class="tm-group-label">CAPTIONS &amp; WRAP</div>' +
+      "  </div></details>" +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Wrap and safe margin</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-caption-wrap-card">' +
       barSliderRow(
         "tm-row-max-words",
@@ -3805,6 +3819,7 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
+      "  </div></details>" +
       "  </div>" +
       "  </div>" +
       "</div>"
@@ -4300,21 +4315,13 @@
         }
       }
       if (galViewEl) galViewEl.hidden = !!state.inspectorOpen;
-      if (inlineSearchEl) inlineSearchEl.hidden = !state.searchOpen;
 
-      var searchOpenBtn = document.getElementById("tm-btn-search-open");
       var searchCloseBtn = document.getElementById("tm-btn-search-close");
       var searchEl = document.getElementById("tm-anim-search");
-      if (searchOpenBtn) {
-        searchOpenBtn.addEventListener("click", function () {
-          setSearchOpen(true);
-        });
-      }
       if (searchCloseBtn) {
         searchCloseBtn.addEventListener("click", function () {
           state.query = "";
           if (searchEl) searchEl.value = "";
-          setSearchOpen(false);
           renderCards();
         });
       }
@@ -4328,26 +4335,15 @@
           if (ev.key === "Escape") {
             state.query = "";
             searchEl.value = "";
-            setSearchOpen(false);
             renderCards();
           }
         });
       }
 
-      var catPills = document.getElementById("tm-cat-pills");
-      if (catPills) {
-        catPills.addEventListener("click", function (ev) {
-          var btn = ev.target.closest
-            ? ev.target.closest(".tm-cat-pill")
-            : null;
-          if (!btn) return;
-          state.category = btn.getAttribute("data-cat") || "all";
-          var allPills = catPills.querySelectorAll(".tm-cat-pill");
-          for (var i = 0; i < allPills.length; i++) {
-            var act = allPills[i] === btn;
-            allPills[i].classList.toggle("active", act);
-            allPills[i].setAttribute("aria-selected", act ? "true" : "false");
-          }
+      var catSelect = document.getElementById("tm-cat-select");
+      if (catSelect) {
+        catSelect.addEventListener("change", function () {
+          state.category = catSelect.value || "all";
           renderCards();
         });
       }

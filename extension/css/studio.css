@@ -3273,8 +3273,8 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     position: absolute;
     left: 0;
     bottom: calc(100% + 6px);
-    z-index: 40;
-    min-width: 150px;
+    z-index: 50;
+    min-width: 136px;
     padding: 4px;
     background: var(--bg-surface);
     border: 1px solid var(--border-alpha-strong);
@@ -3778,34 +3778,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     padding: 6px 0 2px;
 }
 
-@supports (color: oklch(0.61 0.205 258)) {
-    .tm-bar-fill {
-        background: linear-gradient(
-            90deg in oklch,
-            oklch(0.54 0.21 261) 0%,
-            oklch(0.61 0.205 258) 52%,
-            oklch(0.69 0.185 254) 100%
-        );
-    }
-    .tm-cat-pill.active,
-    .tm-cat-pill.active:hover,
-    .tm-btn.primary,
-    .tm-toggle-pill.active,
-    .tm-style-pill.active,
-    .tm-style-pill.active:hover {
-        background-image: linear-gradient(
-            180deg in oklch,
-            oklch(0.531 0.191 260.2),
-            oklch(0.485 0.183 261.3)
-        );
-    }
-    .tm-anim-card.active {
-        border-color: oklch(0.61 0.205 258);
-    }
-    .tm-ul-mode-seg button.active,
-    .tm-bg-dot.active {
-        background: oklch(0.531 0.191 260.2);
-    }
+@supports (color: oklch(0.74 0.18 148)) {
     .tm-dot.ok {
         background: oklch(0.74 0.18 148);
     }
@@ -3866,27 +3839,6 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     }
 }
 
-@media (max-width: 280px) {
-    .tm-compact-toolbar {
-        flex-wrap: wrap;
-        gap: 4px;
-    }
-    .tm-seg.tm-seg-compact.tm-seg-unit {
-        flex: 1 1 60%;
-    }
-    .tm-seg.tm-seg-compact.tm-seg-speed {
-        flex: 1 1 36%;
-    }
-    .tm-seg.tm-seg-compact.tm-seg-dir {
-        flex: 1 1 100%;
-    }
-    .tm-card-thumb {
-        display: none;
-    }
-    .tm-anim-card {
-        padding-left: 8px;
-    }
-}
 @media (max-width: 300px) {
     :root {
         --pad-x: var(--space-2);
@@ -3964,8 +3916,8 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         height: 22px;
     }
     .tm-stage {
-        height: 132px;
-        padding: 10px 10px 8px;
+        height: 96px;
+        padding: 8px;
     }
     .tm-stage-circle-btn {
         width: 24px;
@@ -4469,4 +4421,46 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 .tm-cap-apply-btn {
     flex: 1 1 auto;
+}
+
+/* Minimum CEP panel size (240x360): hide row samples, 2-line toolbar, keep full preset row visible */
+@media (max-width: 280px) {
+    .tm-stage {
+        height: 64px;
+        padding: 4px;
+    }
+    .tm-stage-resizer {
+        height: 8px;
+    }
+    .tm-text-input-section {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+    .tm-compact-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 4px;
+    }
+    .tm-seg.tm-seg-compact.tm-seg-unit {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    .tm-seg.tm-seg-compact.tm-seg-speed {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .tm-seg.tm-seg-compact.tm-seg-dir {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .tm-seg.tm-seg-compact button {
+        padding: 0 1px;
+        font-size: 11px;
+    }
+    .tm-card-thumb {
+        display: none;
+    }
+    .tm-anim-card {
+        padding-left: 8px;
+    }
 }

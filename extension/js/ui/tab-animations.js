@@ -2928,7 +2928,6 @@
       "  </div>" +
       '  <div id="tm-timing-warn" class="tm-warn-banner" hidden></div>' +
       '  <div id="tm-anim-settings-section">' +
-      '    <div class="tm-group-label">ANIMATION SETTINGS</div>' +
       '    <div class="tm-settings-card" id="tm-anim-settings-card">' +
       barSliderRow(
         "tm-row-bounce",

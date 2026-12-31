@@ -825,11 +825,11 @@ for (var prIdx = 0; prIdx < perfRows.length; prIdx++) {
 // ---------------------------------------------------------------------------
 var htmlDoc = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
 var cssDoc = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');
-assert(htmlDoc.indexOf('>Text UI<') !== -1, 'Header must show Text UI title');
+assert(htmlDoc.indexOf('>Glyphbeat<') !== -1, 'Header must show Glyphbeat title');
 assert(htmlDoc.indexOf('id="tm-btn-settings"') !== -1 && htmlDoc.indexOf('id="tm-conn-dot"') !== -1, 'Header must expose dot and settings button');
 assert(htmlDoc.indexOf('id="tm-stage-top-left"') === -1, 'Top-left preview badge must stay removed');
-assert(/>\s*Create\s*</.test(htmlDoc) && />\s*Apply to Clip\s*</.test(htmlDoc), 'Footer must expose Apply to Clip and Create');
-assert(/grid-template-columns:\s*repeat\(3,\s*1fr\)/.test(cssDoc), 'Card grid must use 3 columns');
+assert(/>\s*Create text layer\s*</.test(htmlDoc) && />\s*Apply to clip\s*</.test(htmlDoc) && />\s*Remove animation\s*</.test(htmlDoc), 'Footer must expose Apply to clip, Remove animation, and Create text layer in menu');
+assert(/\.tm-anim-card[\s\S]*height:\s*48px;/.test(cssDoc), 'Preset list must use 48px rows');
 assert(/\.tm-stage-controls[\s\S]*border-radius:\s*50%/.test(cssDoc), 'Stage controls must render compact floating circular buttons');
 
 var domNodes = {};
@@ -906,11 +906,11 @@ vm.createContext(wfCtx);
   'js/ui/tab-animations.js', 'js/panel.js'
 ].forEach(function (rel) { vm.runInContext(fs.readFileSync(path.join(extDir, rel), 'utf8'), wfCtx, { filename: rel }); });
 
-assert.strictEqual(domNodes['tm-selected-title'].textContent, 'Apple Blur', 'Initial selected preset title must be Apple Blur');
-assert.strictEqual(domNodes['tm-ctrl-dur-readout'].value, '0.65 s', 'Apple Blur Duration readout must read 0.65 s');
-assert.strictEqual(domNodes['tm-ctrl-stagger-readout'].value, '0.035 s', 'Apple Blur Stagger readout must read 0.035 s');
-assert.strictEqual(domNodes['tm-ctrl-blur-readout'].value, '20', 'Apple Blur Blur readout must read 20');
-assert.strictEqual(domNodes['tm-ctrl-ease'].value, 'expoOut', 'Apple Blur Easing must be expoOut (Exponential Out)');
+assert.strictEqual(domNodes['tm-selected-title'].textContent, 'Soft Blur', 'Initial selected preset title must be Soft Blur');
+assert.strictEqual(domNodes['tm-ctrl-dur-readout'].value, '0.65 s', 'Soft Blur Duration readout must read 0.65 s');
+assert.strictEqual(domNodes['tm-ctrl-stagger-readout'].value, '0.035 s', 'Soft Blur Stagger readout must read 0.035 s');
+assert.strictEqual(domNodes['tm-ctrl-blur-readout'].value, '20', 'Soft Blur Blur readout must read 20');
+assert.strictEqual(domNodes['tm-ctrl-ease'].value, 'expoOut', 'Soft Blur Easing must be expoOut (Exponential Out)');
 var first6Ids = domNodes['tm-anim-grid'].children.slice(0, 6).map(function (c) { return c.getAttribute('data-id'); });
 assert.deepStrictEqual(first6Ids, ['apple-blur', 'spring-up', 'blur-reveal', 'glitch-hit', 'snap-zoom', 'word-cascade'], 'First 6 featured cards must match wireframe grid order');
 
@@ -922,5 +922,5 @@ domNodes['tm-btn-settings-close']._trigger('click');
 assert.strictEqual(domNodes['tm-diag-drawer'].hidden, true, 'Done button must close Settings sheet');
 assert.strictEqual(domNodes['tab-animations'].hidden, false, 'Closing Settings sheet must restore Animations view');
 
-console.log('PASS: Minimal Wireframe UI Layout, Apple Blur Defaults (650ms/35ms/20), 6-Card Grid & Settings Sheet Toggle');
+console.log('PASS: Glyphbeat Row UI Layout, Soft Blur Defaults (650ms/35ms/20), 6-Row Order & Settings Sheet Toggle');
 console.log('ALL PHASE 5 ANIMATION LIBRARY TESTS PASSED.');

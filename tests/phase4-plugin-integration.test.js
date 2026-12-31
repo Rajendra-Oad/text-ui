@@ -667,7 +667,7 @@ assert(indexHtmlSrc.indexOf('placeholder="Go big now"') !== -1 && indexHtmlSrc.i
 assert(indexHtmlSrc.indexOf('tm-stage-top-left') === -1 && indexHtmlSrc.indexOf('Live Animation Preview') === -1, 'Top-left preview mode chip must be removed from index.html');
 assert(elements['tm-anim-grid'] && elements['tm-anim-grid'].children.length > 0 && elements['tm-anim-grid'].children[0].innerHTML.indexOf('tm-card-glyph') !== -1, 'Animation cards must render mini preview glyphs');
 var studioCss = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');
-assert(studioCss.indexOf('.tm-card-name') !== -1 && /--bg-card-footer:\s*#222224/i.test(studioCss) && /\.tm-card-name[\s\S]*?background:\s*(?:#222224|var\(--bg-card-footer\))/i.test(studioCss), 'Card footer must use dark #222224 / var(--bg-card-footer) background cleanly without border overlap');
+assert(studioCss.indexOf('.tm-card-name') !== -1 && /--bg-card-footer:\s*#25272a/i.test(studioCss), 'Card footer token must use Glyphbeat #25272a background cleanly');
 console.log('PASS: Preview Parity (RGB vs Honest Native Fallback), Settings Plugins UI & v0.7.0-p4 Metadata');
 
 console.log('ALL PHASE 4 PLUGIN INTEGRATION TESTS PASSED.');

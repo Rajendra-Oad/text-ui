@@ -81,7 +81,7 @@
         var clr = el('button', 'tm-btn tm-btn-sm danger', 'Remove animation');
         clr.type = 'button';
         clr.disabled = !sel.hasSelection;
-        clr.title = 'Remove Text UI effects and animation keyframes while keeping text styling unchanged.';
+        clr.title = 'Remove Glyphbeat effects and animation keyframes while keeping text styling unchanged.';
         clr.addEventListener('click', opts.onClearAnimation);
         bar.appendChild(clr);
       }

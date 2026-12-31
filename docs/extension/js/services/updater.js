@@ -158,7 +158,7 @@
       summary = summary.slice(0, 147).replace(/\s+\S*$/, '') + '...';
     }
     if (!summary) {
-      summary = 'A new version of Text UI is available.';
+      summary = 'A new version of Glyphbeat is available.';
     }
     return {
       summary: summary,
