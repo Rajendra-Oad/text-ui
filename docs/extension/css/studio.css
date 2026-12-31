@@ -2914,13 +2914,18 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 
 .tm-status-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 .tm-status-grid .tm-status-badge {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
     text-align: center;
-    padding: 3px 6px;
+    padding: 3px 8px;
+    font-size: 10px;
+    letter-spacing: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2989,8 +2994,17 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     margin-bottom: 0;
     scrollbar-width: none;
 }
-.tm-cat-scroll::-webkit-scrollbar {
-    display: none;
+#tm-presets-cats {
+    flex-wrap: wrap;
+    gap: 4px;
+    overflow: visible;
+    padding-bottom: 0;
+}
+#tm-presets-cats .tm-cat-pill {
+    height: 22px;
+    padding: 0 5px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
 }
 
 .tm-toggle-pill {
