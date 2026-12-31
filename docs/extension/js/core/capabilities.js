@@ -94,7 +94,7 @@
     },
     BROWSER: {
       hostId: 'BROWSER',
-      hostLabel: 'Preview Mode',
+      hostLabel: 'Browser Preview',
       badgeClass: '',
       supportsNativeKeyframes: false,
       supportsPositionAlign: false,

@@ -663,7 +663,7 @@ assert(/(0\.(7|8|9)\.0|1\.0\.\d+)/.test(fs.readFileSync(path.join(extDir, 'CSXS'
 assert(/(0\.(7|8|9)\.0|1\.0\.\d+)/.test(fs.readFileSync(path.join(rootDir, 'installer', 'TextMotionNative.iss'), 'utf8')), 'TextMotionNative.iss must be valid build version');
 var indexHtmlSrc = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
 assert(/v(0\.(7|8|9)\.0-p\d+|1\.0\.\d+(-rc\.\d+)?)/.test(indexHtmlSrc), 'index.html chip must show active build version');
-assert(indexHtmlSrc.indexOf('placeholder="Go big now"') !== -1 && indexHtmlSrc.indexOf('>Go big now<') !== -1, 'index.html preview default must be Go big now');
+assert(indexHtmlSrc.indexOf('placeholder="Make it pop"') !== -1 && indexHtmlSrc.indexOf('>Make it pop<') !== -1, 'index.html preview default must be Make it pop');
 assert(indexHtmlSrc.indexOf('tm-stage-top-left') === -1 && indexHtmlSrc.indexOf('Live Animation Preview') === -1, 'Top-left preview mode chip must be removed from index.html');
 assert(elements['tm-anim-grid'] && elements['tm-anim-grid'].children.length > 0 && elements['tm-anim-grid'].children[0].innerHTML.indexOf('tm-card-glyph') !== -1, 'Animation cards must render mini preview glyphs');
 var studioCss = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');

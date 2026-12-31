@@ -72,7 +72,7 @@
         : (isFinite(Number(params.stagger)) ? Number(params.stagger) : 30);
       var aeBuildDist = isFinite(Number(params.distance)) ? Number(params.distance) : 60;
       var aeBuildLay = params.layout || options.layout || {};
-      var aeRawText = options.previewText || 'Go big now';
+      var aeRawText = options.previewText || 'Make it pop';
       if (TM.segmentation && typeof TM.segmentation.applyTextCase === 'function' && aeBuildCase && aeBuildCase !== 'original') {
         aeRawText = TM.segmentation.applyTextCase(aeRawText, aeBuildCase);
       }

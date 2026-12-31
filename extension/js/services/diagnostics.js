@@ -104,6 +104,8 @@
       var isCep = !!(bridgeInfo && bridgeInfo.cepActive);
       var rtOk = !!(runtime && runtime.ok);
       var selOk = !!(selState && selState.hasSelection);
+      var statusGrid = el('tm-status-grid');
+      if (statusGrid) statusGrid.hidden = !isCep;
       setChip('tm-chip-cep', isCep ? 'verified' : 'disk', isCep ? 'CEP 11' : 'Browser Preview');
       setChip('tm-chip-host', rtOk ? 'verified' : (isCep ? 'req' : 'tm-chip-neutral'), rtOk ? (TM.host.getHostId() + ' ' + runtime.version) : (isCep ? (TM.host.getHostId() + ' Offline') : 'Local Engine'));
       setChip('tm-chip-sel', selOk ? 'verified' : 'tm-chip-neutral', selOk ? 'Clip Selected' : 'No Clip');
@@ -193,42 +195,7 @@
       var inspectFxBtn = el('tm-btn-inspect-plugin');
       if (inspectFxBtn) {
         inspectFxBtn.addEventListener('click', function () {
-          var verifyBtn = el('tm-btn-verify-install');
-      if (verifyBtn) {
-        verifyBtn.addEventListener('click', function () {
-          TM.diagnostics.log('Deployment & Version Check', TM.diagnostics.verifyDeployment());
-        });
-      }
-
-      var runDiagBtn = el('tm-btn-run-diag');
-      if (runDiagBtn) {
-        runDiagBtn.addEventListener('click', function () {
-          var hostId = TM.host ? TM.host.getHostId() : 'BROWSER';
-          if (hostId === 'BROWSER') {
-            TM.diagnostics.log('Full Diagnostic Report (Browser Preview)', JSON.parse(TM.diagnostics.exportReport()));
-            return;
-          }
-          var t0 = Date.now();
-          TM.host.callHost('tmGetRuntimeInfo', undefined, function (rt) {
-            diagState.lastHostLatencyMs = Date.now() - t0;
-            TM.diagnostics.verifyDeployment();
-            TM.diagnostics.log('Live Host Diagnostics (' + hostId + ', ' + diagState.lastHostLatencyMs + 'ms)', {
-              runtime: rt,
-              report: JSON.parse(TM.diagnostics.exportReport())
-            });
-          });
-        });
-      }
-
-      var exportDiagBtn = el('tm-btn-export-report');
-      if (exportDiagBtn) {
-        exportDiagBtn.addEventListener('click', function () {
-          var rep = TM.diagnostics.exportReport();
-          TM.diagnostics.log('Exported Diagnostic Report (No PII)', rep);
-        });
-      }
-
-      var hostId = TM.host.getHostId();
+          var hostId = TM.host.getHostId();
           var fn = (hostId === 'AEFT') ? 'ae_inspectEffectParams' : 'tmInspectEffectParams';
           TM.host.callHost(fn, {}, function (res) {
             TM.diagnostics.log('Inspect Effect Parameters (' + hostId + ')', res);
@@ -239,42 +206,7 @@
       var testFxBtn = el('tm-btn-test-plugin');
       if (testFxBtn) {
         testFxBtn.addEventListener('click', function () {
-          var verifyBtn = el('tm-btn-verify-install');
-      if (verifyBtn) {
-        verifyBtn.addEventListener('click', function () {
-          TM.diagnostics.log('Deployment & Version Check', TM.diagnostics.verifyDeployment());
-        });
-      }
-
-      var runDiagBtn = el('tm-btn-run-diag');
-      if (runDiagBtn) {
-        runDiagBtn.addEventListener('click', function () {
-          var hostId = TM.host ? TM.host.getHostId() : 'BROWSER';
-          if (hostId === 'BROWSER') {
-            TM.diagnostics.log('Full Diagnostic Report (Browser Preview)', JSON.parse(TM.diagnostics.exportReport()));
-            return;
-          }
-          var t0 = Date.now();
-          TM.host.callHost('tmGetRuntimeInfo', undefined, function (rt) {
-            diagState.lastHostLatencyMs = Date.now() - t0;
-            TM.diagnostics.verifyDeployment();
-            TM.diagnostics.log('Live Host Diagnostics (' + hostId + ', ' + diagState.lastHostLatencyMs + 'ms)', {
-              runtime: rt,
-              report: JSON.parse(TM.diagnostics.exportReport())
-            });
-          });
-        });
-      }
-
-      var exportDiagBtn = el('tm-btn-export-report');
-      if (exportDiagBtn) {
-        exportDiagBtn.addEventListener('click', function () {
-          var rep = TM.diagnostics.exportReport();
-          TM.diagnostics.log('Exported Diagnostic Report (No PII)', rep);
-        });
-      }
-
-      var hostId = TM.host.getHostId();
+          var hostId = TM.host.getHostId();
           if (hostId === 'BROWSER') {
             TM.diagnostics.log('Test Effect on Clip', 'Open inside Premiere Pro 2023 or After Effects 2023 on a disposable test clip.');
             return;

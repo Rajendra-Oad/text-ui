@@ -205,12 +205,50 @@
     });
   }
 
+  function getSearchPlaceholder(inv) {
+    var ae = (inv && inv.aeTotal) || 0;
+    var pr = (inv && inv.pproTotal) || 0;
+    var mg = (inv && inv.mogrtTotal) || 0;
+    var parts = [];
+    if (ae > 0) parts.push(ae + ' AE .ffx');
+    if (pr > 0) parts.push(pr + ' PPRO .prfpset');
+    if (mg > 0) parts.push(mg + ' MOGRTs');
+    return parts.length ? ('Search ' + parts.join(', ') + '...') : 'Search presets and MOGRTs...';
+  }
+
+  function getEmptyStateMessage() {
+    if (state.query) {
+      return 'No presets matching "' + escapeHtml(state.query) + '".';
+    }
+    if (state.activeGroup === 'my') {
+      return 'No saved presets yet. Save a preset from the Customize panel or import a JSON file.';
+    }
+    if (state.activeGroup === 'favorites') {
+      return 'No favorite presets yet. Click the star on any preset to keep it here.';
+    }
+    if (state.activeGroup === 'mogrt') {
+      return 'No MOGRT templates found yet. Open inside Premiere Pro to scan local templates.';
+    }
+    if (state.activeGroup === 'text' || state.activeGroup === 'effect' || state.activeGroup === 'adobe') {
+      return 'No Adobe presets found yet. Refresh inside Premiere Pro or After Effects to scan installed presets.';
+    }
+    var label = state.activeGroup;
+    for (var i = 0; i < PRESET_GROUPS.length; i++) {
+      if (PRESET_GROUPS[i].id === state.activeGroup) { label = PRESET_GROUPS[i].label; break; }
+    }
+    return 'No presets found in ' + escapeHtml(label) + ' yet.';
+  }
+
   function renderList(onToast) {
     var listEl = document.getElementById('tm-presets-list');
     var countEl = document.getElementById('tm-presets-summary');
+    var searchEl = document.getElementById('tm-presets-search');
     if (!listEl) return;
 
     var inv = TM.presets.getInventoryPresets();
+    if (searchEl) {
+      searchEl.placeholder = getSearchPlaceholder(inv);
+    }
     if (countEl) {
       countEl.textContent =
         'Discovered: ' + (inv.aeTotal || 0) + ' AE .ffx (' +
@@ -222,7 +260,7 @@
     listEl.innerHTML = '';
 
     if (!allItems.length) {
-      listEl.innerHTML = '<div class="tm-empty">No presets in "' + escapeHtml(state.activeGroup) + '". Extension-managed presets live under My Presets; native .ffx/.prfpset archives appear under Text / Effect / Adobe Presets.</div>';
+      listEl.innerHTML = '<div class="tm-empty">' + getEmptyStateMessage() + '</div>';
       return;
     }
 
@@ -301,11 +339,21 @@
   }
 
   var searchTimer = null;
+  var lastCallbacks = {};
 
   TM.ui = TM.ui || {};
   TM.ui.presets = {
+    refresh: function () {
+      if (state.activeGroup === 'mogrt') {
+        loadSharedMogrts(function () { renderList(lastCallbacks.onToast); });
+      } else {
+        renderList(lastCallbacks.onToast);
+      }
+    },
     mount: function (container, opts) {
       var callbacks = opts || {};
+      lastCallbacks = callbacks;
+      var invNow = TM.presets.getInventoryPresets();
       var chipsHtml = '';
       for (var i = 0; i < PRESET_GROUPS.length; i++) {
         var g = PRESET_GROUPS[i];
@@ -314,7 +362,7 @@
 
       container.innerHTML =
         '<div class="tm-toolbar">' +
-        '  <input id="tm-presets-search" class="tm-input" type="search" placeholder="Search 615 AE .ffx, 22 PPRO .prfpset, 268 MOGRTs..." />' +
+        '  <input id="tm-presets-search" class="tm-input" type="search" placeholder="' + escapeHtml(getSearchPlaceholder(invNow)) + '" />' +
         '</div>' +
         '<div class="tm-presets-io-row">' +
         '  <input id="tm-presets-import-file" type="file" accept=".json,application/json" hidden />' +

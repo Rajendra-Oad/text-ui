@@ -435,14 +435,14 @@
       var st = TM.selection.getState();
       if (st && st.sourceText) raw = String(st.sourceText).trim();
     }
-    return raw || "Go big now";
+    return raw || "Make it pop";
   }
 
   function shortenSampleForCard(text) {
     var clean =
-      String(text || "Go big now")
+      String(text || "Make it pop")
         .replace(/\s+/g, " ")
-        .trim() || "Go big now";
+        .trim() || "Make it pop";
     if (clean.length <= 22) return clean;
     return clean.slice(0, 20).trim() + "..";
   }
@@ -1927,16 +1927,16 @@
         '">' +
         buildCardGlyphInnerHtml(p, sampleText) +
         "</span>" +
+        (tagHtml || availDot
+          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
+          : "") +
+        '<div class="tm-card-row-actions"></div>' +
         "</div>" +
         '<div class="tm-card-meta">' +
         '<span class="tm-card-name">' +
         escapeHtml(p.name) +
         "</span>" +
-        (tagHtml || availDot
-          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
-          : "") +
-        "</div>" +
-        '<div class="tm-card-row-actions"></div>';
+        "</div>";
 
       var rowActions = card.querySelector(".tm-card-row-actions");
       var delBtn = null;
@@ -1961,24 +1961,26 @@
 
       (function (preset, cardEl, favEl, delEl) {
         var glyph = cardEl.querySelector(".tm-card-glyph");
-        if (preset.id === state.selectedId) {
-          TM.preview.playCardGlyph(glyph, preset);
+        if (glyph && TM.preview && TM.preview.renderCardGlyphPoster) {
+          TM.preview.renderCardGlyphPoster(glyph, preset);
         }
         cardEl.addEventListener("mouseenter", function () {
-          TM.preview.playCardGlyph(glyph, preset);
+          TM.preview.playCardGlyph(glyph, preset, {
+            scope: state.targeting,
+            speed: state.speed,
+          });
         });
         cardEl.addEventListener("mouseleave", function () {
-          if (preset.id !== state.selectedId) {
-            TM.preview.stopCardGlyph(glyph);
-          }
+          TM.preview.stopCardGlyph(glyph, preset);
         });
         cardEl.addEventListener("focus", function () {
-          TM.preview.playCardGlyph(glyph, preset);
+          TM.preview.playCardGlyph(glyph, preset, {
+            scope: state.targeting,
+            speed: state.speed,
+          });
         });
         cardEl.addEventListener("blur", function () {
-          if (preset.id !== state.selectedId) {
-            TM.preview.stopCardGlyph(glyph);
-          }
+          TM.preview.stopCardGlyph(glyph, preset);
         });
         favEl.addEventListener("click", function (ev) {
           ev.stopPropagation();
@@ -2045,12 +2047,6 @@
       if (card.classList) card.classList.toggle("active", match);
       if (match) {
         found = true;
-        var glyph = card.querySelector
-          ? card.querySelector(".tm-card-glyph")
-          : null;
-        if (glyph && TM.preview && TM.preview.playCardGlyph) {
-          TM.preview.playCardGlyph(glyph, preset);
-        }
       }
     }
     return found;
@@ -5286,7 +5282,7 @@
           try {
             var txtInp = document.getElementById("tm-preview-text");
             var curTxt = txtInp && txtInp.value ? String(txtInp.value).trim() : "";
-            var passSrc = curTxt && curTxt !== "Go big now" ? curTxt : undefined;
+            var passSrc = curTxt && curTxt !== "Make it pop" ? curTxt : undefined;
             var parsedCap =
               raw.charAt(0) === "{" || raw.charAt(0) === "["
                 ? TM.captionTiming.parseWordTranscriptJSON(raw, passSrc)
@@ -5308,7 +5304,7 @@
               }
               extractedCaptionText = wTexts.join(" ");
             }
-            if (extractedCaptionText && (!curTxt || curTxt === "Go big now")) {
+            if (extractedCaptionText && (!curTxt || curTxt === "Make it pop")) {
               if (txtInp) txtInp.value = extractedCaptionText;
               if (TM.preview && typeof TM.preview.setText === "function") {
                 TM.preview.setText(extractedCaptionText);
@@ -5954,7 +5950,7 @@
       var txtEl = document.getElementById("tm-preview-text");
       var colEl = document.getElementById("tm-preview-color");
       var design = currentDesignPayload();
-      var rawBuildText = (txtEl && txtEl.value) || "Go big now";
+      var rawBuildText = (txtEl && txtEl.value) || "Make it pop";
       var buildCase =
         (design && design.typography && design.typography.textCase) ||
         state.textCase ||
@@ -6117,7 +6113,7 @@
           keyframes: cfg.keyframes,
           textColor: (colEl && colEl.value) || "#ffffff",
           boxColor: (boxEl && boxEl.value) || "#2d7ff9",
-          previewText: (txtEl && txtEl.value) || "Go big now",
+          previewText: (txtEl && txtEl.value) || "Make it pop",
         },
         function (res) {
           if (!res || !res.ok) {

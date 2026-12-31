@@ -375,8 +375,15 @@
           : "";
       var summaryTxt = (sel.clipName || "No selection") + fpsNote;
       if (info) info.textContent = summaryTxt;
-      if (infoDetail)
-        infoDetail.textContent = summaryTxt + " — " + sel.compatStatus;
+      if (infoDetail) {
+        var hostCaps = TM.capabilities ? TM.capabilities.get(TM.host.getHostId()) : null;
+        var hostText = (hostCaps && hostCaps.hostLabel) ? hostCaps.hostLabel : "Browser Preview";
+        if (!sel.connected && !TM.host.isCEP()) {
+          infoDetail.textContent = "Host: " + hostText;
+        } else {
+          infoDetail.textContent = "Host: " + hostText + " · " + summaryTxt;
+        }
+      }
       if (pill)
         pill.title =
           (sel.connected ? "Connected: " : "Preview Mode: ") +
@@ -496,6 +503,7 @@
     if (badge) {
       badge.textContent = caps.hostLabel;
       badge.className = "tm-host-badge " + caps.badgeClass;
+      badge.hidden = !inCep;
     }
 
     if (inCep) {
@@ -603,7 +611,20 @@
     initOnboarding();
 
     if (el("tm-btn-refresh"))
-      el("tm-btn-refresh").addEventListener("click", refreshHostState);
+      el("tm-btn-refresh").addEventListener("click", function () {
+        var activeTab = TM.nav && typeof TM.nav.getActiveTab === "function" ? TM.nav.getActiveTab() : "tools";
+        refreshHostState();
+        if (activeTab === "plugins" && TM.ui.plugins && typeof TM.ui.plugins.refresh === "function") {
+          TM.ui.plugins.refresh();
+        } else if (activeTab === "presets" && TM.ui.presets && typeof TM.ui.presets.refresh === "function") {
+          TM.ui.presets.refresh();
+        } else if (activeTab === "effects" && TM.ui.effects && typeof TM.ui.effects.refreshStack === "function") {
+          TM.ui.effects.refreshStack({
+            onInspect: inspectActiveClip,
+            onClearAnimation: clearClipKeys,
+          });
+        }
+      });
     if (el("tm-btn-inspect"))
       el("tm-btn-inspect").addEventListener("click", inspectActiveClip);
     if (el("tm-btn-pull-clip"))

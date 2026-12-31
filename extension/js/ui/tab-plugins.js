@@ -105,7 +105,7 @@
                 hosts: grp.hosts,
                 gpu: grp.gpu,
                 mechanism: grp.status === 'Unsupported'
-                  ? 'Runtime DLL only — no effect binaries installed'
+                  ? 'Unsupported in host — no compatible effect files found'
                   : 'Discovered in ' + grp.location
               };
               TM.inspector.renderItemInspection(document.getElementById('tm-plugin-inspector'), state.selectedPlugin);
@@ -157,7 +157,7 @@
       var row = document.createElement('div');
       row.className = 'tm-tree-row';
       row.style.paddingLeft = '8px';
-      row.title = 'External extension/script — open via Window > Extensions or File > Scripts in Adobe host. No programmatic Apply.';
+      row.title = 'External extension/script — open via Window > Extensions or File > Scripts in Adobe host.';
       row.innerHTML =
         '<span class="tm-row-name">' + escapeHtml(ex.name) + (ex.version ? ' <span class="tm-row-meta">v' + escapeHtml(ex.version) + '</span>' : '') + '</span>' +
         '<span class="tm-row-meta">' + escapeHtml(ex.hosts) + '</span>' +
@@ -168,8 +168,26 @@
 
   var searchTimer = null;
 
+  function refreshPlugins() {
+    if (!TM.pluginDiscovery) return;
+    TM.pluginDiscovery.refresh(TM.host, { reloadDisk: true }, function (res) {
+      var note = document.getElementById('tm-plugins-rt-note');
+      if (note && res && res.summary) {
+        note.textContent = (res.ok
+          ? ('Live check complete: ' + res.summary.counts.runtimeDetected + ' detected, ' + res.summary.counts.verified + ' verified.')
+          : (res.reason || 'Disk scan loaded. Open inside Premiere Pro or After Effects to verify live loading.'));
+      }
+      if (TM.diagnostics && TM.diagnostics.updatePluginSettingsSummary) {
+        TM.diagnostics.updatePluginSettingsSummary();
+      }
+      renderPluginGroups();
+      renderExtensionsList();
+    });
+  }
+
   TM.ui = TM.ui || {};
   TM.ui.plugins = {
+    refresh: refreshPlugins,
     mount: function (container) {
       var inv = global.TM_INVENTORY || {};
       var grpCount = (inv.thirdParty && inv.thirdParty.length) || 0;
@@ -178,7 +196,6 @@
       container.innerHTML =
         '<div class="tm-toolbar">' +
         '  <input id="tm-plugins-search" class="tm-input" type="search" placeholder="Search third-party plugins, effects, extensions..." />' +
-        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-tab-refresh-plugins">Refresh</button>' +
         '</div>' +
         '<div class="tm-filter-pills" id="tm-plug-filters">' +
         '  <button type="button" class="tm-toggle-pill active" data-st="all">All (' + grpCount + ')</button>' +
@@ -187,11 +204,11 @@
         '  <button type="button" class="tm-toggle-pill" data-st="Manual Application Required">Manual</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Unsupported">Unsupported</button>' +
         '</div>' +
-        '<div class="tm-note-wrap" id="tm-plugins-rt-note">Binary counts reflect .aex/.prm/.ofx/.blaceplugin files on disk (NOT runtime verification). Universe lacks effect binaries (runtime DLL only). Click Refresh inside host to verify runtime loading.</div>' +
+        '<div class="tm-note-wrap" id="tm-plugins-rt-note" title="Technical binary details are under Status &gt; Developer tools.">Cached disk scan. Use Refresh in the header inside an Adobe host to verify live loading.</div>' +
         '<div id="tm-plugins-groups"></div>' +
         '<div class="tm-panel-box" id="tm-plugin-inspector"></div>' +
         '<div class="tm-tree-group open">' +
-        '  <div class="tm-tree-folder" style="cursor:default"><span class="tm-tree-title">Installed Extensions &amp; Scripts</span><span class="tm-count-badge">' + extCount + '</span><span class="tm-row-meta">No fake Apply</span></div>' +
+        '  <div class="tm-tree-folder" style="cursor:default"><span class="tm-tree-title">Installed Extensions &amp; Scripts</span><span class="tm-count-badge">' + extCount + '</span></div>' +
         '  <div class="tm-tree-children" id="tm-ext-tools-list" style="max-height:280px;overflow-y:auto"></div>' +
         '</div>';
 
@@ -214,24 +231,6 @@
         for (var i = 0; i < allB.length; i++) allB[i].classList.toggle('active', allB[i] === b);
         renderPluginGroups();
       });
-
-      var rtBtn = document.getElementById('tm-tab-refresh-plugins');
-      if (rtBtn && TM.pluginDiscovery) {
-        rtBtn.addEventListener('click', function () {
-          TM.pluginDiscovery.refresh(TM.host, { reloadDisk: true }, function (res) {
-            var note = document.getElementById('tm-plugins-rt-note');
-            if (note && res && res.summary) {
-              note.textContent = (res.ok
-                ? ('Runtime checked: ' + res.summary.counts.runtimeDetected + ' runtime effect(s), ' + res.summary.counts.verified + ' verified.')
-                : (res.reason || 'Disk scan loaded; open Adobe host to run live runtime verification.'));
-            }
-            if (TM.diagnostics && TM.diagnostics.updatePluginSettingsSummary) {
-              TM.diagnostics.updatePluginSettingsSummary();
-            }
-            renderPluginGroups();
-          });
-        });
-      }
 
       renderPluginGroups();
       renderExtensionsList();

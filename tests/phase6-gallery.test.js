@@ -71,9 +71,9 @@ assert(
   "Preview stage must render a progress fill and keyframe marker layer",
 );
 assert(
-  htmlSrc.indexOf('placeholder="Go big now"') !== -1 &&
-    htmlSrc.indexOf(">Go big now<") !== -1,
-  "Default preview text and placeholder must be Go big now",
+  htmlSrc.indexOf('placeholder="Make it pop"') !== -1 &&
+    htmlSrc.indexOf(">Make it pop<") !== -1,
+  "Default preview text and placeholder must be Make it pop",
 );
 assert(
   htmlSrc.indexOf("tm-btn-lang-sample") === -1 &&
@@ -130,25 +130,27 @@ assert(
   "Amber accent, ink-on-accent, and danger tokens must match Glyphbeat spec",
 );
 assert(
-  /\.tm-anim-card[\s\S]*flex-direction:\s*row;[\s\S]*height:\s*48px;/.test(
+  /\.tm-card-grid[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/.test(
     cssSrc,
-  ),
-  "Preset items must render as 48px horizontal rows",
+  ) &&
+    /\.tm-anim-card[\s\S]*flex-direction:\s*column;/.test(cssSrc),
+  "Preset items must render as a 2-column visual card grid",
 );
 assert(
-  /\.tm-card-thumb[\s\S]*width:\s*80px;[\s\S]*background:\s*var\(--bg-stage\);/i.test(
+  /\.tm-card-thumb[\s\S]*aspect-ratio:\s*16\s*\/\s*9;[\s\S]*background:\s*#0b0b0c;/i.test(
     cssSrc,
   ),
-  "Row sample box must be 80px wide on var(--bg-stage)",
+  "Card preview stage must use 16:9 aspect ratio on #0b0b0c",
 );
 assert(
   /--bg-card-footer:\s*#25272a;/i.test(cssSrc) &&
+    /\.tm-card-meta[\s\S]*padding:\s*7px 9px;/.test(cssSrc) &&
     /\.tm-card-name[\s\S]*color:\s*var\(--text-primary\);/i.test(cssSrc),
-  "Row label must use var(--text-primary) cleanly",
+  "Card footer must use 7px 9px padding and var(--text-primary)",
 );
 assert(
-  /\.tm-anim-card\.active[\s\S]*inset 3px 0 0 var\(--accent\);/i.test(cssSrc),
-  "Selected row must use a 3px amber left edge",
+  /\.tm-anim-card\.active[\s\S]*border-color:\s*var\(--accent\);/.test(cssSrc),
+  "Selected card must use a 1px amber border",
 );
 assert(
   /--bg-segment-active:\s*#3a3d41;/i.test(cssSrc) &&

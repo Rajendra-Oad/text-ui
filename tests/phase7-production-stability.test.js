@@ -350,7 +350,16 @@ for (var hvi = 0; hvi < 100; hvi++) {
 for (var pai = 0; pai < 100; pai++) {
   leakCtx.TM.preview.playPreset(allList[0], { duration: 0.4 + (pai % 5) * 0.1, blurIntensity: 10 + (pai % 20) });
 }
-assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 1, 'After 100 switches/hovers, only the 1 selected card loop may remain active');
+assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 0, 'After 100 switches/hovers with pointer away, 0 idle card loops may remain active');
+// Hovering one card starts 1 loop; hovering a second replaces it (never runs simultaneous loops).
+var gHoverA = mkLeakEl('SPAN');
+var gHoverB = mkLeakEl('SPAN');
+leakCtx.TM.preview.playCardGlyph(gHoverA, allList[0]);
+assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 1, 'Hovering a card must start 1 active loop');
+leakCtx.TM.preview.playCardGlyph(gHoverB, allList[1]);
+assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 1, 'Hovering another card must replace the previous loop (never > 1 concurrent loop)');
+leakCtx.TM.preview.stopCardGlyph(gHoverB, allList[1]);
+assert.strictEqual(leakCtx.TM.preview.getMetrics().activeCardLoops, 0, 'Leaving hovered card must return to 0 active loops');
 leakCtx.TM.preview.destroy();
 assert.strictEqual(Object.keys(activeRafs).length, 0, 'destroy() must cancel all active RAF loops (0 leaked frames)');
 

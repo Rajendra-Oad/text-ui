@@ -155,7 +155,7 @@
                         class="tm-stage-text-input"
                         type="text"
                         value=""
-                        placeholder="Go big now"
+                        placeholder="Make it pop"
                         aria-label="Preview text"
                     />
                     <button
@@ -197,7 +197,7 @@
                             id="tm-preview-copy"
                             class="tm-preview-copy"
                             title="Click to edit preview text"
-                            >Go big now</span
+                            >Make it pop</span
                         >
                     </div>
                 </div>
@@ -320,7 +320,7 @@
                                 id="tm-btn-refresh"
                                 class="tm-btn tm-btn-sm"
                                 type="button"
-                                title="Refresh selection and host state"
+                                title="Refresh active tab and host state"
                             >
                                 Refresh
                             </button>
@@ -393,16 +393,17 @@
                                     <span
                                         id="tm-host-badge"
                                         class="tm-host-badge"
-                                        >Preview</span
+                                        hidden
+                                        >Browser Preview</span
                                     >
                                     <span
                                         class="tm-status-badge tm-chip-neutral"
                                         id="tm-compat-badge"
-                                        >Idle</span
+                                        >Preview Only</span
                                     >
                                 </div>
                             </div>
-                            <div class="tm-status-grid">
+                            <div class="tm-status-grid" id="tm-status-grid" hidden>
                                 <span
                                     class="tm-status-badge tm-chip-neutral"
                                     id="tm-chip-cep"
@@ -420,7 +421,7 @@
                                 >
                             </div>
                             <div class="tm-note-wrap" id="tm-sel-info-detail">
-                                Detecting selection...
+                                Host: Browser Preview
                             </div>
                             <div class="tm-form-row">
                                 <span class="tm-label">Apply Mode</span>
@@ -491,46 +492,11 @@
                                 <button
                                     type="button"
                                     class="tm-btn tm-btn-sm"
-                                    id="tm-btn-inspect-plugin"
-                                >
-                                    Inspect Effect
-                                </button>
-                                <button
-                                    type="button"
-                                    class="tm-btn tm-btn-sm"
-                                    id="tm-btn-test-plugin"
-                                >
-                                    Test Effect
-                                </button>
-                                <button
-                                    type="button"
-                                    class="tm-btn tm-btn-sm"
-                                    id="tm-btn-view-fallback"
-                                >
-                                    Fallbacks
-                                </button>
-                                <button
-                                    type="button"
-                                    class="tm-btn tm-btn-sm"
-                                    id="tm-btn-verify-install"
-                                >
-                                    Verify Install
-                                </button>
-                                <button
-                                    type="button"
-                                    class="tm-btn tm-btn-sm"
                                     id="tm-btn-run-diag"
                                 >
                                     Run Diagnostics
                                 </button>
                             </div>
-                            <button
-                                type="button"
-                                class="tm-btn tm-btn-sm tm-btn-full"
-                                id="tm-btn-export-report"
-                            >
-                                Export Report
-                            </button>
                             <button
                                 type="button"
                                 class="tm-btn tm-btn-sm tm-btn-full"
@@ -566,6 +532,46 @@ Diagnostics idle.</pre>
                                     class="tm-mono-log"
                                     id="tm-diag-paths"
                                 ></pre>
+                                <div class="tm-note-wrap tm-dev-tech-note">
+                                    Plugin disk counts reflect .aex/.prm/.ofx/.blaceplugin files on disk (not runtime verification). Universe lacks effect binaries (runtime DLL only).
+                                </div>
+                                <div class="tm-action-grid tm-dev-actions">
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-btn-inspect-plugin"
+                                    >
+                                        Inspect Effect
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-btn-test-plugin"
+                                    >
+                                        Test Effect
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-btn-view-fallback"
+                                    >
+                                        Fallbacks
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm"
+                                        id="tm-btn-verify-install"
+                                    >
+                                        Verify Install
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn-sm tm-btn-full tm-dev-span-full"
+                                        id="tm-btn-export-report"
+                                    >
+                                        Export Report
+                                    </button>
+                                </div>
                                 <div class="tm-probe-grid">
                                     <button
                                         type="button"

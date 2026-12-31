@@ -129,7 +129,7 @@
         state.targets = [];
         state.fps = 30;
         state.clipDurationSec = 0;
-        state.clipName = 'Standalone Browser Mode';
+        state.clipName = 'Browser Preview';
         state.compatStatus = 'Preview Only';
         state.compatKind = 'neutral';
       }

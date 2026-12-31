@@ -185,7 +185,7 @@
     reducedMotionQuery = null;
   }
 
-  var activeSampleText = "Go big now";
+  var activeSampleText = "Make it pop";
   var isScrubbing = false;
   var activeTextColor = "#ffffff";
   var activePreset = null;
@@ -203,39 +203,289 @@
 
   var cardLoops = [];
 
-  function stopCardLoopFor(glyphEl) {
+  function clearCardGlyphStyles(glyphEl) {
+    if (!glyphEl || !glyphEl.style) return;
+    if (glyphEl.querySelector && glyphEl.querySelector(".tm-mini-unit")) {
+      glyphEl.textContent = glyphEl.textContent;
+    }
+    glyphEl.style.transform = "";
+    glyphEl.style.transformOrigin = "";
+    glyphEl.style.letterSpacing = "";
+    glyphEl.style.webkitTextStroke = "";
+    glyphEl.style.opacity = "";
+    glyphEl.style.filter = "";
+    glyphEl.style.color = "";
+    glyphEl.style.clipPath = "";
+    glyphEl.style.webkitMaskImage = "";
+    glyphEl.style.maskImage = "";
+    glyphEl.style.textShadow = "";
+    glyphEl.style.backgroundColor = "";
+    glyphEl.style.backgroundImage = "";
+    glyphEl.style.backgroundSize = "";
+    glyphEl.style.backgroundRepeat = "";
+    glyphEl.style.backgroundPosition = "";
+    glyphEl.style.webkitBackgroundClip = "";
+    glyphEl.style.backgroundClip = "";
+    glyphEl.style.webkitTextFillColor = "";
+    glyphEl.style.padding = "";
+    glyphEl.style.paddingBottom = "";
+    glyphEl.style.borderRadius = "";
+  }
+
+  function normalizeCardScope(rawScope, preset) {
+    var fallback = "full";
+    if (preset && preset.defaultScope) {
+      fallback = preset.defaultScope;
+    } else if (preset && preset.scopes && preset.scopes.length) {
+      if (preset.scopes[0] === "word" || preset.scopes[0] === "character") {
+        fallback = preset.scopes[0];
+      } else if (preset.scopes.length === 1) {
+        fallback = preset.scopes[0];
+      }
+    }
+    if (!rawScope || rawScope === "full" || rawScope === "line") {
+      return fallback;
+    }
+    if (rawScope === "letter") return "character";
+    return rawScope;
+  }
+
+  function buildCardGlyphSetup(glyphEl, preset, opts) {
+    var isPoster = !!(opts && opts.poster);
+    var cardPhase = isPoster
+      ? preset.defaultPhase === "loop"
+        ? "loop"
+        : "in"
+      : preset.defaultPhase || "in";
+    var cardDur = preset.defaultDuration || 0.6;
+    var hasMiniBox =
+      glyphEl.querySelector && glyphEl.querySelector(".tm-mini-box");
+    var requestedScope =
+      !isPoster && opts && opts.scope ? opts.scope : null;
+    var cardScope = hasMiniBox
+      ? "full"
+      : normalizeCardScope(requestedScope, preset);
+    var useCardGranular =
+      !preset.isAEBuilder &&
+      !hasMiniBox &&
+      (!!preset.proceduralMode ||
+        cardScope === "word" ||
+        cardScope === "character") &&
+      TM.evaluator &&
+      typeof TM.evaluator.buildGranularPlan === "function";
+    var cardText = glyphEl.textContent || "Make it pop";
+    var cardGranular = useCardGranular
+      ? TM.evaluator.buildGranularPlan(preset, cardText, cardScope, {
+          phase: cardPhase,
+          duration: cardDur,
+        })
+      : null;
+    var plan =
+      !preset.isAEBuilder && TM.evaluator && !cardGranular
+        ? TM.evaluator.buildPhasePlan(preset, {
+            phase: cardPhase,
+            duration: cardDur,
+          })
+        : {
+            phase: cardPhase,
+            totalDuration:
+              (cardGranular && cardGranular.totalDuration) || cardDur,
+          };
+
+    var cardUnitSpans = [];
+    if (
+      cardGranular &&
+      cardGranular.segmentation &&
+      glyphEl.ownerDocument &&
+      typeof document !== "undefined" &&
+      document.createElement
+    ) {
+      if (glyphEl.querySelector && glyphEl.querySelector(".tm-mini-unit")) {
+        glyphEl.textContent = cardText;
+      }
+      var cToks = cardGranular.segmentation.tokens || [];
+      var animIdxMap = {};
+      for (var cui = 0; cui < cardGranular.segmentation.units.length; cui++) {
+        animIdxMap[cardGranular.segmentation.units[cui].id] = cui;
+      }
+      glyphEl.textContent = "";
+      for (var cti = 0; cti < cToks.length; cti++) {
+        var ct = cToks[cti];
+        if (ct.isNewline) {
+          glyphEl.appendChild(document.createTextNode(" "));
+          continue;
+        }
+        if (ct.isWhitespace) {
+          glyphEl.appendChild(document.createTextNode(ct.text));
+          continue;
+        }
+        var uSp = document.createElement("span");
+        uSp.className = "tm-mini-unit";
+        uSp.style.display = "inline-block";
+        uSp.textContent = ct.text;
+        glyphEl.appendChild(uSp);
+        if (ct.animatable) {
+          cardUnitSpans.push({
+            el: uSp,
+            schedIdx:
+              animIdxMap[ct.id] !== undefined
+                ? animIdxMap[ct.id]
+                : cardUnitSpans.length,
+            token: ct,
+            prevText: ct.text,
+          });
+        }
+      }
+    }
+    return {
+      plan: plan,
+      cardPhase: cardPhase,
+      cardGranular: cardGranular,
+      cardUnitSpans: cardUnitSpans,
+      hasMiniBox: !!hasMiniBox,
+    };
+  }
+
+  function scorePosterDeviation(st) {
+    if (!st) return 0;
+    var op = st.opacity !== undefined ? Number(st.opacity) : 100;
+    var dx = Math.abs(Number(st.posX) || 0) / 40;
+    var dy = Math.abs(Number(st.posY) || 0) / 30;
+    var dsx = Math.abs((st.scaleX !== undefined ? Number(st.scaleX) : 100) - 100) / 22;
+    var dsy = Math.abs((st.scaleY !== undefined ? Number(st.scaleY) : 100) - 100) / 22;
+    var drot = Math.abs(Number(st.rotation) || 0) / 14;
+    var dtilt = (Math.abs(Number(st.tilt3d) || 0) + Math.abs(Number(st.swivel3d) || 0)) / 25;
+    var dblur = (Number(st.blur) || 0) / 10 + (Number(st.dirBlurLength) || 0) / 12;
+    var drgb = (Number(st.rgbSeparation) || 0) / 40;
+    var dglow = (Number(st.glowIntensity) || 0) / 50;
+    var dop = Math.abs(100 - op) / 45;
+    return dx + dy + dsx + dsy + drot + dtilt + dblur + drgb + dglow + dop;
+  }
+
+  function pickPosterTime(setup, preset) {
+    var dur = (setup.plan && setup.plan.totalDuration) || preset.defaultDuration || 0.6;
+    if (setup.cardGranular && setup.cardUnitSpans && setup.cardUnitSpans.length > 1) {
+      return Math.min(setup.cardGranular.totalDuration, setup.cardGranular.totalDuration * 0.44);
+    }
+    if (setup.cardPhase === "loop") {
+      return dur * 0.25;
+    }
+    if (preset.isAEBuilder || !TM.evaluator) {
+      return dur * 0.4;
+    }
+    var pid = preset.id || "";
+    if (pid === "glitch-hit") {
+      return dur * 0.42;
+    }
+    var s0 = TM.evaluator.evaluateAtTime(setup.plan, 0);
+    var sPeak = scorePosterDeviation(s0);
+    var candidates = [0.42, 0.35, 0.28, 0.22, 0.16, 0.12, 0.1, 0.08, 0.5];
+    var bestT = dur * 0.42;
+    var bestScore = -1e9;
+    var targetDev = sPeak > 0.2 ? Math.max(0.7, Math.min(2.6, sPeak * 0.48)) : 0.8;
+    for (var i = 0; i < candidates.length; i++) {
+      var t = dur * candidates[i];
+      var st = TM.evaluator.evaluateAtTime(setup.plan, t);
+      var op = st.opacity !== undefined ? Number(st.opacity) : 100;
+      if (op < 42) continue;
+      var dev = scorePosterDeviation(st);
+      var fit = -Math.abs(dev - targetDev);
+      if (candidates[i] >= 0.35 && candidates[i] <= 0.5) fit += 0.05;
+      if (op >= 55 && op <= 92) fit += 0.08;
+      if (fit > bestScore) {
+        bestScore = fit;
+        bestT = t;
+      }
+    }
+    return bestT;
+  }
+
+  function applyCardPosterFrame(glyphEl, preset) {
+    if (!glyphEl || !preset || !glyphEl.style) return;
+    clearCardGlyphStyles(glyphEl);
+    var setup = buildCardGlyphSetup(glyphEl, preset, { poster: true });
+    var tSec = pickPosterTime(setup, preset);
+    var posScale = 0.22;
+    if (preset.isAEBuilder) {
+      var p = Math.min(1, tSec / Math.max(0.01, setup.plan.totalDuration || 0.6));
+      var ep = TM.easing
+        ? TM.easing.evaluate(preset.defaultEasing || "cubicOut", p)
+        : p;
+      applyVisualState(glyphEl, getAEPreviewState(preset.id, ep, true), 0.72, null);
+      if (Number(glyphEl.style.opacity) < 0.5) glyphEl.style.opacity = "0.75";
+      return;
+    }
+    if (setup.cardGranular && setup.cardUnitSpans.length) {
+      for (var i = 0; i < setup.cardUnitSpans.length; i++) {
+        var cu = setup.cardUnitSpans[i];
+        var cst = TM.evaluator.evaluateUnitAtTime(
+          setup.cardGranular,
+          cu.schedIdx,
+          tSec,
+          cu.token,
+        );
+        if (cst.displayText !== undefined && cst.displayText !== cu.prevText) {
+          cu.prevText = cst.displayText;
+          cu.el.textContent = cst.displayText;
+        }
+        applyVisualState(cu.el, cst, 0.24, null);
+        if (cu.el.style.opacity !== "" && Number(cu.el.style.opacity) < 0.28) {
+          cu.el.style.opacity = "0.28";
+        }
+      }
+      return;
+    }
+    if (!TM.evaluator) return;
+    var st = TM.evaluator.evaluateAtTime(setup.plan, tSec);
+    if (setup.hasMiniBox && st.opacity !== undefined && st.opacity < 78) {
+      st = Object.assign({}, st, { opacity: 82 });
+    }
+    applyVisualState(glyphEl, st, posScale, null);
+    // Keep blur poster frames distinct and readable inside 80x46px rows.
+    if (glyphEl.style.filter && glyphEl.style.filter.indexOf("blur(") === 0) {
+      var bm = glyphEl.style.filter.match(/blur\(([\d.]+)px\)/);
+      if (bm) {
+        var maxBlur = preset.id === "apple-blur" ? 1.1 : 1.75;
+        if (Number(bm[1]) > maxBlur) {
+          glyphEl.style.filter = "blur(" + maxBlur.toFixed(1) + "px)";
+        }
+      }
+    }
+    if (preset.id === "apple-blur") {
+      glyphEl.style.opacity = "0.82";
+      glyphEl.style.transform = "translate(0px, 3px)";
+    } else if (preset.id === "blur-reveal") {
+      glyphEl.style.opacity = "0.68";
+    }
+    // Keep Glitch Hit's RGB split crisp and legible on 11px thumbnail glyphs.
+    if (preset.id === "glitch-hit") {
+      glyphEl.style.textShadow =
+        "-2px -0.5px 0 rgba(255,40,80,0.92), 2px 0.5px 0 rgba(0,224,255,0.92)";
+      glyphEl.style.opacity = "0.94";
+    }
+    // Give pure scale/zoom poster frames (e.g. Snap Zoom) subtle motion contrast.
+    if (
+      !glyphEl.style.filter &&
+      (preset.id === "snap-zoom" || preset.id === "fast-zoom") &&
+      Math.abs((st.scaleX !== undefined ? st.scaleX : 100) - 100) > 6
+    ) {
+      glyphEl.style.filter = "blur(0.4px)";
+    }
+  }
+
+  function stopCardLoopFor(glyphEl, restorePreset) {
+    var savedPreset = restorePreset || null;
     for (var i = cardLoops.length - 1; i >= 0; i--) {
       if (cardLoops[i].el === glyphEl) {
         if (cardLoops[i].raf) global.cancelAnimationFrame(cardLoops[i].raf);
+        if (!savedPreset && cardLoops[i].preset) savedPreset = cardLoops[i].preset;
         cardLoops.splice(i, 1);
       }
     }
-    if (glyphEl) {
-      if (glyphEl.querySelector && glyphEl.querySelector(".tm-mini-unit")) {
-        glyphEl.textContent = glyphEl.textContent;
-      }
-      glyphEl.style.transform = "";
-      glyphEl.style.transformOrigin = "";
-      glyphEl.style.letterSpacing = "";
-      glyphEl.style.webkitTextStroke = "";
-      glyphEl.style.opacity = "";
-      glyphEl.style.filter = "";
-      glyphEl.style.color = "";
-      glyphEl.style.clipPath = "";
-      glyphEl.style.webkitMaskImage = "";
-      glyphEl.style.maskImage = "";
-      glyphEl.style.textShadow = "";
-      glyphEl.style.backgroundColor = "";
-      glyphEl.style.backgroundImage = "";
-      glyphEl.style.backgroundSize = "";
-      glyphEl.style.backgroundRepeat = "";
-      glyphEl.style.backgroundPosition = "";
-      glyphEl.style.webkitBackgroundClip = "";
-      glyphEl.style.backgroundClip = "";
-      glyphEl.style.webkitTextFillColor = "";
-      glyphEl.style.padding = "";
-      glyphEl.style.paddingBottom = "";
-      glyphEl.style.borderRadius = "";
+    if (savedPreset && glyphEl) {
+      applyCardPosterFrame(glyphEl, savedPreset);
+    } else {
+      clearCardGlyphStyles(glyphEl);
     }
   }
 
@@ -2011,7 +2261,7 @@
       activeSampleText =
         txt !== undefined && txt !== null && String(txt).length > 0
           ? String(txt)
-          : "Go big now";
+          : "Make it pop";
       wordUlRendered = false;
       lastWordUlKey = "";
       if (activePreset) startStageLoop(false);
@@ -2103,100 +2353,42 @@
         renderCycleFrame(pauseOffsetMs || 0, c.animMs);
       }
     },
-    playCardGlyph: function (glyphEl, preset) {
+    renderCardGlyphPoster: function (glyphEl, preset) {
+      applyCardPosterFrame(glyphEl, preset);
+    },
+    playCardGlyph: function (glyphEl, preset, opts) {
       if (!glyphEl || !preset || document.hidden || isReducedMotion()) {
-        stopCardLoopFor(glyphEl);
+        stopCardLoopFor(glyphEl, preset);
         return;
       }
-      stopCardLoopFor(glyphEl);
-      var cardPhase = preset.defaultPhase || "in";
-      var cardDur = preset.defaultDuration || 0.6;
-      var cardScope =
-        preset.defaultScope ||
-        (preset.scopes && preset.scopes.length === 1
-          ? preset.scopes[0]
-          : "full");
-      var hasMiniBox =
-        glyphEl.querySelector && glyphEl.querySelector(".tm-mini-box");
-      var hasMiniUnit =
-        glyphEl.querySelector && glyphEl.querySelector(".tm-mini-unit");
-      var useCardGranular =
-        !preset.isAEBuilder &&
-        !hasMiniBox &&
-        (!!preset.proceduralMode ||
-          cardScope === "word" ||
-          cardScope === "character") &&
-        TM.evaluator &&
-        typeof TM.evaluator.buildGranularPlan === "function";
-      var cardText = glyphEl.textContent || "Go big now";
-      var cardGranular = useCardGranular
-        ? TM.evaluator.buildGranularPlan(preset, cardText, cardScope, {
-            phase: cardPhase,
-            duration: cardDur,
-          })
-        : null;
-      var plan =
-        !preset.isAEBuilder && TM.evaluator && !cardGranular
-          ? TM.evaluator.buildPhasePlan(preset, {
-              phase: cardPhase,
-              duration: cardDur,
-            })
-          : {
-              phase: cardPhase,
-              totalDuration:
-                (cardGranular && cardGranular.totalDuration) || cardDur,
-            };
-
-      var cardUnitSpans = [];
-      if (
-        cardGranular &&
-        cardGranular.segmentation &&
-        glyphEl.ownerDocument &&
-        !hasMiniUnit
-      ) {
-        var cToks = cardGranular.segmentation.tokens || [];
-        var animIdxMap = {};
-        for (var cui = 0; cui < cardGranular.segmentation.units.length; cui++) {
-          animIdxMap[cardGranular.segmentation.units[cui].id] = cui;
-        }
-        glyphEl.textContent = "";
-        for (var cti = 0; cti < cToks.length; cti++) {
-          var ct = cToks[cti];
-          if (ct.isNewline) {
-            glyphEl.appendChild(document.createTextNode(" "));
-            continue;
-          }
-          if (ct.isWhitespace) {
-            glyphEl.appendChild(document.createTextNode(ct.text));
-            continue;
-          }
-          var uSp = document.createElement("span");
-          uSp.className = "tm-mini-unit";
-          uSp.style.display = "inline-block";
-          uSp.textContent = ct.text;
-          glyphEl.appendChild(uSp);
-          if (ct.animatable) {
-            cardUnitSpans.push({
-              el: uSp,
-              schedIdx:
-                animIdxMap[ct.id] !== undefined
-                  ? animIdxMap[ct.id]
-                  : cardUnitSpans.length,
-              token: ct,
-              prevText: ct.text,
-            });
-          }
-        }
+      // Performance safeguard: never run simultaneous loops on multiple rows.
+      while (cardLoops.length) {
+        stopCardLoopFor(cardLoops[0].el, cardLoops[0].preset);
       }
+      clearCardGlyphStyles(glyphEl);
+      var speed = Math.max(0.25, Math.min(3, Number(opts && opts.speed) || 1));
+      var setup = buildCardGlyphSetup(glyphEl, preset, {
+        poster: false,
+        scope: opts && opts.scope,
+      });
+      var cardGranular = setup.cardGranular;
+      var cardUnitSpans = setup.cardUnitSpans;
+      var plan = setup.plan;
 
-      var entry = { el: glyphEl, raf: null, start: performance.now(), last: 0 };
+      var entry = {
+        el: glyphEl,
+        preset: preset,
+        raf: null,
+        start: performance.now(),
+        last: 0,
+      };
       cardLoops.push(entry);
 
       var animMs = Math.max(
-        240,
-        Math.round((plan.totalDuration || 0.6) * 1000),
+        200,
+        Math.round(((plan.totalDuration || 0.6) * 1000) / speed),
       );
-      var tailMs = plan.phase === "loop" ? 0 : 280;
+      var tailMs = plan.phase === "loop" ? 0 : Math.round(280 / speed);
       var cycleMs = animMs + tailMs;
 
       function tick(now) {
@@ -2205,6 +2397,10 @@
         if (now - entry.last < TARGET_INTERVAL_MS) return;
         entry.last = now;
         var elapsed = (now - entry.start) % cycleMs;
+        var logicalSec = Math.min(
+          plan.totalDuration || 0.6,
+          (elapsed * speed) / 1000,
+        );
         if (preset.isAEBuilder) {
           var p = Math.min(1, elapsed / animMs);
           var ep = TM.easing
@@ -2213,11 +2409,14 @@
           applyVisualState(
             glyphEl,
             getAEPreviewState(preset.id, ep, true),
-            1,
+            0.72,
             null,
           );
         } else if (cardGranular && cardUnitSpans.length) {
-          var gtSec = Math.min(cardGranular.totalDuration, elapsed / 1000);
+          var gtSec = Math.min(
+            cardGranular.totalDuration,
+            (elapsed * speed) / 1000,
+          );
           for (var i = 0; i < cardUnitSpans.length; i++) {
             var cu = cardUnitSpans[i];
             var cst = TM.evaluator.evaluateUnitAtTime(
@@ -2233,23 +2432,21 @@
               cu.prevText = cst.displayText;
               cu.el.textContent = cst.displayText;
             }
-            applyVisualState(cu.el, cst, 0.2, null);
+            applyVisualState(cu.el, cst, 0.24, null);
           }
         } else {
-          var st = TM.evaluator.evaluateAtTime(
-            plan,
-            Math.min(plan.totalDuration, elapsed / 1000),
-          );
-          applyVisualState(glyphEl, st, 0.2, null);
+          var st = TM.evaluator.evaluateAtTime(plan, logicalSec);
+          applyVisualState(glyphEl, st, 0.22, null);
         }
       }
       entry.raf = global.requestAnimationFrame(tick);
     },
-    stopCardGlyph: function (glyphEl) {
-      stopCardLoopFor(glyphEl);
+    stopCardGlyph: function (glyphEl, preset) {
+      stopCardLoopFor(glyphEl, preset);
     },
     stopAllCardGlyphs: function () {
-      while (cardLoops.length) stopCardLoopFor(cardLoops[0].el);
+      while (cardLoops.length)
+        stopCardLoopFor(cardLoops[0].el, cardLoops[0].preset);
     },
     destroy: function () {
       unbindReducedMotionListener();
