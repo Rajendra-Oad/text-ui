@@ -152,10 +152,10 @@ assert(
 );
 assert(
   /--bg-segment-active:\s*#3a3d41;/i.test(cssSrc) &&
-    /\.tm-seg-compact button\.active[\s\S]*box-shadow:\s*inset 0 -2px 0 var\(--accent\);/i.test(
+    /\.tm-seg-compact button\.active[\s\S]*border-radius:\s*0;[\s\S]*box-shadow:\s*none;/i.test(
       cssSrc,
     ),
-  "Active compact segment item must use an amber underline",
+  "Active compact segment item must use a flat highlight with 0 border-radius and no underline",
 );
 assert(
   /\.tm-cat-pill\.active[\s\S]*box-shadow:\s*inset 0 -2px 0 var\(--accent\);/i.test(
