@@ -87,24 +87,24 @@ assert(
 );
 assert(
   />\s*Apply to clip\s*</.test(htmlSrc) &&
-    />\s*Create text layer\s*</.test(htmlSrc) &&
-    />\s*Remove animation\s*</.test(htmlSrc),
-  "Sticky footer must render Apply to clip, Remove animation, and Create text layer in menu",
+    />\s*Create\s*</.test(htmlSrc) &&
+    />\s*Remove\s*</.test(htmlSrc),
+  "Sticky footer must render Remove, Create, and Apply to clip",
 );
 assert(
   htmlSrc.indexOf('id="tm-timeline-strip"') !== -1 &&
     htmlSrc.indexOf('id="tm-tl-blocks"') !== -1 &&
     htmlSrc.indexOf('id="tm-tl-playhead"') !== -1 &&
-    htmlSrc.indexOf('id="tm-tl-timecode"') !== -1,
-  "24px timeline strip must render blocks, playhead, and timecode elements",
+    htmlSrc.indexOf('id="tm-stage-time"') !== -1,
+  "24px transport row must render blocks, playhead, and time readout",
 );
 
 assert(
-  /\.tm-timeline-strip[\s\S]*height:\s*24px;/.test(cssSrc) &&
+  /\.tm-transport[\s\S]*height:\s*24px;/.test(cssSrc) &&
     /\.tm-tl-playhead[\s\S]*width:\s*2px;[\s\S]*background:\s*var\(--accent\);/i.test(
       cssSrc,
     ),
-  "Timeline strip must be 24px high with a 2px amber playhead",
+  "Transport timeline must be 24px high with a 2px amber playhead",
 );
 assert(
   /\.tm-stage-keyframe-marker[\s\S]*width:\s*1\.5px;/.test(cssSrc) &&

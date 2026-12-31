@@ -828,9 +828,9 @@ var cssDoc = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');
 assert(htmlDoc.indexOf('>Glyphbeat<') !== -1, 'Header must show Glyphbeat title');
 assert(htmlDoc.indexOf('id="tm-btn-settings"') !== -1 && htmlDoc.indexOf('id="tm-conn-dot"') !== -1, 'Header must expose dot and settings button');
 assert(htmlDoc.indexOf('id="tm-stage-top-left"') === -1, 'Top-left preview badge must stay removed');
-assert(/>\s*Create text layer\s*</.test(htmlDoc) && />\s*Apply to clip\s*</.test(htmlDoc) && />\s*Remove animation\s*</.test(htmlDoc), 'Footer must expose Apply to clip, Remove animation, and Create text layer in menu');
+assert(/>\s*Create\s*</.test(htmlDoc) && />\s*Apply to clip\s*</.test(htmlDoc) && />\s*Remove\s*</.test(htmlDoc), 'Footer must expose Remove, Create, and Apply to clip');
 assert(/\.tm-anim-card[\s\S]*height:\s*48px;/.test(cssDoc), 'Preset list must use 48px rows');
-assert(/\.tm-stage-controls[\s\S]*border-radius:\s*50%/.test(cssDoc), 'Stage controls must render compact floating circular buttons');
+assert(/\.tm-transport \.tm-stage-circle-btn[\s\S]*border-radius:\s*6px;/.test(cssDoc), 'Transport Play/Replay buttons must sit beside timeline with 6px radius');
 
 var domNodes = {};
 function mkUiEl(tag, id) {

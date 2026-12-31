@@ -1181,7 +1181,7 @@
     }
     if (tlTimecodeEl) {
       var cMs = getCycleMetrics().cycleMs;
-      tlTimecodeEl.textContent = formatTimecode((clamped * cMs) / 1000);
+      tlTimecodeEl.textContent = ((clamped * cMs) / 1000).toFixed(1) + "s";
     }
     if (tlSpeedEl) {
       var spd =
@@ -1784,7 +1784,9 @@
       tlBlocksEl = document.getElementById("tm-tl-blocks");
       tlTicksEl = document.getElementById("tm-tl-ticks");
       tlPlayheadEl = document.getElementById("tm-tl-playhead");
-      tlTimecodeEl = document.getElementById("tm-tl-timecode");
+      tlTimecodeEl =
+        document.getElementById("tm-stage-time") ||
+        document.getElementById("tm-tl-timecode");
       tlSpeedEl = document.getElementById("tm-tl-speed");
       tlPlayBtn = document.getElementById("tm-tl-play");
       modeChipEl = document.getElementById("tm-preview-mode");

@@ -622,32 +622,26 @@
       });
     var createBtn = el("tm-btn-create");
     var removeAnimBtn = el("tm-btn-remove-anim");
-    var moreBtn = el("tm-footer-more-btn");
-    var moreMenu = el("tm-footer-more-menu");
-    function setMoreMenuOpen(open) {
-      if (!moreMenu || !moreBtn) return;
-      moreMenu.hidden = !open;
-      moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    if (moreBtn && moreMenu) {
-      moreBtn.addEventListener("click", function (ev) {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        setMoreMenuOpen(moreMenu.hidden);
-      });
-      document.addEventListener("click", function (ev) {
-        if (moreMenu.hidden) return;
-        if (!moreMenu.contains(ev.target) && ev.target !== moreBtn) {
-          setMoreMenuOpen(false);
-        }
-      });
-      document.addEventListener("keydown", function (ev) {
-        if (ev.key === "Escape" && !moreMenu.hidden) {
-          setMoreMenuOpen(false);
-        }
-      });
-    }
+    var footerActions = document.querySelector
+      ? document.querySelector(".tm-footer-actions")
+      : null;
     if (removeAnimBtn) {
       removeAnimBtn.hidden = false;
+      if (hostId === "PPRO") {
+        // Premiere hides Create and shows Remove + Apply to clip.
+        if (createBtn) createBtn.hidden = true;
+        removeAnimBtn.textContent = "Remove";
+      } else if (hostId === "AEFT") {
+        // After Effects shows Remove, Create, and Apply to clip.
+        if (createBtn) createBtn.hidden = false;
+        removeAnimBtn.textContent = "Remove";
+        if (footerActions && footerActions.classList) {
+          footerActions.classList.add("is-three");
+        }
+      } else {
+        if (createBtn) createBtn.hidden = false;
+        removeAnimBtn.textContent = "Remove";
+      }
       removeAnimBtn.addEventListener("click", clearClipKeys);
     }
     if (createBtn) {
@@ -658,7 +652,6 @@
         createBtn.setAttribute("aria-label", createBtn.title);
       }
       createBtn.addEventListener("click", function () {
-        setMoreMenuOpen(false);
         if (TM.host.getHostId() === "AEFT") {
           TM.ui.animations.buildAELayer();
         } else if (TM.host.getHostId() !== "PPRO") {

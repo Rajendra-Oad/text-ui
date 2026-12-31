@@ -189,7 +189,7 @@
                 </div>
             </section>
 
-            <!-- Preview Stage (resizable dark canvas + floating circular Play/Replay + Scrubbable Timeline + Drag Resizer) -->
+            <!-- Preview Stage (clean dark canvas + always-visible transport row + drag resizer) -->
             <section class="tm-preview-section">
                 <div class="tm-stage-card" id="tm-stage-card">
                     <div id="tm-stage" class="tm-stage bg-dark">
@@ -199,81 +199,65 @@
                             title="Click to edit preview text"
                             >Go big now</span
                         >
-                        <div class="tm-stage-controls">
-                            <button
-                                id="tm-preview-play"
-                                class="tm-stage-circle-btn"
-                                type="button"
-                                title="Play / Pause Preview"
-                                aria-label="Pause Preview"
-                                aria-pressed="true"
-                            >
-                                <svg
-                                    width="12"
-                                    height="12"
-                                    viewBox="0 0 12 12"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <rect
-                                        x="2.5"
-                                        y="2.25"
-                                        width="2.4"
-                                        height="7.5"
-                                        rx="0.6"
-                                    />
-                                    <rect
-                                        x="7.1"
-                                        y="2.25"
-                                        width="2.4"
-                                        height="7.5"
-                                        rx="0.6"
-                                    />
-                                </svg>
-                            </button>
-                            <button
-                                id="tm-preview-restart"
-                                class="tm-stage-circle-btn"
-                                type="button"
-                                title="Replay Preview"
-                                aria-label="Replay Preview"
-                            >
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.5"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M12.5 8a4.5 4.5 0 1 1-1.35-3.2L12.75 6.2"
-                                    />
-                                    <path d="M12.8 3.2v3h-3" />
-                                </svg>
-                            </button>
-                        </div>
                     </div>
                 </div>
-                <!-- 24px Cutting-Room Timeline Strip -->
-                <div class="tm-timeline-strip" id="tm-timeline-strip">
+                <!-- Always-Visible Transport Row: Play | Replay | 24px Timeline | Time Readout -->
+                <div class="tm-timeline-strip tm-transport" id="tm-timeline-strip">
                     <button
-                        id="tm-tl-play"
-                        class="tm-tl-play-btn"
+                        id="tm-preview-play"
+                        class="tm-stage-circle-btn"
                         type="button"
                         title="Play / Pause Preview (Space)"
                         aria-label="Pause Preview"
                         aria-pressed="true"
                     >
-                        <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                            <rect x="2.5" y="2.25" width="2.4" height="7.5" rx="0.6" />
-                            <rect x="7.1" y="2.25" width="2.4" height="7.5" rx="0.6" />
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 12 12"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <rect
+                                x="2.5"
+                                y="2.25"
+                                width="2.4"
+                                height="7.5"
+                                rx="0.6"
+                            />
+                            <rect
+                                x="7.1"
+                                y="2.25"
+                                width="2.4"
+                                height="7.5"
+                                rx="0.6"
+                            />
                         </svg>
                     </button>
-                    <span id="tm-tl-timecode" class="tm-tl-timecode">00:00.0</span>
+                    <button
+                        id="tm-preview-restart"
+                        class="tm-stage-circle-btn"
+                        type="button"
+                        title="Replay Preview (R)"
+                        aria-label="Replay Preview"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M12.5 8a4.5 4.5 0 1 1-1.35-3.2L12.75 6.2"
+                            />
+                            <path d="M12.8 3.2v3h-3" />
+                        </svg>
+                    </button>
                     <div
                         id="tm-stage-progress"
                         class="tm-stage-progress tm-tl-track"
@@ -298,7 +282,7 @@
                         ></div>
                         <div id="tm-tl-playhead" class="tm-tl-playhead" aria-hidden="true"></div>
                     </div>
-                    <span id="tm-tl-speed" class="tm-tl-speed">1x</span>
+                    <span id="tm-stage-time" class="tm-stage-time">0.0s</span>
                 </div>
                 <div
                     id="tm-stage-resizer"
@@ -658,56 +642,24 @@ Diagnostics idle.</pre>
                 </section>
             </main>
 
-            <!-- Sticky Footer Bar: Remove (plain text) | ... menu (Create) | Apply to clip (amber) -->
+            <!-- Sticky Footer Bar: Remove (left, quiet) | Create | Apply to clip (right, amber) -->
             <footer class="tm-footer">
                 <div class="tm-footer-actions">
                     <button
                         type="button"
-                        class="tm-footer-remove-text"
+                        class="tm-btn tm-footer-remove"
                         id="tm-btn-remove-anim"
                         title="Remove Glyphbeat effects and animation keyframes while keeping text styling unchanged"
                     >
-                        Remove animation
+                        Remove
                     </button>
-                    <div class="tm-footer-more-wrap">
-                        <button
-                            type="button"
-                            class="tm-icon-btn tm-footer-more-btn"
-                            id="tm-footer-more-btn"
-                            aria-haspopup="menu"
-                            aria-expanded="false"
-                            aria-controls="tm-footer-more-menu"
-                            aria-label="More actions"
-                            title="More actions"
-                        >
-                            <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                                aria-hidden="true"
-                            >
-                                <circle cx="3.5" cy="8" r="1.2" />
-                                <circle cx="8" cy="8" r="1.2" />
-                                <circle cx="12.5" cy="8" r="1.2" />
-                            </svg>
-                        </button>
-                        <div
-                            id="tm-footer-more-menu"
-                            class="tm-footer-more-menu"
-                            role="menu"
-                            hidden
-                        >
-                            <button
-                                type="button"
-                                class="tm-footer-menu-item tm-footer-create"
-                                id="tm-btn-create"
-                                role="menuitem"
-                            >
-                                Create text layer
-                            </button>
-                        </div>
-                    </div>
+                    <button
+                        type="button"
+                        class="tm-btn tm-footer-create"
+                        id="tm-btn-create"
+                    >
+                        Create
+                    </button>
                     <button
                         type="button"
                         class="tm-btn primary tm-footer-apply"
