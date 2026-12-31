@@ -670,40 +670,150 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     pointer-events: auto;
 }
 
-.tm-stage-progress {
-    position: absolute;
-    z-index: 5;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: var(--border-subtle);
+/* 24px Cutting-Room Timeline Strip */
+.tm-timeline-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+}
+
+.tm-tl-play-btn {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-timeline);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+.tm-tl-play-btn:hover {
+    background: var(--bg-elevated);
+}
+
+.tm-tl-timecode {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.tm-stage-progress,
+.tm-tl-track {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 40px;
+    height: 16px;
+    background: var(--bg-track);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-timeline);
     cursor: ew-resize;
     touch-action: none;
     user-select: none;
-    transition: height 120ms ease;
-}
-.tm-stage-progress:hover,
-.tm-stage-progress:focus-visible,
-.tm-stage-card.is-scrubbing .tm-stage-progress {
-    height: 5px;
-}
-.tm-stage-progress::before {
-    content: "";
-    position: absolute;
-    inset: -8px 0;
+    overflow: hidden;
 }
 .tm-stage-progress:focus-visible {
-    outline-offset: -2px;
+    outline-offset: 1px;
 }
-.tm-stage-progress-bar {
+
+.tm-tl-blocks {
     position: absolute;
-    inset: 0 auto 0 0;
-    width: 0%;
-    background: var(--accent);
+    inset: 1px;
+    pointer-events: none;
+    z-index: 1;
+}
+.tm-tl-block {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-timeline);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 500;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.tm-tl-block.is-in {
+    background: rgba(236, 237, 238, 0.14);
+    color: var(--text-primary);
+    border: 1px solid rgba(236, 237, 238, 0.2);
+}
+.tm-tl-block.is-hold {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+}
+.tm-tl-block.is-out {
+    background: rgba(191, 90, 242, 0.2);
+    color: #e4c2fb;
+    border: 1px solid rgba(191, 90, 242, 0.34);
+}
+.tm-tl-block.is-loop {
+    background: rgba(63, 185, 80, 0.18);
+    color: #9be9a8;
+    border: 1px solid rgba(63, 185, 80, 0.32);
+}
+
+.tm-tl-ticks {
+    position: absolute;
+    inset: 0;
     pointer-events: none;
     z-index: 2;
 }
+.tm-tl-tick {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    height: 5px;
+    background: rgba(236, 237, 238, 0.45);
+    transform: translateX(-50%);
+}
+
+.tm-stage-progress-bar,
+.tm-tl-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    background: rgba(242, 179, 61, 0.14);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.tm-tl-playhead {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: 0%;
+    width: 2px;
+    background: var(--accent);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 5;
+}
+
+.tm-tl-speed {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
 .tm-stage-keyframe-markers {
     position: absolute;
     inset: 0;
@@ -711,40 +821,22 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     z-index: 3;
 }
 .tm-stage-keyframe-span {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: rgba(242, 179, 61, 0.24);
-}
-.tm-stage-keyframe-span.is-out {
-    background: rgba(191, 90, 242, 0.28);
-}
-.tm-stage-keyframe-span.is-loop {
-    background: rgba(48, 209, 88, 0.22);
+    display: none;
 }
 .tm-stage-keyframe-marker {
     position: absolute;
     top: 0;
     bottom: 0;
     width: 1.5px;
-    background: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.48);
     border-radius: 1px;
     transform: translateX(-50%);
-    transition: background 120ms ease;
 }
 .tm-stage-keyframe-marker.is-out {
-    background: rgba(191, 90, 242, 0.9);
+    background: rgba(191, 90, 242, 0.85);
 }
 .tm-stage-keyframe-marker.is-loop {
-    background: rgba(48, 209, 88, 0.85);
-}
-.tm-stage-progress:hover .tm-stage-keyframe-marker,
-.tm-stage-card.is-scrubbing .tm-stage-keyframe-marker {
-    background: rgba(255, 255, 255, 0.92);
-}
-.tm-stage-progress:hover .tm-stage-keyframe-marker.is-out,
-.tm-stage-card.is-scrubbing .tm-stage-keyframe-marker.is-out {
-    background: #bf5af2;
+    background: rgba(63, 185, 80, 0.85);
 }
 
 /* Drag Resizer Grip Below Preview Stage */

@@ -10,6 +10,12 @@
   var progressTrackEl = null;
   var progressEl = null;
   var keyframeMarkersEl = null;
+  var tlBlocksEl = null;
+  var tlTicksEl = null;
+  var tlPlayheadEl = null;
+  var tlTimecodeEl = null;
+  var tlSpeedEl = null;
+  var tlPlayBtn = null;
   var modeChipEl = null;
   var playBtn = null;
   var fontStyleEl = null;
@@ -992,6 +998,29 @@
       isPaused ? "Play Preview" : "Pause Preview",
     );
     playBtn.setAttribute("aria-pressed", isPaused ? "false" : "true");
+    if (tlPlayBtn) {
+      tlPlayBtn.innerHTML = isPaused ? PLAY_SVG : PAUSE_SVG;
+      tlPlayBtn.title = isPaused ? "Play Preview (Space)" : "Pause Preview (Space)";
+      tlPlayBtn.setAttribute("aria-label", isPaused ? "Play Preview" : "Pause Preview");
+      tlPlayBtn.setAttribute("aria-pressed", isPaused ? "false" : "true");
+    }
+  }
+
+  function formatTimecode(sec) {
+    var s = Math.max(0, Number(sec) || 0);
+    var mins = Math.floor(s / 60);
+    var rem = s - mins * 60;
+    var whole = Math.floor(rem);
+    var tenths = Math.floor((rem - whole) * 10);
+    return (
+      (mins < 10 ? "0" : "") +
+      mins +
+      ":" +
+      (whole < 10 ? "0" : "") +
+      whole +
+      "." +
+      tenths
+    );
   }
 
   function getCycleMetrics() {
@@ -1063,6 +1092,61 @@
     }
 
     var cycleSec = Math.max(0.01, getCycleMetrics().cycleMs / 1000);
+    if (tlBlocksEl) {
+      tlBlocksEl.innerHTML = "";
+      function addBlock(kind, label, sSec, eSec) {
+        var lp = Math.max(0, Math.min(100, (sSec / cycleSec) * 100));
+        var rp = Math.max(lp, Math.min(100, (eSec / cycleSec) * 100));
+        var w = rp - lp;
+        if (w < 1) return;
+        var b = document.createElement("div");
+        b.className = "tm-tl-block is-" + kind;
+        b.style.left = lp.toFixed(2) + "%";
+        b.style.width = w.toFixed(2) + "%";
+        b.textContent = w >= 12 ? label : "";
+        tlBlocksEl.appendChild(b);
+      }
+      var cursor = 0;
+      var sortedRanges = ranges.slice().sort(function (a, b) {
+        return a.startSec - b.startSec;
+      });
+      for (var br = 0; br < sortedRanges.length; br++) {
+        var seg = sortedRanges[br];
+        if (seg.startSec - cursor > 0.02) {
+          addBlock("hold", "Hold", cursor, seg.startSec);
+        }
+        addBlock(
+          seg.kind,
+          seg.kind === "out" ? "Out" : seg.kind === "loop" ? "Loop" : "In",
+          seg.startSec,
+          seg.endSec,
+        );
+        if (seg.endSec > cursor) cursor = seg.endSec;
+      }
+      if (cycleSec - cursor > 0.02) {
+        addBlock("hold", "Hold", cursor, cycleSec);
+      }
+    }
+    if (tlTicksEl) {
+      tlTicksEl.innerHTML = "";
+      var tgt = activeParams && activeParams.targeting;
+      if (
+        (tgt === "letter" || tgt === "word" || tgt === "character") &&
+        activeGranularPlan &&
+        activeGranularPlan.schedules &&
+        activeGranularPlan.schedules.length > 1
+      ) {
+        for (var ti = 0; ti < activeGranularPlan.schedules.length; ti++) {
+          var ts = Number(activeGranularPlan.schedules[ti].startSec);
+          if (!isFinite(ts)) continue;
+          var tPct = Math.max(0, Math.min(100, (ts / cycleSec) * 100));
+          var tk = document.createElement("div");
+          tk.className = "tm-tl-tick";
+          tk.style.left = tPct.toFixed(2) + "%";
+          tlTicksEl.appendChild(tk);
+        }
+      }
+    }
     for (var r = 0; r < ranges.length; r++) {
       var span = document.createElement("span");
       span.className = "tm-stage-keyframe-span is-" + ranges[r].kind;
@@ -1091,6 +1175,20 @@
     var pct = clamped * 100;
     if (progressEl) {
       progressEl.style.width = pct.toFixed(2) + "%";
+    }
+    if (tlPlayheadEl) {
+      tlPlayheadEl.style.left = pct.toFixed(2) + "%";
+    }
+    if (tlTimecodeEl) {
+      var cMs = getCycleMetrics().cycleMs;
+      tlTimecodeEl.textContent = formatTimecode((clamped * cMs) / 1000);
+    }
+    if (tlSpeedEl) {
+      var spd =
+        activeParams && activeParams.speed ? Number(activeParams.speed) : 1;
+      if (!isFinite(spd) || spd <= 0) spd = 1;
+      tlSpeedEl.textContent =
+        spd.toFixed(1).replace(/\.0$/, "") + "x";
     }
     if (progressTrackEl) {
       progressTrackEl.setAttribute("aria-valuenow", String(Math.round(pct)));
@@ -1683,8 +1781,21 @@
       progressTrackEl = document.getElementById("tm-stage-progress");
       progressEl = document.getElementById("tm-stage-progress-bar");
       keyframeMarkersEl = document.getElementById("tm-stage-keyframe-markers");
+      tlBlocksEl = document.getElementById("tm-tl-blocks");
+      tlTicksEl = document.getElementById("tm-tl-ticks");
+      tlPlayheadEl = document.getElementById("tm-tl-playhead");
+      tlTimecodeEl = document.getElementById("tm-tl-timecode");
+      tlSpeedEl = document.getElementById("tm-tl-speed");
+      tlPlayBtn = document.getElementById("tm-tl-play");
       modeChipEl = document.getElementById("tm-preview-mode");
       playBtn = document.getElementById("tm-preview-play");
+      if (tlPlayBtn) {
+        tlPlayBtn.addEventListener("click", function () {
+          if (TM.preview && typeof TM.preview.togglePlay === "function") {
+            TM.preview.togglePlay();
+          }
+        });
+      }
 
       bindReducedMotionListener();
 

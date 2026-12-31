@@ -257,28 +257,49 @@
                                 </svg>
                             </button>
                         </div>
-                        <div
-                            id="tm-stage-progress"
-                            class="tm-stage-progress"
-                            role="slider"
-                            tabindex="0"
-                            aria-label="Animation preview progress"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            aria-valuenow="0"
-                            aria-valuetext="0%"
-                        >
-                            <div
-                                id="tm-stage-progress-bar"
-                                class="tm-stage-progress-bar"
-                            ></div>
-                            <div
-                                id="tm-stage-keyframe-markers"
-                                class="tm-stage-keyframe-markers"
-                                aria-hidden="true"
-                            ></div>
-                        </div>
                     </div>
+                </div>
+                <!-- 24px Cutting-Room Timeline Strip -->
+                <div class="tm-timeline-strip" id="tm-timeline-strip">
+                    <button
+                        id="tm-tl-play"
+                        class="tm-tl-play-btn"
+                        type="button"
+                        title="Play / Pause Preview (Space)"
+                        aria-label="Pause Preview"
+                        aria-pressed="true"
+                    >
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                            <rect x="2.5" y="2.25" width="2.4" height="7.5" rx="0.6" />
+                            <rect x="7.1" y="2.25" width="2.4" height="7.5" rx="0.6" />
+                        </svg>
+                    </button>
+                    <span id="tm-tl-timecode" class="tm-tl-timecode">00:00.0</span>
+                    <div
+                        id="tm-stage-progress"
+                        class="tm-stage-progress tm-tl-track"
+                        role="slider"
+                        tabindex="0"
+                        aria-label="Animation preview progress"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                        aria-valuetext="0%"
+                    >
+                        <div id="tm-tl-blocks" class="tm-tl-blocks" aria-hidden="true"></div>
+                        <div id="tm-tl-ticks" class="tm-tl-ticks" aria-hidden="true"></div>
+                        <div
+                            id="tm-stage-keyframe-markers"
+                            class="tm-stage-keyframe-markers"
+                            aria-hidden="true"
+                        ></div>
+                        <div
+                            id="tm-stage-progress-bar"
+                            class="tm-stage-progress-bar tm-tl-fill"
+                        ></div>
+                        <div id="tm-tl-playhead" class="tm-tl-playhead" aria-hidden="true"></div>
+                    </div>
+                    <span id="tm-tl-speed" class="tm-tl-speed">1x</span>
                 </div>
                 <div
                     id="tm-stage-resizer"
