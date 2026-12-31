@@ -24,4 +24,4 @@ if ($previousUserPreset -and (Test-Path -LiteralPath $previousUserPreset)) {
 if (-not (Test-Path -LiteralPath (Join-Path $target 'host\ppro\index.jsx'))) { throw 'Installed Premiere host script is missing.' }
 if (-not (Test-Path -LiteralPath (Join-Path $target 'host\ae\index.jsx'))) { throw 'Installed AE host script is missing.' }
 Write-Output "Installed extension to $target"
-Write-Output 'Restart Premiere Pro or After Effects, then open Window > Extensions > Text UI.'
+Write-Output 'Restart Premiere Pro or After Effects, then open Window > Extensions > Glyphbeat.'

@@ -1,8 +1,8 @@
-; Text UI per-user installer (Release Candidate / Release).
+; Glyphbeat per-user installer (Release Candidate / Release).
 ; This is a CEP panel package, not an AEX/PRM effect installer.
 ; Does NOT bundle third-party proprietary plugins, alter unrelated Adobe extensions, or force PlayerDebugMode unless opted in.
 
-#define ProductName "Text UI"
+#define ProductName "Glyphbeat"
 #define ProductVersion "1.0.6"
 #define NumericVersion "1.0.6.0"
 #define ExtensionId "com.rajendraoad.textui"
@@ -14,7 +14,7 @@ AppName={#ProductName}
 AppVersion={#ProductVersion}
 AppVerName={#ProductName} v{#ProductVersion}
 VersionInfoVersion={#NumericVersion}
-AppPublisher=Text UI
+AppPublisher=Glyphbeat
 DefaultDirName={userappdata}\Adobe\CEP\extensions\{#ExtensionId}
 DisableDirPage=no
 DisableProgramGroupPage=yes

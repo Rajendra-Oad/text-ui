@@ -2019,7 +2019,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     user-select: text;
 }
 .tm-bar-readout:hover {
-    border-color: rgba(75, 150, 255, 0.25);
+    border-color: var(--border-alpha-strong);
 }
 .tm-bar-readout:focus {
     border-color: var(--border-focus);
@@ -2509,7 +2509,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 .tm-cselect-opt svg {
     flex: 0 0 11px;
-    color: #4b96ff;
+    color: var(--accent);
 }
 
 .tm-input {
@@ -2734,9 +2734,9 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     color: #9ecbfa;
 }
 .tm-host-badge.aeft {
-    background: rgba(43, 130, 246, 0.14);
-    border-color: rgba(43, 130, 246, 0.35);
-    color: var(--accent-blue-light);
+    background: rgba(167, 139, 250, 0.14);
+    border-color: rgba(167, 139, 250, 0.35);
+    color: #c4b5fd;
 }
 
 .tm-status-grid {
@@ -3021,6 +3021,11 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     background: rgba(224, 122, 48, 0.14);
     border-color: rgba(224, 122, 48, 0.34);
     color: #f3a668;
+}
+.tm-status-badge.req::before,
+.tm-warn-banner::before {
+    content: "\26A0\FE0E\0020";
+    font-weight: 700;
 }
 .tm-status-badge.unsupported {
     background: var(--danger-bg);

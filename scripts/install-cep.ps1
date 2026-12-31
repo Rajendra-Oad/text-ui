@@ -1,5 +1,5 @@
 <#
-  Installs the Text UI CEP panel for the current user and prepares Premiere to load it.
+  Installs the Glyphbeat CEP panel for the current user and prepares Premiere to load it.
   Installs into %APPDATA%\Adobe\CEP\extensions by default (user-writable, no Admin/UAC needed, supports live updates).
   Close Premiere Pro first, then run:
       powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope
@@ -124,5 +124,5 @@ if ($bad -gt 0) { throw "Install verification failed ($bad problem(s))." }
 
 Write-Output ''
 Write-Output "Installed to: $target"
-Write-Output 'Next: start Premiere Pro, then Window > Extensions > Text UI.'
+Write-Output 'Next: start Premiere Pro, then Window > Extensions > Glyphbeat.'
 Write-Output 'If the panel is still wrong, run scripts\diagnose-cep.ps1 (Premiere open, panel open) and send me the output.'

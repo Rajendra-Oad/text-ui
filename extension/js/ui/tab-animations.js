@@ -2931,7 +2931,7 @@
       '  <div class="tm-customize-scroll" id="tm-customize-scroll">' +
       '  <div class="tm-cust-pane" id="tm-cust-pane-motion">' +
       '  <div class="tm-inspector-preset-meta">' +
-      '    <span class="tm-preset-heading" id="tm-selected-title">Apple Blur</span>' +
+      '    <span class="tm-preset-heading" id="tm-selected-title">Soft Blur</span>' +
       '    <div class="tm-controls-badges"><span id="tm-exec-indicator" class="tm-status-badge disk" hidden>Preview</span></div>' +
       "  </div>" +
       '  <div id="tm-timing-warn" class="tm-warn-banner" hidden></div>' +

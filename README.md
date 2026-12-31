@@ -1,17 +1,19 @@
 <div align="center">
 
-# Text UI
+# Glyphbeat
 
-**One-click text animation panel for use with Adobe Premiere Pro and Adobe After Effects**
+**Time your text, letter by letter.**
+
+Text animation panel for Adobe Premiere Pro and After Effects.
 
 <b>Premiere Pro</b> · <b>After Effects</b>
 
-[![Version](https://img.shields.io/github/v/release/Rajendra-Oad/text-ui?color=1D64D8&label=version)](https://github.com/Rajendra-Oad/text-ui/releases/latest)
-[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-1D64D8)](https://rajendra-oad.github.io/text-ui/)
+[![Version](https://img.shields.io/github/v/release/Rajendra-Oad/text-ui?color=F2B33D&label=version)](https://github.com/Rajendra-Oad/text-ui/releases/latest)
+[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-F2B33D)](https://rajendra-oad.github.io/text-ui/)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS*-555)
 ![Panel](https://img.shields.io/badge/panel-CEP%2010%E2%80%9315-555)
 
-<img src="./assets/01-animations-gallery.png" width="320" alt="Text UI animation gallery" />
+<img src="./assets/01-animations-gallery.png" width="320" alt="Glyphbeat animation gallery" />
 
 [Live Demo](https://rajendra-oad.github.io/text-ui/) · [Features](#features) · [Host support](#host-support) · [Install](#install) · [Usage](#usage) · [How it works](#how-it-works) · [Screenshots](#screenshots) · [Releasing](#releasing) · [Troubleshooting](#troubleshooting) · [Security](#security) · [Roadmap](#roadmap)
 
@@ -65,10 +67,10 @@ No terminal commands needed — just download **`text-ui.zip`** from the [latest
 
 Both installers work without Admin/UAC, enable `PlayerDebugMode=1` for `CSXS.9`–`CSXS.15` (Adobe 2020–2027+), auto-migrate any legacy `com.textmotionnative.panel` folder into backups, and preserve your `js/presets.user.js`.
 
-After installing, restart Premiere Pro or After Effects and open **Window → Extensions → Text UI**.
+After installing, restart Premiere Pro or After Effects and open **Window → Extensions → Glyphbeat**.
 
 <p align="center">
-  <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Text UI" />
+  <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Glyphbeat" />
 </p>
 
 <p align="center">
@@ -76,7 +78,7 @@ After installing, restart Premiere Pro or After Effects and open **Window → Ex
 </p>
 
 <p align="center">
-  <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Text UI" />
+  <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Glyphbeat" />
 </p>
 
 <details>
@@ -267,4 +269,4 @@ tests/           7 Node test suites
 - Verify downloaded release zips against a SHA-256 checksum.
 - Sign the package as a ZXP.
 
-<sub>Adobe, Adobe Premiere, and After Effects are either registered trademarks or trademarks of Adobe in the United States and/or other countries. This project is not affiliated with or endorsed by Adobe.</sub>
+<sub>An earlier version used Asteria as a design reference. Adobe, Adobe Premiere, and After Effects are either registered trademarks or trademarks of Adobe in the United States and/or other countries. This project is not affiliated with or endorsed by Adobe.</sub>

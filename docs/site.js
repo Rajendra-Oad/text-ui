@@ -286,7 +286,7 @@ document.querySelectorAll("[data-shot]").forEach(button => {
     photo.src = "./media/" + button.dataset.shot + ".webp";
     photo.width = 760;
     photo.height = 1440;
-    photo.alt = "Text UI " + button.querySelector("strong").textContent + " settings";
+    photo.alt = "Glyphbeat " + button.querySelector("strong").textContent + " settings";
     dialog.showModal();
     enter(photo, 10);
   });
@@ -416,13 +416,13 @@ function setupGitHubStars() {
     if (!Number.isInteger(count) || count < 20) {
       badge.textContent = "";
       badge.hidden = true;
-      link.setAttribute("aria-label", "Text UI on GitHub");
+      link.setAttribute("aria-label", "Glyphbeat on GitHub");
       return;
     }
     const label = count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(count);
     badge.textContent = label;
     badge.hidden = false;
-    link.setAttribute("aria-label", "Text UI on GitHub (" + count + " stars)");
+    link.setAttribute("aria-label", "Glyphbeat on GitHub (" + count + " stars)");
   }
 
   function readCache() {
