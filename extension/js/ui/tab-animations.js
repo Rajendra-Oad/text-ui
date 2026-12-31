@@ -1921,27 +1921,23 @@
         "tm-card-glyph" + (miniMeta.cls ? " " + miniMeta.cls : "");
       card.innerHTML =
         '<div class="tm-card-thumb">' +
-        tagHtml +
-        availDot +
         '<span class="' +
         glyphClasses +
         '">' +
         buildCardGlyphInnerHtml(p, sampleText) +
         "</span>" +
         "</div>" +
-        '<div class="tm-card-name">' +
+        '<div class="tm-card-meta">' +
+        '<span class="tm-card-name">' +
         escapeHtml(p.name) +
-        "</div>";
+        "</span>" +
+        (tagHtml || availDot
+          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
+          : "") +
+        "</div>" +
+        '<div class="tm-card-row-actions"></div>';
 
-      var favBtn = document.createElement("button");
-      favBtn.type = "button";
-      favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
-      favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
-      favBtn.setAttribute("aria-label", "Favorite " + p.name);
-      favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
-      favBtn.innerHTML = isFav ? "&#9733;" : "&#9734;";
-      card.querySelector(".tm-card-thumb").appendChild(favBtn);
-
+      var rowActions = card.querySelector(".tm-card-row-actions");
       var delBtn = null;
       if (p.category === "saved") {
         delBtn = document.createElement("button");
@@ -1950,8 +1946,17 @@
         delBtn.title = "Delete saved preset";
         delBtn.setAttribute("aria-label", "Delete saved preset " + p.name);
         delBtn.innerHTML = "&times;";
-        card.querySelector(".tm-card-thumb").appendChild(delBtn);
+        rowActions.appendChild(delBtn);
       }
+
+      var favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
+      favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
+      favBtn.setAttribute("aria-label", "Favorite " + p.name);
+      favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
+      favBtn.innerHTML = isFav ? "&#9733;" : "&#9734;";
+      rowActions.appendChild(favBtn);
 
       (function (preset, cardEl, favEl, delEl) {
         var glyph = cardEl.querySelector(".tm-card-glyph");
@@ -2017,7 +2022,7 @@
       emptyMsg.style.gridColumn = "1/-1";
       emptyMsg.textContent =
         state.category === "saved"
-          ? "No saved presets yet. Save from Customize or Import JSON."
+          ? "Star a preset to keep it here"
           : "No animations match this filter.";
       grid.appendChild(emptyMsg);
     }
