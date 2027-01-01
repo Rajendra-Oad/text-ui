@@ -782,6 +782,7 @@
       hosts: ['PPRO', 'AEFT'],
       scopes: ['character', 'word'],
       phases: ['out', 'in', 'in-out'],
+      anchor: 'end',
       defaultDuration: 0.6,
       defaultStagger: 0.055,
       defaultWordStagger: 0.14,
@@ -1202,6 +1203,59 @@
     }
   ];
 
+  var TREND_PRESETS = [
+    {
+      schemaVersion: 5, id: 'side-slam', name: 'Side Slam', category: 'slide',
+      tags: ['trend', 'slide'], description: 'Kinetic-type slam from the left with a squash on impact.',
+      hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in'],
+      defaultDuration: 0.55, defaultStagger: 0.08, defaultEasing: 'cubicOut',
+      properties: ['opacity', 'posX', 'scaleX'],
+      keyframes: { 'in': { posX: [{ t: 0, v: -320 }, { t: 0.6, v: 14 }, { t: 1, v: 0 }], scaleX: [{ t: 0, v: 118 }, { t: 0.6, v: 92 }, { t: 0.82, v: 103 }, { t: 1, v: 100 }], opacity: [{ t: 0, v: 0 }, { t: 0.2, v: 100 }, { t: 1, v: 100 }] } },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
+      performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5, id: 'pendulum-drop', name: 'Pendulum Drop', category: 'bounce',
+      tags: ['trend', 'bounce'], description: 'Drops in and swings to rest.',
+      hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in'],
+      defaultDuration: 0.9, defaultStagger: 0.08, defaultEasing: 'sineInOut',
+      properties: ['opacity', 'posY', 'rotation'],
+      keyframes: { 'in': { posY: [{ t: 0, v: -120 }, { t: 0.35, v: 0 }, { t: 1, v: 0 }], rotation: [{ t: 0, v: -14 }, { t: 0.35, v: 9 }, { t: 0.6, v: -5 }, { t: 0.8, v: 2 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.15, v: 100 }, { t: 1, v: 100 }] } },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
+      performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5, id: 'stretch-snap', name: 'Stretch Snap', category: 'bounce',
+      tags: ['trend', 'bounce'], description: 'Tall stretched type that snaps to shape.',
+      hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in'],
+      defaultDuration: 0.5, defaultStagger: 0.08, defaultEasing: 'cubicOut',
+      properties: ['opacity', 'scaleX', 'scaleY'],
+      keyframes: { 'in': { scaleX: [{ t: 0, v: 60 }, { t: 0.55, v: 108 }, { t: 1, v: 100 }], scaleY: [{ t: 0, v: 220 }, { t: 0.55, v: 90 }, { t: 1, v: 100 }], opacity: [{ t: 0, v: 0 }, { t: 0.18, v: 100 }, { t: 1, v: 100 }] } },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
+      performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5, id: 'zoom-through', name: 'Zoom Through', category: 'exit',
+      tags: ['trend', 'exit'], anchor: 'end', description: 'Rushes past the camera as an exit.',
+      hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['out'],
+      defaultDuration: 0.45, defaultStagger: 0.08, defaultEasing: 'cubicIn',
+      properties: ['opacity', 'scaleX', 'scaleY'],
+      keyframes: { 'out': { scaleX: [{ t: 0, v: 100 }, { t: 1, v: 280 }], scaleY: [{ t: 0, v: 100 }, { t: 1, v: 280 }], opacity: [{ t: 0, v: 100 }, { t: 0.6, v: 70 }, { t: 1, v: 0 }] } },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
+      performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5, id: 'handmade-jitter', name: 'Handmade Jitter', category: 'loop',
+      tags: ['trend', 'loop'], description: 'Stop-motion style stepped wobble.',
+      hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['loop'],
+      defaultDuration: 0.5, defaultStagger: 0.08, defaultEasing: 'linear',
+      properties: ['posX', 'rotation'],
+      keyframes: { 'loop': { posX: [{ t: 0, v: 0 }, { t: 0.249, v: 0 }, { t: 0.25, v: 3 }, { t: 0.499, v: 3 }, { t: 0.5, v: -2 }, { t: 0.749, v: -2 }, { t: 0.75, v: 1 }, { t: 0.999, v: 1 }, { t: 1, v: 0 }], rotation: [{ t: 0, v: 0 }, { t: 0.249, v: 0 }, { t: 0.25, v: -1.5 }, { t: 0.499, v: -1.5 }, { t: 0.5, v: 1 }, { t: 0.749, v: 1 }, { t: 0.75, v: -0.5 }, { t: 0.999, v: -0.5 }, { t: 1, v: 0 }] } },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
+      performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    }
+  ];
+
   var map = {};
   var order = [];
 
@@ -1261,6 +1315,9 @@
     var p5List = (phase5 && phase5.PHASE5_PRESETS) || [];
     for (i = 0; i < p5List.length; i++) {
       registerOne(p5List[i]);
+    }
+    for (i = 0; i < TREND_PRESETS.length; i++) {
+      registerOne(TREND_PRESETS[i]);
     }
     var upgrades = (phase5 && phase5.LEGACY_UPGRADES) || {};
     if (global.TextMotionPresets && typeof global.TextMotionPresets.getAll === 'function') {

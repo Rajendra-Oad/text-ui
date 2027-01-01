@@ -51,7 +51,7 @@ assert.strictEqual(auditReport.summary.spec60Total, 60, 'SPEC_60_MAPPING must co
 assert.strictEqual(auditReport.summary.spec60Covered, 60, 'Every animation #1..#60 must be present in registry');
 assert.strictEqual(auditReport.summary.missingFromSpec60Count, 0, 'Missing from 60-spec: ' + JSON.stringify(auditReport.missingFromSpec60));
 assert.strictEqual(auditReport.summary.totalValidationErrors, 0, 'Catalog validation issues found: ' + JSON.stringify(auditReport.issues));
-assert.strictEqual(auditReport.summary.totalUniquePresets, 92, 'Expected 92 unique validated presets (56 existing + 36 Phase 5 additions, 4 upgraded in place)');
+assert.strictEqual(auditReport.summary.totalUniquePresets, 97, 'Expected 92 unique validated presets (56 existing + 36 Phase 5 and 5 trend additions, 4 upgraded in place)');
 
 // Verify Blue-to-White Blur Reveal remains intact + all 10 Section 5.2 Signature Variants exist
 assert(registry.getById('blue-to-white-blur-reveal'), 'Blue-to-White Blur Reveal signature preset must be preserved');

@@ -932,7 +932,7 @@
       tags: ['bounce', 'reels', 'kinetic', 'entrance'],
       description: 'Elastic cartoon squash-and-stretch entrance (Scale X 130% -> 90% -> 100%, Scale Y 65% -> 115% -> 100%) preserving resting 100/100 ratio.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'character', 'word'], phases: ['in', 'out', 'in-out'],
-      defaultDuration: 0.65, defaultStagger: 0.04, defaultEasing: 'elasticOut',
+      defaultDuration: 0.65, defaultStagger: 0.04, defaultEasing: 'cubicOut',
       properties: ['scaleX', 'scaleY', 'posY', 'opacity'],
       keyframes: {
         'in': {

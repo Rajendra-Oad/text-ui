@@ -45,3 +45,12 @@ One resource request returned 403 in one sandbox run; source not identified.
 | 10 optimization | Partial: idle scheduler check only |
 | 12 test matrix | Partial: one viewport |
 | Premiere / After Effects apply | Blocked: no host available |
+
+## Preset keyframe review (1 Jan 2027)
+Checked start, end and loop-seam values per phase, and extra direction reversals from easing. Feel in Premiere or After Effects was not judged.
+
+- Squash Pop (fixed): `elasticOut` over hand-keyed overshoot caused an extra bounce. Now `cubicOut`.
+- Reverse Typewriter (fixed): default phase was `in`, which leaves the text erased. Now `out`.
+- Added: Side Slam, Pendulum Drop, Stretch Snap, Zoom Through (exit), Handmade Jitter (loop). Catalog audit: 97 presets, 0 validation errors. Test preset counts updated from 92 to 97.
+- Trend sources: adobebasics.com/blogs/news/trending-text-animations-premiere-pro, typoanim.com/blog/motion-design-trends-2027 (template sellers, not Adobe).
+- Not verified: how the five new presets apply in a live host.
