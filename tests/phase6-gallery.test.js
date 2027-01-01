@@ -42,10 +42,10 @@ assert(
   "Premiere Create button must be disabled instead of acting as a dead toast button",
 );
 
-// 1. Structural & Aesthetic Gates (Glyphbeat Cutting-Room Design Tokens & App Shell + Functional Integrity)
+// 1. Structural & Aesthetic Gates (Tyvani Cutting-Room Design Tokens & App Shell + Functional Integrity)
 assert(
-  htmlSrc.indexOf(">Glyphbeat<") !== -1,
-  "Header must render Glyphbeat brand title",
+  htmlSrc.indexOf(">Tyvani<") !== -1,
+  "Header must render Tyvani brand title",
 );
 assert(
   htmlSrc.indexOf('id="tm-conn-dot"') !== -1 &&
@@ -121,13 +121,13 @@ assert(
     /--bg-stage:\s*#0e0f10/i.test(cssSrc) &&
     /--bg-surface:\s*#2a2c2f/i.test(cssSrc) &&
     /--bg-elevated:\s*#3a3d41/i.test(cssSrc),
-  "Glyphbeat cutting-room surface tokens must be defined on :root",
+  "Tyvani cutting-room surface tokens must be defined on :root",
 );
 assert(
   /--accent:\s*#f2b33d/i.test(cssSrc) &&
     /--accent-ink:\s*#17120a/i.test(cssSrc) &&
     /--danger-text:\s*#ff6961/i.test(cssSrc),
-  "Amber accent, ink-on-accent, and danger tokens must match Glyphbeat spec",
+  "Amber accent, ink-on-accent, and danger tokens must match Tyvani spec",
 );
 assert(
   /\.tm-card-grid[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/.test(
@@ -956,6 +956,6 @@ assert(
 );
 
 console.log(
-  "PASS: Glyphbeat Shell, Timeline Strip, 48px Rows, Category Select, Inspector Groups, Typography, Layout, Keyframes & Presets",
+  "PASS: Tyvani Shell, Timeline Strip, 48px Rows, Category Select, Inspector Groups, Typography, Layout, Keyframes & Presets",
 );
 console.log("ALL PHASE 6 GALLERY TESTS PASSED.");

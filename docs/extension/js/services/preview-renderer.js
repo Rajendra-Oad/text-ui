@@ -5,6 +5,7 @@
 
   var stageCardEl = null;
   var stageEl = null;
+  var bgWordEl = null;
   var clipEl = null;
   var copyEl = null;
   var progressTrackEl = null;
@@ -977,6 +978,37 @@
     }
   }
 
+  function syncBackgroundWordLayer() {
+    if (!stageEl || typeof document === "undefined" || !document.createElement) return;
+    var rawBg = activePreset && activePreset.id === "kinetic-flash"
+      ? String((activeParams && activeParams.bgWord) || "").trim()
+      : "";
+    if (!rawBg) {
+      if (bgWordEl) bgWordEl.hidden = true;
+      return;
+    }
+    if (!bgWordEl) {
+      bgWordEl = document.getElementById("tm-stage-bg-word");
+      if (!bgWordEl) {
+        bgWordEl = document.createElement("div");
+        bgWordEl.id = "tm-stage-bg-word";
+        bgWordEl.className = "tm-stage-bg-word";
+        bgWordEl.setAttribute("aria-hidden", "true");
+        if (stageEl.firstChild && typeof stageEl.insertBefore === "function") {
+          stageEl.insertBefore(bgWordEl, stageEl.firstChild);
+        } else if (typeof stageEl.appendChild === "function") {
+          stageEl.appendChild(bgWordEl);
+        }
+      }
+    }
+    var bgOp = Math.max(0, Math.min(40, Number(activeParams && activeParams.bgWordOpacity !== undefined ? activeParams.bgWordOpacity : 10)));
+    var bgSc = Math.max(120, Math.min(480, Number(activeParams && activeParams.bgWordScale !== undefined ? activeParams.bgWordScale : 280))) / 100;
+    bgWordEl.hidden = false;
+    if (bgWordEl.textContent !== rawBg) bgWordEl.textContent = rawBg;
+    bgWordEl.style.opacity = (bgOp / 100).toFixed(2);
+    bgWordEl.style.transform = "translate(-50%, -50%) scale(" + bgSc.toFixed(2) + ")";
+  }
+
   function rebuildUnitSpansIfNeeded(granularPlan) {
     if (!copyEl || !granularPlan || !granularPlan.segmentation) return;
     var seg = granularPlan.segmentation;
@@ -986,6 +1018,12 @@
       (seg.sourceText || activeSampleText) +
       "|" +
       (activeParams.keyword || "") +
+      "|" +
+      (activeParams.emphasisWords || "") +
+      "|" +
+      (activeParams.keywordScalePct || 165) +
+      "|" +
+      (granularPlan.proceduralMode || "") +
       "|" +
       (activeParams.rangeStart || 0) +
       "|" +
@@ -1022,12 +1060,36 @@
       }
       copyEl.appendChild(sp);
       if (tok.animatable) {
+        var sIdx =
+          animLookup[tok.id] !== undefined
+            ? animLookup[tok.id]
+            : unitEntries.length;
+        var schedEntry =
+          granularPlan.schedules && granularPlan.schedules[sIdx];
+        if (
+          granularPlan.proceduralMode === "kinetic-flash" &&
+          schedEntry &&
+          schedEntry.isEmphasized
+        ) {
+          var kwPct = Math.max(
+            140,
+            Math.min(
+              220,
+              (granularPlan.proceduralParams &&
+                granularPlan.proceduralParams.keywordScalePct) ||
+                165,
+            ),
+          );
+          sp.className = "tm-unit tm-unit-emphasis";
+          sp.style.fontWeight = "800";
+          sp.style.fontStretch = "condensed";
+          sp.style.fontSize = kwPct + "%";
+          sp.style.lineHeight = "0.95";
+          sp.style.transformOrigin = "50% 78%";
+        }
         unitEntries.push({
           el: sp,
-          schedIdx:
-            animLookup[tok.id] !== undefined
-              ? animLookup[tok.id]
-              : unitEntries.length,
+          schedIdx: sIdx,
           token: tok,
           prevText: tok.text,
         });
@@ -1802,6 +1864,7 @@
     if (!copyEl) return;
     applyTextDesignStyles();
     applyBoxDecoration();
+    syncBackgroundWordLayer();
     if (activePreset && activePreset.isAEBuilder) {
       var p = Math.min(1, elapsedMs / Math.max(1, animMs));
       var easedP = TM.easing

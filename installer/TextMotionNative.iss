@@ -1,8 +1,8 @@
-; Glyphbeat per-user installer (Release Candidate / Release).
+; Tyvani per-user installer (Release Candidate / Release).
 ; This is a CEP panel package, not an AEX/PRM effect installer.
 ; Does NOT bundle third-party proprietary plugins, alter unrelated Adobe extensions, or force PlayerDebugMode unless opted in.
 
-#define ProductName "Glyphbeat"
+#define ProductName "Tyvani"
 #define ProductVersion "1.1.1"
 #define NumericVersion "1.1.1.0"
 #define ExtensionId "com.rajendraoad.textui"
@@ -14,7 +14,7 @@ AppName={#ProductName}
 AppVersion={#ProductVersion}
 AppVerName={#ProductName} v{#ProductVersion}
 VersionInfoVersion={#NumericVersion}
-AppPublisher=Glyphbeat
+AppPublisher=Tyvani
 DefaultDirName={userappdata}\Adobe\CEP\extensions\{#ExtensionId}
 DisableDirPage=no
 DisableProgramGroupPage=yes

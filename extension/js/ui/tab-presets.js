@@ -63,7 +63,7 @@
           id: saved[i].id,
           name: saved[i].name,
           kind: 'Extension-Managed Preset',
-          source: 'TextMotion User Saved',
+          source: 'Tyvani User Saved',
           badgeClass: 'verified',
           action: 'applyExtension',
           payload: saved[i]
@@ -131,7 +131,7 @@
             id: 'shared-mogrt-' + state.sharedMogrts[i].id,
             name: state.sharedMogrts[i].name,
             kind: 'Shared Library MOGRT',
-            source: state.sharedMogrts[i].category || 'TextMotion Library',
+            source: state.sharedMogrts[i].category || 'Tyvani Library',
             badgeClass: 'verified',
             action: 'importMogrt',
             payload: state.sharedMogrts[i]
@@ -163,7 +163,7 @@
           id: favBuilt[i].id,
           name: favBuilt[i].name,
           kind: 'Favorite Animation',
-          source: 'TextMotion',
+          source: 'Tyvani',
           badgeClass: 'verified',
           action: 'applyBuiltin',
           payload: favBuilt[i]

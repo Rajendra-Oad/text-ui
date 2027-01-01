@@ -344,6 +344,21 @@
       }
 
       var warnings = (backendInfo && backendInfo.warnings) ? backendInfo.warnings.slice() : [];
+      if (hostId === 'PPRO' && preset.id === 'kinetic-flash') {
+        warnings.push('Premiere Pro 2023 executes whole-clip Opacity, Scale, and Gaussian Blur natively. Per-word flash fill color and Glow are unsupported natively in Premiere (no Drop Shadow substitution is applied). Use After Effects or an AE-exported MOGRT for full per-word flash fill and glow.');
+        return {
+          executable: true,
+          executionIndicator: execIndicator,
+          statusLabel: 'Partially Supported (No Per-Word Glow/Fill)',
+          statusKind: 'warn',
+          reason: 'Opacity, Scale, and Gaussian Blur are native in Premiere Pro. Per-word fill flash color and Glow require After Effects Text Animators or an AE MOGRT.',
+          backend: backendInfo,
+          warnings: warnings
+        };
+      }
+      if (hostId === 'AEFT' && preset.id === 'kinetic-flash') {
+        warnings.push('After Effects animates per-word Opacity, Scale, Blur, Flash Fill Color, and Emphasis via native Text Animators; ADBE Glo2 bloom is layer-level in AE.');
+      }
       if (hostId === 'PPRO' && (preset.id === 'blue-to-white-blur-reveal' || preset.id === 'chatgpt-color-flow')) {
         warnings.push('Premiere Pro executes Y position, Gaussian Blur, and Opacity natively; fill color uses optional Tint approximation or requires an AE MOGRT for per-character fill color.');
         return {

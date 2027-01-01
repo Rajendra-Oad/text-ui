@@ -23,6 +23,7 @@
     "glitch-hit",
     "snap-zoom",
     "word-cascade",
+    "kinetic-flash",
     "blue-to-white-blur-reveal",
     "chatgpt-color-flow",
     "pop-and-drop",
@@ -71,6 +72,12 @@
     endColor: "#FFFFFF",
     baseColor: "#FFFFFF",
     highlightColor: "#FFD400",
+    flashColor: "#FFFFFF",
+    emphasisWords: "",
+    keywordScalePct: 165,
+    bgWord: "",
+    bgWordOpacity: 10,
+    bgWordScale: 280,
     typingSpeed: 18,
     showCursor: true,
     scrambleFreq: 20,
@@ -1269,6 +1276,12 @@
       blurAngle: state.blurAngle,
       baseColor: state.baseColor,
       highlightColor: state.highlightColor,
+      flashColor: state.flashColor,
+      emphasisWords: state.emphasisWords,
+      keywordScalePct: state.keywordScalePct,
+      bgWord: state.bgWord,
+      bgWordOpacity: state.bgWordOpacity,
+      bgWordScale: state.bgWordScale,
       typingSpeed: state.typingSpeed,
       showCursor: state.showCursor,
       scrambleFreq: state.scrambleFreq,
@@ -1514,6 +1527,7 @@
       ),
       "tm-row-shake": !!has.shakeIntensity || !!has.shakeFrequency,
       "tm-row-glow-fx": !!has.glowRadius || !!has.glowColor,
+      "tm-row-kinetic-flash": !!has.kineticFlash || preset.id === "kinetic-flash",
       "tm-row-glitch": !!has.glitchIntensity || !!has.rgbSeparation,
       "tm-row-intensity": !!has.intensity,
       "tm-row-distance": !!has.distance,
@@ -2132,6 +2146,12 @@
       var pd = preset.proceduralDefaults;
       if (pd.baseColor) state.baseColor = pd.baseColor;
       if (pd.highlightColor) state.highlightColor = pd.highlightColor;
+      if (pd.flashColor) state.flashColor = pd.flashColor;
+      if (pd.emphasisWords !== undefined) state.emphasisWords = pd.emphasisWords;
+      if (pd.keywordScalePct !== undefined) state.keywordScalePct = pd.keywordScalePct;
+      if (pd.bgWord !== undefined) state.bgWord = pd.bgWord;
+      if (pd.bgWordOpacity !== undefined) state.bgWordOpacity = pd.bgWordOpacity;
+      if (pd.bgWordScale !== undefined) state.bgWordScale = pd.bgWordScale;
       if (pd.typingSpeed) state.typingSpeed = pd.typingSpeed;
       if (pd.amplitude) state.amplitude = pd.amplitude;
       if (pd.frequency) state.frequency = pd.frequency;
@@ -3195,6 +3215,46 @@
       '" maxlength="48" aria-label="Glow Color CSS"/><input id="tm-ctrl-glow-color" class="tm-swatch-24x18" type="color" value="' +
       parseAnyCssColor(state.glowColor, "#38BDF8").hex +
       '" title="Glow Color"/></div></div>' +
+      "      </div>" +
+      '      <div id="tm-row-kinetic-flash" class="tm-bar-group" hidden>' +
+      '        <div class="tm-bar-row"><span class="tm-bar-label">Flash Color</span><div class="tm-hex-row"><input id="tm-ctrl-kf-flash-color-text" class="tm-hex-input tm-color-text-input tm-color-mini" type="text" value="' +
+      escapeHtml(state.flashColor) +
+      '" maxlength="48" aria-label="Flash Color CSS"/><input id="tm-ctrl-kf-flash-color" class="tm-swatch-24x18" type="color" value="' +
+      parseAnyCssColor(state.flashColor, "#FFFFFF").hex +
+      '" title="Flash peak color"/></div></div>' +
+      '        <div class="tm-form-row"><span class="tm-label">Emphasis</span><input id="tm-ctrl-kf-emphasis" class="tm-input" type="text" placeholder="Comma-separated keywords..." value="' +
+      escapeHtml(state.emphasisWords) +
+      '" title="Emphasized words (condensed bold + accent color + larger size)"/></div>' +
+      barSliderRow(
+        "tm-row-kf-kw-scale-bar",
+        "Keyword %",
+        "tm-ctrl-kf-kw-scale",
+        140,
+        220,
+        5,
+        state.keywordScalePct,
+      ) +
+      '        <div class="tm-form-row"><span class="tm-label">BG Word</span><input id="tm-ctrl-kf-bg-word" class="tm-input" type="text" placeholder="Optional oversized word (AE/Preview)" value="' +
+      escapeHtml(state.bgWord) +
+      '" title="Optional low-opacity oversized background typography layer"/></div>' +
+      barSliderRow(
+        "tm-row-kf-bg-opacity-bar",
+        "BG Opacity",
+        "tm-ctrl-kf-bg-opacity",
+        2,
+        30,
+        1,
+        state.bgWordOpacity,
+      ) +
+      barSliderRow(
+        "tm-row-kf-bg-scale-bar",
+        "BG Scale %",
+        "tm-ctrl-kf-bg-scale",
+        160,
+        420,
+        10,
+        state.bgWordScale,
+      ) +
       "      </div>" +
       '      <div id="tm-row-glitch" class="tm-bar-group">' +
       barSliderRow(
@@ -5364,6 +5424,33 @@
       bindBarControl("tm-ctrl-stroke-w", "strokeWidth");
       bindBarControl("tm-ctrl-glow", "glowIntensity");
       bindBarControl("tm-ctrl-glow-rad", "glowRadius");
+      bindBarControl("tm-ctrl-kf-kw-scale", "keywordScalePct");
+      bindBarControl("tm-ctrl-kf-bg-opacity", "bgWordOpacity");
+      bindBarControl("tm-ctrl-kf-bg-scale", "bgWordScale");
+      bindCssColorControl(
+        "tm-ctrl-kf-flash-color",
+        "tm-ctrl-kf-flash-color-text",
+        function () {
+          return state.flashColor || "#FFFFFF";
+        },
+        function (res, displayVal) {
+          state.flashColor =
+            res.css && res.css !== res.hex ? res.css : displayVal;
+          scheduleStageUpdate();
+        },
+      );
+      var kfEmphEl = document.getElementById("tm-ctrl-kf-emphasis");
+      if (kfEmphEl)
+        kfEmphEl.addEventListener("input", function () {
+          state.emphasisWords = this.value;
+          scheduleStageUpdate();
+        });
+      var kfBgEl = document.getElementById("tm-ctrl-kf-bg-word");
+      if (kfBgEl)
+        kfBgEl.addEventListener("input", function () {
+          state.bgWord = this.value;
+          scheduleStageUpdate();
+        });
       bindBarControl("tm-ctrl-shake-int", "shakeIntensity");
       bindBarControl("tm-ctrl-shake-freq", "shakeFrequency");
       bindBarControl("tm-ctrl-glitch-int", "glitchIntensity");

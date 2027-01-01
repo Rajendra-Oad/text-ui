@@ -15,6 +15,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Verify release tag matches manifest and build version
         run: |
           TAG_VER="${GITHUB_REF_NAME#v}"
@@ -23,9 +28,17 @@ jobs:
           echo "tag=$TAG_VER manifest=$MANIFEST_VER build=$BUILD_VER"
           test -n "$TAG_VER" && test "$TAG_VER" = "$MANIFEST_VER" && test "$TAG_VER" = "$BUILD_VER"
 
+      - name: Run ES3 check and test suites
+        run: |
+          node scripts/check-es3.js
+          for f in tests/phase*.test.js; do
+            echo "=== Running $f ==="
+            node "$f"
+          done
+
       - name: Package text-ui.zip (production whitelist)
         run: |
-          rm -rf dist-release text-ui.zip
+          rm -rf dist-release text-ui.zip text-ui.zip.sha256
           mkdir -p dist-release/CSXS dist-release/css dist-release/js/core dist-release/js/services dist-release/js/ui dist-release/host/ae dist-release/host/ppro dist-release/jsx dist-release/lib
 
           cp extension/index.html dist-release/index.html
@@ -50,14 +63,20 @@ jobs:
           unzip -l text-ui.zip | grep -q "index.html"
           unzip -l text-ui.zip | grep -q "CSXS/manifest.xml"
           unzip -l text-ui.zip | grep -q "js/services/local-scanner.js"
+          unzip -l text-ui.zip | grep -q "js/services/sfx-engine.js"
+          unzip -l text-ui.zip | grep -q "js/ui/tab-sfx.js"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.bat"
           unzip -l text-ui.zip | grep -q "Install-Text-UI.command"
           ! unzip -l text-ui.zip | grep -E "(\.debug|node_modules|\.md$)"
           ! grep -rnEi '([A-Za-z]:[/\\]+Users[/\\]+|/Users/[^/[:space:]]+/|FileCR)' dist-release/
+          sha256sum text-ui.zip > text-ui.zip.sha256
+          cat text-ui.zip.sha256
           rm -rf dist-release
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: text-ui.zip
+          files: |
+            text-ui.zip
+            text-ui.zip.sha256
           generate_release_notes: true

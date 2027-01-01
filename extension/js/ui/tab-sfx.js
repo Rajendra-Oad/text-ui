@@ -783,7 +783,7 @@
           var url = global.URL.createObjectURL(new Blob([json], { type: "application/json" }));
           var a = document.createElement("a");
           a.href = url;
-          a.download = "glyphbeat-sfx-presets.json";
+          a.download = "tyvani-sfx-presets.json";
           a.click();
           global.setTimeout(function () { global.URL.revokeObjectURL(url); }, 1000);
         }

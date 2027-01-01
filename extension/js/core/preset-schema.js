@@ -259,6 +259,7 @@
       description: String(raw.description || ''),
       hosts: hosts,
       scopes: scopes,
+      defaultScope: raw.defaultScope || null,
       phases: phases,
       defaultPhase: defaultPhase,
       anchor: anchor,
