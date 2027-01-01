@@ -131,6 +131,12 @@
   }
 
   function clearClipKeys() {
+    if (TM.host.getHostId() === "PPRO" && typeof global.confirm === "function") {
+      if (!global.confirm("Remove Glyphbeat animation keyframes and effects from the selected clip(s)?")) {
+        showToast("Clear Keys cancelled.", false);
+        return;
+      }
+    }
     TM.host.callHost("tmClearAnimation", {}, function (res) {
       if (res && res.ok) {
         var fxN = (res.effectsRemoved || 0) + (res.effectsCleared || 0);
@@ -627,6 +633,17 @@
       });
     if (el("tm-btn-inspect"))
       el("tm-btn-inspect").addEventListener("click", inspectActiveClip);
+    if (el("tm-btn-restore-prev"))
+      el("tm-btn-restore-prev").addEventListener("click", function () {
+        TM.host.callHost("tmRestorePrevious", {}, function (res) {
+          if (res && res.ok) {
+            showToast("Restored " + (res.restoredProps || 0) + " prop(s) on " + (res.restoredClips || 0) + " clip(s).", false);
+            refreshHostState();
+          } else {
+            showToast((res && res.message) || "Nothing to restore yet.", true);
+          }
+        });
+      });
     if (el("tm-btn-pull-clip"))
       el("tm-btn-pull-clip").addEventListener("click", pullTextFromClip);
     if (el("tm-btn-reset"))

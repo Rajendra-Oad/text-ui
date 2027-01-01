@@ -18,6 +18,8 @@
     tmApplyPreset: '$._TMN_.applyPreset',
     tmAlignClips: '$._TMN_.alignClips',
     tmClearAnimation: '$._TMN_.clearAnimation',
+    tmRestorePrevious: '$._TMN_.restorePrevious',
+    tmGetMarkers: '$._TMN_.getMarkers',
     tmInspectClip: '$._TMN_.inspectClip',
     tmDiscoverEffects: '$._TMN_.discoverEffects',
     tmDiscoverPlugins: '$._TMN_.discoverPlugins',

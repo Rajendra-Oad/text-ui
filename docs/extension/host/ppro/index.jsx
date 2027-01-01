@@ -2037,6 +2037,129 @@ function tmGetSelection() {
   } catch (e) { return tmErr(e, 'SELECTION_FAILED'); }
 }
 
+TM._lastSnapshot = null;
+
+TM.offsetPlan = function (plan, offsetSec) {
+  if (!plan || !(offsetSec > 0)) { return plan; }
+  var out = {}, k;
+  for (k in plan) {
+    if (plan.hasOwnProperty(k)) { out[k] = plan[k]; }
+  }
+  var tracks = {};
+  if (plan.tracks) {
+    for (k in plan.tracks) {
+      if (!plan.tracks.hasOwnProperty(k)) { continue; }
+      var src = plan.tracks[k];
+      if (!src || !src.length) { tracks[k] = src; continue; }
+      var arr = [], i, item, copy, ik;
+      for (i = 0; i < src.length; i++) {
+        item = src[i];
+        copy = {};
+        for (ik in item) { if (item.hasOwnProperty(ik)) { copy[ik] = item[ik]; } }
+        if (typeof copy.tSec === 'number') { copy.tSec = Number((copy.tSec + offsetSec).toFixed(4)); }
+        arr.push(copy);
+      }
+      tracks[k] = arr;
+    }
+  }
+  out.tracks = tracks;
+  if (plan.plan && plan.plan.windows && plan.plan.windows.length) {
+    var wins = [], wi, w, wc, wk;
+    for (wi = 0; wi < plan.plan.windows.length; wi++) {
+      w = plan.plan.windows[wi];
+      wc = {};
+      for (wk in w) { if (w.hasOwnProperty(wk)) { wc[wk] = w[wk]; } }
+      if (typeof wc.startSec === 'number') { wc.startSec = wc.startSec + offsetSec; }
+      if (typeof wc.endSec === 'number') { wc.endSec = wc.endSec + offsetSec; }
+      wins.push(wc);
+    }
+    out.plan = { windows: wins };
+  }
+  return out;
+};
+
+TM.snapshotClipProps = function (clip) {
+  var P = TM.getProps(clip);
+  var names = ['pos', 'scale', 'scaleWidth', 'rotation', 'anchor', 'opacity'];
+  var entries = [], i, pr, tv, val, kt, keys, ki;
+  for (i = 0; i < names.length; i++) {
+    pr = P[names[i]];
+    if (!pr) { continue; }
+    tv = false;
+    try { tv = (typeof pr.isTimeVarying === 'function') ? !!pr.isTimeVarying() : false; } catch (eTv) {}
+    val = null;
+    try { val = pr.getValue(); } catch (eV) {}
+    keys = [];
+    if (tv) {
+      kt = TM.keyTimes(pr);
+      for (ki = 0; ki < kt.length; ki++) {
+        try { keys.push({ t: kt[ki], v: pr.getValueAtKey(kt[ki]) }); } catch (eK) {}
+      }
+    }
+    entries.push({ key: names[i], prop: pr, isTimeVarying: tv, value: val, keys: keys });
+  }
+  return { name: tmClean(clip.name), clip: clip, props: entries };
+};
+
+function tmRestorePrevious() {
+  try {
+    var snap = TM._lastSnapshot;
+    if (!snap || !snap.clips || !snap.clips.length) {
+      return tmErr('No previous state saved yet. Apply an animation first.', 'NO_SNAPSHOT');
+    }
+    var restoredClips = 0, restoredProps = 0, ci, pi, entry, pr, ki, tObj;
+    for (ci = 0; ci < snap.clips.length; ci++) {
+      var cSnap = snap.clips[ci];
+      if (!cSnap || !cSnap.props) { continue; }
+      for (pi = 0; pi < cSnap.props.length; pi++) {
+        entry = cSnap.props[pi];
+        pr = entry.prop;
+        if (!pr) { continue; }
+        try {
+          if (entry.isTimeVarying && entry.keys && entry.keys.length > 0) {
+            if (typeof pr.setTimeVarying === 'function') { pr.setTimeVarying(false); pr.setTimeVarying(true); }
+            for (ki = 0; ki < entry.keys.length; ki++) {
+              tObj = entry.keys[ki].t;
+              pr.addKey(tObj);
+              pr.setValueAtKey(tObj, entry.keys[ki].v, true);
+            }
+          } else {
+            if (typeof pr.setTimeVarying === 'function') { pr.setTimeVarying(false); }
+            if (entry.value !== null && entry.value !== undefined) {
+              pr.setValue(entry.value, true);
+            }
+          }
+          restoredProps++;
+        } catch (eR) {}
+      }
+      restoredClips++;
+    }
+    TM._lastSnapshot = null;
+    return tmOk({ restoredClips: restoredClips, restoredProps: restoredProps });
+  } catch (e) { return tmErr(e, 'RESTORE_FAILED'); }
+}
+
+function tmGetMarkers() {
+  try {
+    var s = TM.selection();
+    var out = [];
+    var clipStart = (s.sel && s.sel.length && s.sel[0].start) ? s.sel[0].start.seconds : s.seq.getPlayerPosition().seconds;
+    if (s.seq && s.seq.markers) {
+      var mk = s.seq.markers.getFirstMarker();
+      var guard = 0;
+      while (mk && guard < 500) {
+        guard++;
+        var tSec = 0;
+        try { tSec = (mk.start && typeof mk.start.seconds === 'number') ? mk.start.seconds : 0; } catch (eMs) {}
+        out.push({ timeSec: Number(tSec.toFixed(4)), name: tmClean(mk.name || '') });
+        try { mk = s.seq.markers.getNextMarker(mk); } catch (eMn) { mk = null; }
+      }
+    }
+    out.sort(function (a, b) { return a.timeSec - b.timeSec; });
+    return tmOk({ markers: out, clipStartSec: Number(clipStart.toFixed(4)), count: out.length });
+  } catch (e) { return tmErr(e, 'MARKERS_FAILED'); }
+}
+
 function tmApplyAnimationPlan(payloadStr) {
   try {
     var data = tmJsonParse(payloadStr || '{}');
@@ -2044,14 +2167,31 @@ function tmApplyAnimationPlan(payloadStr) {
     if (!plan || !plan.tracks) { return tmErr('Animation plan tracks are required.', 'INVALID_PLAN'); }
     var targetPlans = (data.targetPlans && data.targetPlans.length) ? data.targetPlans : null;
     var mode = (data.mode === 'combine' || data.mode === 'replace_props') ? data.mode : 'replace';
+    var clipStaggerSec = Number(data.clipStaggerSec);
+    if (!isFinite(clipStaggerSec) || clipStaggerSec < 0) {
+      clipStaggerSec = (Number(data.clipStaggerMs) || 0) / 1000;
+    }
+    if (!isFinite(clipStaggerSec) || clipStaggerSec < 0) { clipStaggerSec = 0; }
     var s = TM.selection();
     if (!s.sel || s.sel.length === 0) { return tmErr('Select a text or graphic clip on the timeline first.', 'NO_SELECTION'); }
     var W = s.seq.frameSizeHorizontal, H = s.seq.frameSizeVertical;
+    var snapClips = [], si;
+    for (si = 0; si < s.sel.length; si++) {
+      if (s.sel[si] && s.sel[si].mediaType !== 'Audio') {
+        try { snapClips.push(TM.snapshotClipProps(s.sel[si])); } catch (eSn) {}
+      }
+    }
+    if (snapClips.length > 0) {
+      TM._lastSnapshot = { clips: snapClips };
+    }
     var results = [], failures = [], skipped = 0, targetIdx = 0;
     for (var i = 0; i < s.sel.length; i++) {
       var clip = s.sel[i];
       if (!clip || clip.mediaType === 'Audio') { skipped++; continue; }
       var clipPlan = (targetPlans && targetPlans[targetIdx]) ? targetPlans[targetIdx] : plan;
+      if (clipStaggerSec > 0 && targetIdx > 0) {
+        clipPlan = TM.offsetPlan(clipPlan, targetIdx * clipStaggerSec);
+      }
       targetIdx++;
       try {
         results.push(TM.applyPlanToClip(clip, clipPlan, mode, W, H, s.seq));
@@ -2066,6 +2206,8 @@ function tmApplyAnimationPlan(payloadStr) {
       presetId: plan.presetId || 'custom',
       applied: results.length,
       failed: failures.length,
+      clipStaggerSec: clipStaggerSec,
+      snapshotSaved: snapClips.length > 0,
       details: results,
       failures: failures,
       skippedAudio: skipped,
@@ -3450,6 +3592,8 @@ $._TMN_ = {
   applyPreset: tmApplyPreset,
   alignClips: tmAlignClips,
   clearAnimation: tmClearAnimation,
+  restorePrevious: tmRestorePrevious,
+  getMarkers: tmGetMarkers,
   inspectClip: tmInspectClip,
   discoverEffects: tmDiscoverEffects,
   discoverPlugins: tmDiscoverPlugins,

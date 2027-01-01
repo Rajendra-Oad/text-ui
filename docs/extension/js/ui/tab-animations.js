@@ -112,6 +112,7 @@
     captionTimings: null,
     alignTarget: "frame",
     alignMargin: 0.12,
+    clipStaggerMs: 0,
     fontFamily: "system",
     fontPath: "",
     fontPs: "Arial-BoldMT",
@@ -1247,6 +1248,7 @@
       delay: state.delay,
       speed: state.speed,
       staggerMs: state.stagger,
+      clipStaggerMs: state.clipStaggerMs || 0,
       order: state.order,
       seed: state.seed,
       intensity: state.intensity,
@@ -2055,6 +2057,9 @@
   function selectPresetObj(preset, preserveGrid) {
     if (!preset) return;
     state.selectedId = preset.id;
+    if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.onPresetSelected === "function") {
+      TM.ui.sfx.onPresetSelected(preset.id);
+    }
     state.duration = preset.defaultDuration || preset.duration || 0.6;
     state.inDuration = state.duration;
     state.outDuration = state.duration;
@@ -3325,6 +3330,15 @@
         0.005,
         state.stagger / 1000,
       ) +
+      barSliderRow(
+        "tm-row-clip-stagger",
+        "Clip Delay",
+        "tm-ctrl-clip-stagger",
+        0,
+        1.0,
+        0.01,
+        (state.clipStaggerMs || 0) / 1000,
+      ) +
       '    <div class="tm-order-wrap" id="tm-row-order">' +
       '      <span class="tm-order-title">Order</span>' +
       '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
@@ -3424,7 +3438,7 @@
       '        <select id="tm-font-select" class="tm-select" size="5" style="width:100%;height:96px"></select>' +
       "      </div>" +
       (caps.supportsPositionAlign
-        ? '      <button type="button" class="tm-collapse-hd" id="tm-align-toggle"><span class="tm-section-title">Position Alignment</span><span class="tm-row-meta">PPRO</span></button>' +
+        ? '      <button type="button" class="tm-collapse-hd" id="tm-align-toggle"><span class="tm-section-title">Position Alignment</span><span class="tm-row-meta">PPRO / AE</span></button>' +
           '      <div class="tm-panel-box" id="tm-align-body" hidden>' +
           '        <div class="tm-form-row"><span class="tm-label">Margin</span><div class="tm-seg" id="tm-align-margin"><button type="button" data-margin="0.06">Tight</button><button type="button" class="active" data-margin="0.12">Safe</button><button type="button" data-margin="0.20">Wide</button></div></div>' +
           '        <div class="tm-align-grid">' +
@@ -5445,6 +5459,11 @@
       );
 
       bindBarControl("tm-ctrl-stagger", "stagger", {
+        toState: function (vSec) {
+          return Math.max(0, Math.round(Number(vSec) * 1000));
+        },
+      });
+      bindBarControl("tm-ctrl-clip-stagger", "clipStaggerMs", {
         toState: function (vSec) {
           return Math.max(0, Math.round(Number(vSec) * 1000));
         },

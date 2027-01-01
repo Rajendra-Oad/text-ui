@@ -4615,6 +4615,11 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-sfx-row-tight {
     grid-template-columns: 1fr;
 }
+.tm-sfx-toggles-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
 .tm-sfx-lbl {
     font-size: 11px;
     color: var(--text-secondary);

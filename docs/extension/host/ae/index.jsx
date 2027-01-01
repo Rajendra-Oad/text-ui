@@ -3042,6 +3042,45 @@ function tmAEInspectLayer() {
   }
 }
 
+TMAE.offsetPlan = function (plan, offsetSec) {
+  if (!plan || !(offsetSec > 0)) { return plan; }
+  var out = {}, k;
+  for (k in plan) {
+    if (plan.hasOwnProperty(k)) { out[k] = plan[k]; }
+  }
+  var tracks = {};
+  if (plan.tracks) {
+    for (k in plan.tracks) {
+      if (!plan.tracks.hasOwnProperty(k)) { continue; }
+      var src = plan.tracks[k];
+      if (!src || !src.length) { tracks[k] = src; continue; }
+      var arr = [], i, item, copy, ik;
+      for (i = 0; i < src.length; i++) {
+        item = src[i];
+        copy = {};
+        for (ik in item) { if (item.hasOwnProperty(ik)) { copy[ik] = item[ik]; } }
+        if (typeof copy.tSec === "number") { copy.tSec = Number((copy.tSec + offsetSec).toFixed(4)); }
+        arr.push(copy);
+      }
+      tracks[k] = arr;
+    }
+  }
+  out.tracks = tracks;
+  if (plan.plan && plan.plan.windows && plan.plan.windows.length) {
+    var wins = [], wi, w, wc, wk;
+    for (wi = 0; wi < plan.plan.windows.length; wi++) {
+      w = plan.plan.windows[wi];
+      wc = {};
+      for (wk in w) { if (w.hasOwnProperty(wk)) { wc[wk] = w[wk]; } }
+      if (typeof wc.startSec === "number") { wc.startSec = wc.startSec + offsetSec; }
+      if (typeof wc.endSec === "number") { wc.endSec = wc.endSec + offsetSec; }
+      wins.push(wc);
+    }
+    out.plan = { windows: wins };
+  }
+  return out;
+};
+
 function tmAEApplyAnimationPlan(payloadStr) {
   try {
     var data = tmJsonParse(payloadStr || "{}");
@@ -3053,6 +3092,11 @@ function tmAEApplyAnimationPlan(payloadStr) {
       data.mode === "combine" || data.mode === "replace_props"
         ? data.mode
         : "replace";
+    var clipStaggerSec = Number(data.clipStaggerSec);
+    if (!isFinite(clipStaggerSec) || clipStaggerSec < 0) {
+      clipStaggerSec = (Number(data.clipStaggerMs) || 0) / 1000;
+    }
+    if (!isFinite(clipStaggerSec) || clipStaggerSec < 0) { clipStaggerSec = 0; }
     var comp = TMAE.activeComp();
     var sel = comp.selectedLayers;
     if (!sel || sel.length === 0) {
@@ -3070,6 +3114,9 @@ function tmAEApplyAnimationPlan(payloadStr) {
       for (var i = 0; i < sel.length; i++) {
         var layerPlan =
           targetPlans && targetPlans[i] ? targetPlans[i] : plan;
+        if (clipStaggerSec > 0 && i > 0) {
+          layerPlan = TMAE.offsetPlan(layerPlan, i * clipStaggerSec);
+        }
         try {
           results.push(TMAE.applyPlanToLayer(sel[i], layerPlan, mode));
         } catch (eL) {
@@ -4630,6 +4677,128 @@ function tmAEApplyWordCaptions(payloadStr) {
   }
 }
 
+function tmAEAlignLayers(payloadStr) {
+  try {
+    var data = tmJsonParse(payloadStr || "{}");
+    var h = data.h || null;
+    var v = data.v || null;
+    var target = data.target === "selection" ? "selection" : "frame";
+    var margin = (typeof data.margin === "number" && isFinite(data.margin)) ? data.margin : 0.12;
+    var comp = TMAE.activeComp();
+    var sel = comp ? comp.selectedLayers : null;
+    if (!sel || sel.length === 0) {
+      return tmErr("Select a layer in After Effects first.", "NO_SELECTION");
+    }
+    var W = comp.width, H = comp.height;
+    var hNorm = { left: margin, center: 0.5, right: 1 - margin };
+    var vNorm = { top: margin, middle: 0.5, bottom: 1 - margin };
+    var updated = 0, i;
+    function getPosProp(lyr) {
+      try {
+        var tg = lyr.property("ADBE Transform Group");
+        return tg ? tg.property("ADBE Position") : null;
+      } catch (eP) { return null; }
+    }
+    function readPos(pr) {
+      try {
+        var val = (pr.numKeys && pr.numKeys > 0 && typeof pr.valueAtTime === "function")
+          ? pr.valueAtTime(comp.time, false)
+          : pr.value;
+        return val ? val : [W * 0.5, H * 0.5];
+      } catch (eR) { return [W * 0.5, H * 0.5]; }
+    }
+    function writeAxis(pr, nx, ny, cur) {
+      var is3D = cur.length > 2;
+      if (pr.numKeys && pr.numKeys > 0) {
+        var dx = nx - cur[0], dy = ny - cur[1], ki, kv;
+        for (ki = 1; ki <= pr.numKeys; ki++) {
+          kv = pr.keyValue(ki);
+          pr.setValueAtKey(ki, is3D ? [kv[0] + dx, kv[1] + dy, kv[2]] : [kv[0] + dx, kv[1] + dy]);
+        }
+      } else {
+        pr.setValue(is3D ? [nx, ny, cur[2]] : [nx, ny]);
+      }
+    }
+    app.beginUndoGroup("Glyphbeat: Align Layers");
+    try {
+      if (data.distribute === "h" || data.distribute === "v") {
+        if (sel.length < 3) {
+          return tmErr("Select 3 or more layers to distribute.", "NEED_3_CLIPS");
+        }
+        var axis = data.distribute === "h" ? 0 : 1;
+        var entries = [];
+        for (i = 0; i < sel.length; i++) {
+          var ep = getPosProp(sel[i]);
+          if (ep) { entries.push({ prop: ep, cur: readPos(ep) }); }
+        }
+        if (entries.length < 3) { return tmErr("Need 3 layers with Position property.", "NEED_3_CLIPS"); }
+        entries.sort(function (a, b) { return a.cur[axis] - b.cur[axis]; });
+        var minV = entries[0].cur[axis], maxV = entries[entries.length - 1].cur[axis];
+        var step = (maxV - minV) / (entries.length - 1);
+        for (i = 1; i < entries.length - 1; i++) {
+          var tv = minV + step * i;
+          var c = entries[i].cur;
+          writeAxis(entries[i].prop, axis === 0 ? tv : c[0], axis === 1 ? tv : c[1], c);
+          updated++;
+        }
+        return tmOk({ aligned: updated, distribute: data.distribute });
+      }
+      var refPos = null;
+      if (target === "selection") {
+        var fp = getPosProp(sel[0]);
+        if (fp) { refPos = readPos(fp); }
+      }
+      for (i = 0; i < sel.length; i++) {
+        var pr = getPosProp(sel[i]);
+        if (!pr) { continue; }
+        var cur = readPos(pr);
+        var nx = cur[0], ny = cur[1];
+        if (data.reset) {
+          nx = W * 0.5;
+          ny = H * 0.5;
+        } else if (target === "selection" && refPos) {
+          if (h) { nx = refPos[0]; }
+          if (v) { ny = refPos[1]; }
+        } else {
+          if (h && hNorm[h] !== undefined) { nx = W * hNorm[h]; }
+          if (v && vNorm[v] !== undefined) { ny = H * vNorm[v]; }
+        }
+        writeAxis(pr, nx, ny, cur);
+        updated++;
+      }
+      return tmOk({ aligned: updated, target: target });
+    } finally {
+      app.endUndoGroup();
+    }
+  } catch (e) {
+    return tmErr(e, "AE_ALIGN_FAILED");
+  }
+}
+
+function tmAEGetMarkers() {
+  try {
+    var comp = TMAE.activeComp();
+    var out = [];
+    var clipStart = (comp.selectedLayers && comp.selectedLayers.length > 0)
+      ? comp.selectedLayers[0].inPoint
+      : comp.time;
+    var mp = null;
+    try { mp = comp.markerProperty; } catch (eMp) {}
+    if (mp && mp.numKeys) {
+      for (var k = 1; k <= mp.numKeys && k <= 500; k++) {
+        var kt = 0, nm = "";
+        try { kt = mp.keyTime(k); } catch (eKt) {}
+        try { var mv = mp.keyValue(k); nm = mv && mv.comment ? String(mv.comment) : ""; } catch (eKv) {}
+        out.push({ timeSec: Number(kt.toFixed(4)), name: nm });
+      }
+    }
+    out.sort(function (a, b) { return a.timeSec - b.timeSec; });
+    return tmOk({ markers: out, clipStartSec: Number(clipStart.toFixed(4)), count: out.length });
+  } catch (e) {
+    return tmErr(e, "AE_MARKERS_FAILED");
+  }
+}
+
 $._TMN_ = {
   getRuntimeInfo: tmGetRuntimeInfo,
   getLibraryPath: tmGetLibraryPath,
@@ -4646,6 +4815,8 @@ $._TMN_ = {
   ae_exportTemplate: tmAEExportTemplate,
   ae_listLibrary: tmAEListLibrary,
   ae_deleteTemplate: tmAEDeleteTemplate,
+  alignClips: tmAEAlignLayers,
+  getMarkers: tmAEGetMarkers,
   clearAnimation: tmAEClearAnimation,
   applyWordCaptions: tmAEApplyWordCaptions,
   loadUserPresets: tmAELoadUserPresets,

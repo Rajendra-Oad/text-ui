@@ -3,6 +3,7 @@
 
   var TM = (global.TM = global.TM || {});
   var STORAGE_KEY = "tmSfxPresets";
+  var LINK_STORAGE_KEY = "tmSfxLinkEnabled";
   var BUILTIN_ORDER = ["pop", "click", "impact", "whoosh", "riser"];
 
   var mountedRoot = null;
@@ -19,12 +20,30 @@
     sourcePath: "",
     source: "pop", // synth string or AudioBuffer
     params: cloneDefaults(),
-    trigger: "once", // once | word | letter
+    trigger: "once", // once | word | letter | markers
     anchor: "playhead", // playhead | clipStart
     offset: 0,
+    markerHits: [],
     playWithAnim: true,
+    linkPreset: readLinkEnabled(),
     userFiles: []
   };
+
+  function readLinkEnabled() {
+    try {
+      return !!(global.localStorage && global.localStorage.getItem(LINK_STORAGE_KEY) === "1");
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function writeLinkEnabled(val) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(LINK_STORAGE_KEY, val ? "1" : "0");
+      }
+    } catch (e) {}
+  }
 
   function cloneDefaults() {
     var src = (TM.sfx && TM.sfx.DEFAULTS) || {};
@@ -93,7 +112,9 @@
   function getHits(forPreview) {
     var mode = state.trigger || "once";
     var rawHits = [0];
-    if (mode !== "once" && TM.preview && typeof TM.preview.getHitTimes === "function") {
+    if (mode === "markers") {
+      rawHits = state.markerHits && state.markerHits.length ? state.markerHits : [0];
+    } else if (mode !== "once" && TM.preview && typeof TM.preview.getHitTimes === "function") {
       rawHits = TM.preview.getHitTimes(mode);
     }
     if (!rawHits || !rawHits.length) rawHits = [0];
@@ -167,6 +188,39 @@
     return (p < 0 ? "L" : "R") + Math.round(Math.abs(p) * 100);
   }
 
+  function syncMarkersThen(cb) {
+    if (!TM.host || typeof TM.host.callHost !== "function") {
+      state.markerHits = [0];
+      toast("Open in Premiere / AE to sync sequence markers.", true);
+      if (cb) cb(false);
+      return;
+    }
+    TM.host.callHost("tmGetMarkers", {}, function (res) {
+      if (!res || !res.ok || !res.markers || !res.markers.length) {
+        state.markerHits = [0];
+        toast((res && res.message) || "No sequence/comp markers found.", true);
+        if (cb) cb(false);
+        return;
+      }
+      var base = Number(res.clipStartSec) || 0;
+      var hits = [];
+      for (var i = 0; i < res.markers.length; i++) {
+        var rel = Number(res.markers[i].timeSec) - base;
+        if (isFinite(rel) && rel >= 0) hits.push(Number(rel.toFixed(4)));
+      }
+      if (!hits.length) {
+        // Fallback: shift relative to earliest marker
+        var firstT = Number(res.markers[0].timeSec) || 0;
+        for (var j = 0; j < res.markers.length; j++) {
+          hits.push(Math.max(0, Number(((Number(res.markers[j].timeSec) || 0) - firstT).toFixed(4))));
+        }
+      }
+      state.markerHits = hits.slice(0, 200);
+      toast("Synced " + state.markerHits.length + " marker hit(s).", false);
+      if (cb) cb(true);
+    });
+  }
+
   function updateValueLabels() {
     if (!mountedRoot) return;
     var p = state.params;
@@ -177,6 +231,8 @@
     setTxt("tm-sfx-val-gain", (p.gainDb > 0 ? "+" : "") + Number(p.gainDb).toFixed(1) + " dB");
     setTxt("tm-sfx-val-pan", formatPan(p.pan));
     setTxt("tm-sfx-val-speed", Number(p.speed).toFixed(2) + "x");
+    var semi = Math.round(Number(p.pitchSemitones) || 0);
+    setTxt("tm-sfx-val-pitch", (semi > 0 ? "+" : "") + semi + " st");
     setTxt("tm-sfx-val-fadein", formatMs(p.fadeIn));
     setTxt("tm-sfx-val-fadeout", formatMs(p.fadeOut));
     setTxt("tm-sfx-val-hp", formatHz(p.highPass));
@@ -198,6 +254,7 @@
     setVal("tm-sfx-gain", p.gainDb);
     setVal("tm-sfx-pan", p.pan);
     setVal("tm-sfx-speed", p.speed);
+    setVal("tm-sfx-pitch", Math.round(Number(p.pitchSemitones) || 0));
     setVal("tm-sfx-fadein", p.fadeIn);
     setVal("tm-sfx-fadeout", p.fadeOut);
     setVal("tm-sfx-hp", p.highPass);
@@ -208,6 +265,8 @@
     if (revEl) revEl.checked = !!p.reverse;
     var pwaEl = mountedRoot.querySelector("#tm-sfx-play-anim");
     if (pwaEl) pwaEl.checked = !!state.playWithAnim;
+    var linkEl = mountedRoot.querySelector("#tm-sfx-link-preset");
+    if (linkEl) linkEl.checked = !!state.linkPreset;
 
     var trigBtns = mountedRoot.querySelectorAll("[data-sfx-trigger]");
     for (var i = 0; i < trigBtns.length; i++) {
@@ -477,20 +536,23 @@
            sliderRow("tm-sfx-gain", "Volume", -24, 6, 0.5, state.params.gainDb, "tm-sfx-val-gain") +
            sliderRow("tm-sfx-pan", "Pan", -1, 1, 0.05, state.params.pan, "tm-sfx-val-pan") +
            sliderRow("tm-sfx-speed", "Speed", 0.5, 2, 0.05, state.params.speed, "tm-sfx-val-speed") +
+           sliderRow("tm-sfx-pitch", "Pitch", -12, 12, 1, Math.round(Number(state.params.pitchSemitones) || 0), "tm-sfx-val-pitch") +
            sliderRow("tm-sfx-fadein", "Fade in", 0, 0.5, 0.005, state.params.fadeIn, "tm-sfx-val-fadein") +
            sliderRow("tm-sfx-fadeout", "Fade out", 0, 1, 0.01, state.params.fadeOut, "tm-sfx-val-fadeout") +
            sliderRow("tm-sfx-hp", "Low cut", 20, 4000, 10, state.params.highPass, "tm-sfx-val-hp") +
            sliderRow("tm-sfx-lp", "High cut", 500, 20000, 100, state.params.lowPass, "tm-sfx-val-lp") +
            sliderRow("tm-sfx-reverb", "Reverb", 0, 100, 1, Math.round(state.params.reverb * 100), "tm-sfx-val-reverb") +
-      '    <div class="tm-sfx-row tm-sfx-row-tight">' +
+      '    <div class="tm-sfx-row tm-sfx-row-tight tm-sfx-toggles-row">' +
       '      <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-reverse" /> <span>Reverse</span></label>' +
+      '      <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-link-preset" /> <span>Link sound to preset</span></label>' +
       "    </div>" +
       '    <div class="tm-sfx-row">' +
       '      <span class="tm-sfx-lbl">Trigger</span>' +
       '      <div class="tm-seg tm-seg-compact tm-sfx-seg">' +
       '        <button type="button" data-sfx-trigger="once" class="active">Once</button>' +
-      '        <button type="button" data-sfx-trigger="word">Every word</button>' +
-      '        <button type="button" data-sfx-trigger="letter">Every letter</button>' +
+      '        <button type="button" data-sfx-trigger="word">Word</button>' +
+      '        <button type="button" data-sfx-trigger="letter">Letter</button>' +
+      '        <button type="button" data-sfx-trigger="markers">Markers</button>' +
       "      </div>" +
       "    </div>" +
       '    <div class="tm-sfx-row">' +
@@ -587,6 +649,7 @@
     bindSlider("tm-sfx-gain", "gainDb", 1, function () { audition(false); });
     bindSlider("tm-sfx-pan", "pan", 1, function () { audition(false); });
     bindSlider("tm-sfx-speed", "speed", 1, function () { audition(false); });
+    bindSlider("tm-sfx-pitch", "pitchSemitones", 1, function () { audition(false); });
     bindSlider("tm-sfx-fadein", "fadeIn", 1, function () { audition(false); });
     bindSlider("tm-sfx-fadeout", "fadeOut", 1, function () { audition(false); });
     bindSlider("tm-sfx-hp", "highPass", 1, function () { audition(false); });
@@ -602,6 +665,13 @@
         audition(false);
       });
     }
+    var linkEl = mountedRoot.querySelector("#tm-sfx-link-preset");
+    if (linkEl) {
+      linkEl.addEventListener("change", function () {
+        state.linkPreset = !!linkEl.checked;
+        writeLinkEnabled(state.linkPreset);
+      });
+    }
 
     var trigBtns = mountedRoot.querySelectorAll("[data-sfx-trigger]");
     for (var ti = 0; ti < trigBtns.length; ti++) {
@@ -609,7 +679,13 @@
         btn.addEventListener("click", function () {
           state.trigger = btn.getAttribute("data-sfx-trigger") || "once";
           syncControlsFromState();
-          audition(state.playWithAnim);
+          if (state.trigger === "markers") {
+            syncMarkersThen(function (ok) {
+              if (ok) audition(state.playWithAnim);
+            });
+          } else {
+            audition(state.playWithAnim);
+          }
         });
       })(trigBtns[ti]);
     }
@@ -766,6 +842,20 @@
       }
     },
     refreshFiles: refreshFiles,
+    onPresetSelected: function (presetId) {
+      if (!state.linkPreset || !TM.sfx || !TM.sfx.PRESET_SOUND_LINKS) return false;
+      var mapped = TM.sfx.PRESET_SOUND_LINKS[presetId];
+      if (!mapped || !TM.sfx.SYNTH[mapped]) return false;
+      state.sourceType = "synth";
+      state.sourceKey = mapped;
+      state.sourceName = TM.sfx.SYNTH[mapped].label || mapped;
+      state.source = mapped;
+      state.sourcePath = "";
+      state.params.trimStart = 0;
+      state.params.trimEnd = 0;
+      if (mountedRoot) syncControlsFromState();
+      return true;
+    },
     audition: audition,
     getState: function () { return state; }
   };

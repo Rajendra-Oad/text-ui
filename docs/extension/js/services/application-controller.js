@@ -386,6 +386,10 @@
       mode: mode,
       plan: serializeGeneratedPlan(generated, sourceText)
     };
+    var clipStaggerSec = Number(options.clipStaggerSec !== undefined ? options.clipStaggerSec : (params.clipStaggerMs ? Number(params.clipStaggerMs) / 1000 : 0));
+    if (isFinite(clipStaggerSec) && clipStaggerSec > 0) {
+      hostPayload.clipStaggerSec = clipStaggerSec;
+    }
     if (targetPlans && targetPlans.length > 1) {
       hostPayload.targetPlans = targetPlans;
     }

@@ -7,6 +7,7 @@
     gainDb: -6,
     pan: 0,
     speed: 1,
+    pitchSemitones: 0,
     reverse: false,
     trimStart: 0,
     trimEnd: 0,
@@ -15,6 +16,35 @@
     highPass: 20,
     lowPass: 20000,
     reverb: 0
+  };
+
+  var PRESET_SOUND_LINKS = {
+    "pop-in": "pop",
+    "pop-and-drop": "pop",
+    "bounce-stack": "pop",
+    "box-pop": "pop",
+    "callout-pop": "pop",
+    "stretch-snap": "pop",
+    "hormozi-pop": "pop",
+    "podcast-pop": "pop",
+    "snap-zoom": "impact",
+    "slam-and-shake": "impact",
+    "slam-bounce": "impact",
+    "impact-slam": "impact",
+    "side-slam": "impact",
+    "stomp": "impact",
+    "stomp-slam": "impact",
+    "whip-swipe": "whoosh",
+    "bullet-train": "whoosh",
+    "zoom-through": "whoosh",
+    "speed-slide": "whoosh",
+    "power-up": "riser",
+    "zoom-burst": "riser",
+    "flicker-on-off": "click",
+    "flicker-flash": "click",
+    "typewriter-erase": "click",
+    "reverse-typewriter": "click",
+    "scramble-decode": "click"
   };
 
   // Built-in sounds are generated from code, so no audio licences are needed.
@@ -50,6 +80,8 @@
     if (!isFinite(out.pan)) out.pan = 0;
     out.speed = Math.max(0.5, Math.min(2, Number(out.speed)));
     if (!isFinite(out.speed)) out.speed = 1;
+    out.pitchSemitones = Math.max(-12, Math.min(12, Number(out.pitchSemitones) || 0));
+    if (!isFinite(out.pitchSemitones)) out.pitchSemitones = 0;
     out.reverse = !!out.reverse;
     out.trimStart = Math.max(0, Number(out.trimStart) || 0);
     out.trimEnd = Math.max(0, Number(out.trimEnd) || 0);
@@ -98,17 +130,55 @@
     return { duration: s.dur, samples: arr };
   }
 
+  // Duration-preserving Hann-windowed overlap-add pitch shifter (pure JS, zero dependencies).
+  function pitchShiftChannel(input, pitchRatio) {
+    var len = input.length;
+    if (!len || !isFinite(pitchRatio) || Math.abs(pitchRatio - 1) < 0.005) {
+      return Float32Array.from(input);
+    }
+    var grainSize = Math.min(2048, len < 256 ? 64 : (len < 1024 ? 256 : (len < 4096 ? 1024 : 2048)));
+    var hop = Math.max(16, Math.floor(grainSize / 4));
+    var out = new Float32Array(len);
+    var norm = new Float32Array(len);
+    var win = new Float32Array(grainSize);
+    for (var wi = 0; wi < grainSize; wi++) {
+      win[wi] = 0.5 * (1 - Math.cos((2 * Math.PI * wi) / (grainSize - 1)));
+    }
+    for (var pos = 0; pos < len; pos += hop) {
+      for (var i = 0; i < grainSize; i++) {
+        var dst = pos + i;
+        if (dst >= len) break;
+        var srcPos = pos + i * pitchRatio;
+        var idx = Math.floor(srcPos);
+        var frac = srcPos - idx;
+        var s0 = idx >= 0 && idx < len ? input[idx] : 0;
+        var s1 = idx + 1 >= 0 && idx + 1 < len ? input[idx + 1] : s0;
+        var w = win[i];
+        out[dst] += (s0 + (s1 - s0) * frac) * w;
+        norm[dst] += w * w;
+      }
+    }
+    for (var j = 0; j < len; j++) {
+      out[j] = norm[j] > 1e-4 ? Math.max(-1, Math.min(1, out[j] / Math.sqrt(norm[j]))) : input[j];
+    }
+    return out;
+  }
+
   function slice(ctx, src, p) {
     var sr = src.sampleRate;
     var maxStart = Math.max(0, src.length - 1);
     var a = Math.max(0, Math.min(maxStart, Math.floor(p.trimStart * sr)));
     var b = Math.max(a + 1, Math.min(src.length, src.length - Math.floor(p.trimEnd * sr)));
     var n = Math.max(1, b - a);
+    var pitchRatio = Math.pow(2, (Number(p.pitchSemitones) || 0) / 12);
     var out = ctx.createBuffer(src.numberOfChannels, n, sr);
     for (var c = 0; c < src.numberOfChannels; c++) {
-      var d = out.getChannelData(c);
-      d.set(src.getChannelData(c).subarray(a, a + n));
-      if (p.reverse) d.reverse();
+      var seg = Float32Array.from(src.getChannelData(c).subarray(a, a + n));
+      if (p.reverse) seg.reverse();
+      if (Math.abs(pitchRatio - 1) >= 0.005) {
+        seg = pitchShiftChannel(seg, pitchRatio);
+      }
+      out.getChannelData(c).set(seg);
     }
     return out;
   }
@@ -327,7 +397,9 @@
     RATE: RATE,
     DEFAULTS: DEFAULTS,
     SYNTH: SYNTH,
+    PRESET_SOUND_LINKS: PRESET_SOUND_LINKS,
     mergeParams: mergeParams,
+    pitchShiftChannel: pitchShiftChannel,
     getDuration: getDuration,
     getSynthSamples: getSynthSamples,
     computePeaks: computePeaks,

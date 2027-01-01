@@ -63,7 +63,7 @@
       hostLabel: 'After Effects',
       badgeClass: 'aeft',
       supportsNativeKeyframes: true,
-      supportsPositionAlign: false,
+      supportsPositionAlign: true,
       supportsMogrtImport: false,
       supportsMogrtExport: true,
       supportsPerCharKeyframe: true,
