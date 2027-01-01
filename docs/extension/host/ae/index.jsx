@@ -3499,6 +3499,19 @@ function tmAEPlaceSFX(payloadStr) {
       return tmErr("SFX file not found: " + f.fsName, "FILE_MISSING");
     }
     var comp = TMAE.activeComp();
+    var compTime = comp.time;
+    var baseTime = compTime;
+    if (
+      data.anchor === "clipStart" &&
+      comp.selectedLayers &&
+      comp.selectedLayers.length > 0
+    ) {
+      baseTime = comp.selectedLayers[0].inPoint;
+    }
+    var startSec = baseTime + (Number(data.offset) || 0);
+    if (startSec < 0) {
+      startSec = 0;
+    }
     app.beginUndoGroup("Text Motion: SFX");
     try {
       var item = app.project.importFile(new ImportOptions(f));
@@ -3506,8 +3519,8 @@ function tmAEPlaceSFX(payloadStr) {
         item.name = label;
       } catch (eN) {}
       var lyr = comp.layers.add(item);
-      lyr.startTime = comp.time;
-      return tmOk({ name: label, layerIndex: lyr.index, startSec: comp.time });
+      lyr.startTime = startSec;
+      return tmOk({ name: label, layerIndex: lyr.index, startSec: startSec });
     } finally {
       app.endUndoGroup();
     }

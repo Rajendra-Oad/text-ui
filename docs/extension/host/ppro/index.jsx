@@ -2514,25 +2514,36 @@ function tmPlaceSFX(payloadStr) {
     if (!f.exists) { return tmErr('SFX file not found: ' + f.fsName, 'FILE_MISSING'); }
     var s = TM.selection();
     var bin = TM.findBin('Text Motion SFX');
-    var before = TM.binIds(bin);
-    app.project.importFiles([f.fsName], true, bin, false);
     var item = null, i;
-    for (i = 0; i < bin.children.numItems; i++) {
-      if (!before[bin.children[i].nodeId]) { item = bin.children[i]; break; }
+    for (i = 0; i < bin.children.numItems; i++) {   // reuse, no duplicate imports
+      try {
+        if (String(bin.children[i].getMediaPath()).replace(/\\/g, '/') === f.fsName.replace(/\\/g, '/')) { item = bin.children[i]; break; }
+      } catch (eP) {}
+    }
+    if (!item) {
+      var before = TM.binIds(bin);
+      app.project.importFiles([f.fsName], true, bin, false);
+      for (i = 0; i < bin.children.numItems; i++) {
+        if (!before[bin.children[i].nodeId]) { item = bin.children[i]; break; }
+      }
+      if (item) { try { item.name = label; } catch (eN) {} }
     }
     if (!item) { return tmErr('Premiere did not import the SFX audio.', 'SFX_IMPORT_FAILED'); }
-    try { item.name = label; } catch (eN) {}
+    var dur = Number(data.duration) || 0;
+    if (!dur) { try { dur = item.getOutPoint(2).seconds - item.getInPoint(2).seconds; } catch (eD) {} }
+    if (!(dur > 0)) { return tmErr('Could not read the sound length, so nothing was placed.', 'SFX_NO_LENGTH'); }
     var start = s.seq.getPlayerPosition().seconds;
-    var aTracks = s.seq.audioTracks, placedTrack = -1;
-    for (var t = 0; t < aTracks.numTracks; t++) {
-      if (TM.trackFree(aTracks[t], start, start + 0.5)) {
+    if (data.anchor === 'clipStart' && s.sel && s.sel.length) { start = s.sel[0].start.seconds; }
+    start += Number(data.offset) || 0;
+    if (start < 0) { start = 0; }
+    var aTracks = s.seq.audioTracks, t;
+    for (t = 0; t < aTracks.numTracks; t++) {
+      if (TM.trackFree(aTracks[t], start, start + dur + 0.05)) {
         aTracks[t].overwriteClip(item, start);
-        placedTrack = t;
-        break;
+        return tmOk({ name: label, track: 'A' + (t + 1), startSec: start });
       }
     }
-    if (placedTrack < 0) { return tmErr('No free, unlocked audio track at the playhead.', 'NO_AUDIO_TRACK'); }
-    return tmOk({ name: label, track: 'A' + (placedTrack + 1), startSec: start });
+    return tmErr('No audio track has room for this sound. Add a track.', 'NO_AUDIO_TRACK');
   } catch (e) { return tmErr(e, 'SFX_PLACE_FAILED'); }
 }
 

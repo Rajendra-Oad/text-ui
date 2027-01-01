@@ -4544,3 +4544,128 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         padding-left: 8px;
     }
 }
+
+/* Phase 1: SFX Studio */
+.tm-sfx-studio {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.tm-sfx-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.tm-sfx-section-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+.tm-sfx-chips .tm-sfx-chip.active,
+#tm-sfx-list .tm-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+.tm-sfx-wave-wrap {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--bg-track);
+    overflow: hidden;
+}
+.tm-sfx-wave {
+    display: block;
+    width: 100%;
+    height: 50px;
+    cursor: ew-resize;
+    touch-action: none;
+}
+.tm-sfx-transport {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.tm-sfx-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.tm-sfx-check input {
+    accent-color: var(--accent);
+    margin: 0;
+}
+.tm-sfx-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.tm-sfx-row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) 50px;
+    align-items: center;
+    gap: 6px;
+}
+.tm-sfx-row-tight {
+    grid-template-columns: 1fr;
+}
+.tm-sfx-lbl {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.tm-sfx-val {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    text-align: right;
+    white-space: nowrap;
+}
+.tm-sfx-range {
+    width: 100%;
+    min-width: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+.tm-sfx-seg {
+    grid-column: 2 / -1;
+}
+.tm-sfx-seg button.active {
+    background: var(--bg-segment-active);
+    color: var(--text-primary);
+}
+.tm-sfx-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.tm-sfx-add-btn {
+    margin-left: auto;
+}
+.tm-sfx-presets-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-alpha);
+}
+.tm-sfx-preset-io {
+    display: inline-flex;
+    gap: 4px;
+}
+.tm-sfx-saved-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.tm-sfx-del-btn {
+    padding: 0 6px;
+    min-width: 22px;
+}

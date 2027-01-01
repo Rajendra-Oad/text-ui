@@ -3824,6 +3824,10 @@
   }
 
   function loadSFXList() {
+    if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.refreshFiles === "function") {
+      TM.ui.sfx.refreshFiles();
+      return;
+    }
     var box = document.getElementById("tm-sfx-list");
     if (!box) return;
     TM.host.callHost("tmListSFX", {}, function (res) {
@@ -5687,7 +5691,11 @@
           sfxBody.hidden = !sfxBody.hidden;
           if (!sfxBody.hidden && !sfxLoaded) {
             sfxLoaded = true;
-            loadSFXList();
+            if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.mount === "function") {
+              TM.ui.sfx.mount(sfxBody, callbacks);
+            } else {
+              loadSFXList();
+            }
           }
         });
       }

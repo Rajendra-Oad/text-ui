@@ -2471,6 +2471,46 @@
       while (cardLoops.length) stopCardLoopFor(cardLoops[0].el);
       clearUnitSpans();
     },
+    getHitTimes: function (mode) {
+      var m = String(mode || "once").toLowerCase();
+      if (m === "once" || m === "full") return [0];
+      var targetScope = m === "letter" || m === "character" ? "character" : "word";
+      var plan = null;
+      if (
+        activeGranularPlan &&
+        activeGranularPlan.segmentation &&
+        activeGranularPlan.segmentation.scope === targetScope &&
+        activeGranularPlan.schedules &&
+        activeGranularPlan.schedules.length
+      ) {
+        plan = activeGranularPlan;
+      } else if (
+        activePreset &&
+        !activePreset.isAEBuilder &&
+        TM.evaluator &&
+        typeof TM.evaluator.buildGranularPlan === "function"
+      ) {
+        plan = TM.evaluator.buildGranularPlan(
+          activePreset,
+          activeSampleText,
+          shapingSafeScope(activeSampleText, targetScope),
+          activeParams
+        );
+      }
+      if (!plan || !plan.schedules || !plan.schedules.length) return [0];
+      var out = [];
+      for (var i = 0; i < plan.schedules.length; i++) {
+        var s = Number(plan.schedules[i].startSec);
+        if (isFinite(s) && s >= 0) out.push(s);
+      }
+      out.sort(function (a, b) { return a - b; });
+      if (out.length > 200) out = out.slice(0, 200);
+      return out.length ? out : [0];
+    },
+    getSpeed: function () {
+      var spd = activeParams && activeParams.speed ? Number(activeParams.speed) : 1;
+      return isFinite(spd) && spd > 0 ? spd : 1;
+    },
     getMetrics: function () {
       return {
         activeCardLoops: cardLoops.length,
