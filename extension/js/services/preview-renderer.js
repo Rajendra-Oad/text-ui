@@ -86,7 +86,16 @@
   var loopStartMs = 0;
   var pauseOffsetMs = 0;
   var lastRenderMs = 0;
-  var TARGET_INTERVAL_MS = 1000 / 30; // CPU-first 30 FPS cap for Core i3 / 8 GB RAM
+  var TARGET_INTERVAL_MS = 1000 / 30; // card loops and heavy previews
+  var STAGE_INTERVAL_MS = 1000 / 60;
+  // rAF timestamps jitter; without slack a frame arriving 0.1ms early is skipped
+  var FRAME_SLACK_MS = 4;
+
+  // Per-character spans break cursive joining in Arabic script
+  var JOINING_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+  function shapingSafeScope(text, scope) {
+    return /^char/i.test(scope || "") && JOINING_SCRIPT_RE.test(text || "") ? "word" : scope;
+  }
   var HOLD_TAIL_MS = 380;
 
   var reducedMotionQuery = null;
@@ -275,7 +284,7 @@
       typeof TM.evaluator.buildGranularPlan === "function";
     var cardText = glyphEl.textContent || "Make it pop";
     var cardGranular = useCardGranular
-      ? TM.evaluator.buildGranularPlan(preset, cardText, cardScope, {
+      ? TM.evaluator.buildGranularPlan(preset, cardText, shapingSafeScope(cardText, cardScope), {
           phase: cardPhase,
           duration: cardDur,
         })
@@ -1855,8 +1864,10 @@
     syncProgressUI(elapsedMs / cycle.cycleMs);
 
     // Adaptive FPS step: throttle gracefully to ~20 FPS on huge >200-unit previews to protect i3 CPU
-    var minInterval = unitEntries.length > 200 ? 1000 / 20 : TARGET_INTERVAL_MS;
-    if (nowMs - lastRenderMs < minInterval) return;
+    var units = unitEntries.length;
+    var minInterval =
+      units > 200 ? 1000 / 20 : units > 60 ? TARGET_INTERVAL_MS : STAGE_INTERVAL_MS;
+    if (nowMs - lastRenderMs < minInterval - FRAME_SLACK_MS) return;
     lastRenderMs = nowMs;
 
     renderCycleFrame(elapsedMs, cycle.animMs);
@@ -1892,7 +1903,7 @@
       activeGranularPlan = TM.evaluator.buildGranularPlan(
         activePreset,
         activeSampleText,
-        scope,
+        shapingSafeScope(activeSampleText, scope),
         activeParams,
       );
       var granWins =
@@ -2180,8 +2191,11 @@
 
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
-          var cycle = getCycleMetrics();
-          pauseOffsetMs = (performance.now() - loopStartMs) % cycle.cycleMs;
+          // A paused preview already holds its position; do not recompute it
+          if (!paused) {
+            var cycle = getCycleMetrics();
+            pauseOffsetMs = (performance.now() - loopStartMs) % cycle.cycleMs;
+          }
           if (rafId) {
             global.cancelAnimationFrame(rafId);
             rafId = null;
@@ -2394,7 +2408,7 @@
       function tick(now) {
         if (document.hidden || cardLoops.indexOf(entry) === -1) return;
         entry.raf = global.requestAnimationFrame(tick);
-        if (now - entry.last < TARGET_INTERVAL_MS) return;
+        if (now - entry.last < TARGET_INTERVAL_MS - FRAME_SLACK_MS) return;
         entry.last = now;
         var elapsed = (now - entry.start) % cycleMs;
         var logicalSec = Math.min(
