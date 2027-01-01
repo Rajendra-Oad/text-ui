@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.rajendraoad.textui" ExtensionBundleVersion="1.0.6" ExtensionBundleName="Glyphbeat">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.rajendraoad.textui" ExtensionBundleVersion="1.1.0" ExtensionBundleName="Glyphbeat">
   <ExtensionList>
-    <Extension Id="com.rajendraoad.textui" Version="1.0.6" />
+    <Extension Id="com.rajendraoad.textui" Version="1.1.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

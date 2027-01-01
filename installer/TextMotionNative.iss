@@ -3,8 +3,8 @@
 ; Does NOT bundle third-party proprietary plugins, alter unrelated Adobe extensions, or force PlayerDebugMode unless opted in.
 
 #define ProductName "Glyphbeat"
-#define ProductVersion "1.0.6"
-#define NumericVersion "1.0.6.0"
+#define ProductVersion "1.1.0"
+#define NumericVersion "1.1.0.0"
 #define ExtensionId "com.rajendraoad.textui"
 #define SourceRoot "..\extension"
 
