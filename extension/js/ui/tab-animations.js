@@ -835,9 +835,10 @@
     }
   }
 
+  var ensureSfxMounted = null;
   function syncCustTabsUI() {
     var cur =
-      state.custTab === "style" || state.custTab === "layout"
+      state.custTab === "style" || state.custTab === "layout" || state.custTab === "sfx"
         ? state.custTab
         : "motion";
     state.custTab = cur;
@@ -845,6 +846,7 @@
       motion: document.getElementById("tm-cust-pane-motion"),
       style: document.getElementById("tm-cust-pane-style"),
       layout: document.getElementById("tm-cust-pane-layout"),
+      sfx: document.getElementById("tm-cust-pane-sfx"),
     };
     for (var k in panes) {
       if (Object.prototype.hasOwnProperty.call(panes, k) && panes[k]) {
@@ -855,6 +857,7 @@
       "tm-cust-tab-motion": "motion",
       "tm-cust-tab-style": "style",
       "tm-cust-tab-layout": "layout",
+      "tm-cust-tab-sfx": "sfx",
     };
     for (var tid in tabIdMap) {
       if (Object.prototype.hasOwnProperty.call(tabIdMap, tid)) {
@@ -872,8 +875,13 @@
 
   function setCustTab(tabName) {
     state.custTab =
-      tabName === "style" || tabName === "layout" ? tabName : "motion";
+      tabName === "style" || tabName === "layout" || tabName === "sfx"
+        ? tabName
+        : "motion";
     syncCustTabsUI();
+    if (state.custTab === "sfx" && typeof ensureSfxMounted === "function") {
+      ensureSfxMounted();
+    }
     var cs = document.getElementById("tm-customize-scroll");
     if (cs) cs.scrollTop = 0;
   }
@@ -3439,6 +3447,7 @@
       '    <button type="button" id="tm-cust-tab-motion" class="active" data-cust-tab="motion" role="tab" aria-selected="true">Motion</button>' +
       '    <button type="button" id="tm-cust-tab-style" data-cust-tab="style" role="tab" aria-selected="false">Style</button>' +
       '    <button type="button" id="tm-cust-tab-layout" data-cust-tab="layout" role="tab" aria-selected="false">Layout</button>' +
+      '    <button type="button" id="tm-cust-tab-sfx" data-cust-tab="sfx" role="tab" aria-selected="false" title="Audio &amp; Sound Effects">SFX</button>' +
       "  </div>" +
       '  <div class="tm-customize-scroll" id="tm-customize-scroll">' +
       '  <div class="tm-cust-pane" id="tm-cust-pane-motion">' +
@@ -4031,10 +4040,6 @@
           "        </div>" +
           "      </div>"
         : "") +
-      '      <button type="button" class="tm-collapse-hd" id="tm-sfx-toggle"><span class="tm-section-title">Motion SFX</span><span class="tm-row-meta">WAV</span></button>' +
-      '      <div class="tm-panel-box" id="tm-sfx-body" hidden>' +
-      '        <div class="tm-chip-row" id="tm-sfx-list"><span class="tm-row-meta">Expand in Premiere / AE to list SFX files.</span></div>' +
-      "      </div>" +
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
@@ -4416,6 +4421,11 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
+      "  </div>" +
+      '  <div class="tm-cust-pane" id="tm-cust-pane-sfx" hidden>' +
+      '    <div class="tm-settings-card tm-sfx-tab-card" id="tm-sfx-body">' +
+      '      <div class="tm-chip-row" id="tm-sfx-list"><span class="tm-row-meta">Open inside Premiere / AE to list custom SFX files, or audition built-in synths.</span></div>' +
+      "    </div>" +
       "  </div>" +
       "  </div>" +
       "</div>"
@@ -4902,6 +4912,7 @@
         "tm-cust-tab-motion": "motion",
         "tm-cust-tab-style": "style",
         "tm-cust-tab-layout": "layout",
+        "tm-cust-tab-sfx": "sfx",
       };
       for (var ctId in custTabMap) {
         if (Object.prototype.hasOwnProperty.call(custTabMap, ctId)) {
@@ -6461,21 +6472,24 @@
         });
       }
 
-      var sfxTog = document.getElementById("tm-sfx-toggle");
-      var sfxBody = document.getElementById("tm-sfx-body");
       var sfxLoaded = false;
-      if (sfxTog && sfxBody) {
-        sfxTog.addEventListener("click", function () {
-          sfxBody.hidden = !sfxBody.hidden;
-          if (!sfxBody.hidden && !sfxLoaded) {
-            sfxLoaded = true;
-            if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.mount === "function") {
-              TM.ui.sfx.mount(sfxBody, callbacks);
-            } else {
-              loadSFXList();
-            }
+      function mountSfxTab() {
+        var sfxBody = document.getElementById("tm-sfx-body");
+        if (!sfxBody) return;
+        if (!sfxLoaded) {
+          sfxLoaded = true;
+          if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.mount === "function") {
+            TM.ui.sfx.mount(sfxBody, callbacks);
+          } else {
+            loadSFXList();
           }
-        });
+        } else if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.refreshFiles === "function") {
+          TM.ui.sfx.refreshFiles();
+        }
+      }
+      ensureSfxMounted = mountSfxTab;
+      if (state.custTab === "sfx") {
+        mountSfxTab();
       }
 
       var expBtn = document.getElementById("tm-ae-export-btn");

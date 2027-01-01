@@ -746,9 +746,40 @@
       });
     var createBtn = el("tm-btn-create");
     var removeAnimBtn = el("tm-btn-remove-anim");
-    var footerActions = document.querySelector
-      ? document.querySelector(".tm-footer-actions")
-      : null;
+    var footerEl = el("tm-footer");
+    var footerToggleBtn = el("tm-footer-toggle");
+    var footerToggleLbl = el("tm-footer-toggle-label");
+    var footerActions = document.getElementById
+      ? document.getElementById("tm-footer-actions")
+      : (document.querySelector ? document.querySelector(".tm-footer-actions") : null);
+    var FOOTER_KEY = "tmFooterCollapsed";
+    function setFooterCollapsed(collapsed) {
+      var isCol = !!collapsed;
+      if (footerEl && footerEl.classList) {
+        footerEl.classList.toggle("is-collapsed", isCol);
+      }
+      if (footerActions) footerActions.hidden = isCol;
+      if (footerToggleBtn) {
+        footerToggleBtn.setAttribute("aria-expanded", isCol ? "false" : "true");
+        footerToggleBtn.title = isCol ? "Show bottom action buttons" : "Hide bottom action buttons";
+      }
+      if (footerToggleLbl) footerToggleLbl.hidden = !isCol;
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(FOOTER_KEY, isCol ? "1" : "0");
+        }
+      } catch (eFc) {}
+    }
+    if (footerToggleBtn && footerActions) {
+      var initCollapsed = false;
+      try {
+        initCollapsed = !!(global.localStorage && global.localStorage.getItem(FOOTER_KEY) === "1");
+      } catch (eFi) {}
+      setFooterCollapsed(initCollapsed);
+      footerToggleBtn.addEventListener("click", function () {
+        setFooterCollapsed(!footerActions.hidden);
+      });
+    }
     if (removeAnimBtn) {
       removeAnimBtn.hidden = false;
       if (hostId === "PPRO") {
