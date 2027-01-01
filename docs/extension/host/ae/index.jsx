@@ -2347,6 +2347,64 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       removed += postFxRm + postAmRm.animatorsRemoved + postAmRm.masksRemoved;
     }
 
+    if (String(plan.presetId || "") === "kinetic-flash") {
+      partialNotices.push(
+        "After Effects animates per-word Opacity, Scale, Blur, Flash Fill Color, and Emphasis via native Text Animators; ADBE Glo2 bloom is layer-level."
+      );
+    }
+
+    var bgComp = TMAE.activeComp ? TMAE.activeComp() : null;
+    if (bgComp && plan.backgroundWord && plan.backgroundWord.text) {
+      var bgName = "TM_BG_Word_" + String(layer.name || "Text");
+      var oldBg = null;
+      var liBg;
+      try {
+        for (liBg = 1; liBg <= bgComp.numLayers; liBg++) {
+          var candBg = bgComp.layer(liBg);
+          if (candBg && String(candBg.name || "") === bgName) {
+            oldBg = candBg;
+            break;
+          }
+        }
+      } catch (eBgFind) {}
+      if (oldBg && mode === "replace") {
+        try { oldBg.remove(); oldBg = null; } catch (eBgRm) {}
+      }
+      if (!oldBg && bgComp.layers && typeof bgComp.layers.addText === "function") {
+        try {
+          var bgLyr = bgComp.layers.addText(String(plan.backgroundWord.text));
+          bgLyr.name = bgName;
+          try { bgLyr.inPoint = inSec; bgLyr.outPoint = inSec + layerDur; } catch (eBgTm) {}
+          var bgTg = bgLyr.property("ADBE Transform Group");
+          var fgTg = layer.property("ADBE Transform Group");
+          if (bgTg && fgTg) {
+            try {
+              var fgPos = fgTg.property("ADBE Position");
+              var bgPos = bgTg.property("ADBE Position");
+              if (fgPos && bgPos) { bgPos.setValue(fgPos.value); }
+            } catch (eBgPos) {}
+            try {
+              var bgScVal = Math.max(120, Math.min(480, Number(plan.backgroundWord.scale) || 280));
+              var bgScProp = bgTg.property("ADBE Scale");
+              if (bgScProp) { bgScProp.setValue([bgScVal, bgScVal]); }
+            } catch (eBgSc) {}
+            try {
+              var bgOpVal = Math.max(0, Math.min(40, Number(plan.backgroundWord.opacity) || 10));
+              var bgOpProp = bgTg.property("ADBE Opacity");
+              if (bgOpProp) { bgOpProp.setValue(bgOpVal); }
+            } catch (eBgOp) {}
+          }
+          if (typeof bgLyr.moveAfter === "function") {
+            try { bgLyr.moveAfter(layer); } catch (eBgMv) {}
+          }
+          addedProps.push({ kind: "bgLayer", prop: bgLyr, label: bgName });
+          animated.push("backgroundWordLayer");
+        } catch (eBgAdd) {
+          partialNotices.push("Could not create background typography layer: " + String(eBgAdd));
+        }
+      }
+    }
+
     return {
       layer: layer.name,
       isTextLayer: isText,
@@ -4425,7 +4483,7 @@ function tmAEClearAnimation() {
     var animsRemoved = 0;
     var masksRemoved = 0;
     var midSec = comp.duration ? comp.duration / 2 : 0;
-    app.beginUndoGroup("Glyphbeat: Remove animation");
+    app.beginUndoGroup("Tyvani: Remove animation");
     try {
       for (var i = 0; i < sel.length; i++) {
         var layer = sel[i];
@@ -4436,6 +4494,18 @@ function tmAEClearAnimation() {
         var amRes = TMAE.clearManagedAnimatorsAndMasks(layer, false, false);
         animsRemoved += amRes.animatorsRemoved;
         masksRemoved += amRes.masksRemoved;
+        try {
+          var bgClrName = "TM_BG_Word_" + String(layer.name || "Text");
+          if (comp && comp.numLayers) {
+            for (var bgi = comp.numLayers; bgi >= 1; bgi--) {
+              var bgCand = comp.layer(bgi);
+              if (bgCand && String(bgCand.name || "") === bgClrName) {
+                bgCand.remove();
+                fxRemoved += 1;
+              }
+            }
+          }
+        } catch (eBgClr) {}
 
         var tg = null;
         try {
@@ -4542,7 +4612,7 @@ function tmAEApplyWordCaptions(payloadStr) {
     }
 
     var inSec = typeof layer.inPoint === "number" ? layer.inPoint : 0;
-    app.beginUndoGroup("Glyphbeat: Apply Word Captions");
+    app.beginUndoGroup("Tyvani: Apply Word Captions");
     try {
       // Update text content only if changed, preserving existing font/size/color/alignment
       if (srcDocProp && srcDocProp.value && fullText && String(srcDocProp.value.text || "") !== fullText) {
@@ -4551,7 +4621,7 @@ function tmAEApplyWordCaptions(payloadStr) {
         srcDocProp.setValue(doc);
       }
 
-      // Remove prior Text UI caption animators (clean replace)
+      // Remove prior Tyvani caption animators (clean replace)
       for (var ri = animsGrp.numProperties; ri >= 1; ri--) {
         var ex = animsGrp.property(ri);
         if (ex && String(ex.name || "").indexOf("TM_Captions_") === 0) {
@@ -4719,7 +4789,7 @@ function tmAEAlignLayers(payloadStr) {
         pr.setValue(is3D ? [nx, ny, cur[2]] : [nx, ny]);
       }
     }
-    app.beginUndoGroup("Glyphbeat: Align Layers");
+    app.beginUndoGroup("Tyvani: Align Layers");
     try {
       if (data.distribute === "h" || data.distribute === "v") {
         if (sel.length < 3) {

@@ -1225,7 +1225,8 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
   var hasPluginOps = pluginOps.length > 0;
   var effectOps = (plan.effectOperations && plan.effectOperations.length) ? plan.effectOperations : [];
   var needRadialBlur = !!tr.radialBlur;
-  var needGlowShadowApprox = !!(tr.glowIntensity || tr.highlightIntensity);
+  var isKineticFlash = String(plan.presetId || '') === 'kinetic-flash';
+  var needGlowShadowApprox = !isKineticFlash && !!(tr.glowIntensity || tr.highlightIntensity);
   var needBasic3d = !!(tr.tilt3d || tr.swivel3d);
   var needLinearWipe = !!tr.wipeCompletion;
   var needTurbDisplace = !!(tr.distortionAmount && !tr.glitchIntensity);
@@ -1233,7 +1234,7 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
   var needStaticShadow = !!(plan.typography && plan.typography.shadowEnabled && Number(plan.typography.shadowOpacity) > 0) && !needGlowShadowApprox && !needPeelShadow;
   for (var eoi = 0; eoi < effectOps.length; eoi++) {
     if (effectOps[eoi].effectId === 'radialBlur') { needRadialBlur = true; }
-    if (effectOps[eoi].effectId === 'dropShadow' && !needPeelShadow) { needGlowShadowApprox = true; }
+    if (!isKineticFlash && effectOps[eoi].effectId === 'dropShadow' && !needPeelShadow) { needGlowShadowApprox = true; }
     if (effectOps[eoi].effectId === 'basic3d') { needBasic3d = true; }
     if (effectOps[eoi].effectId === 'linearWipe') { needLinearWipe = true; }
     if (effectOps[eoi].effectId === 'turbulentDisplace') { needTurbDisplace = true; }
@@ -1264,6 +1265,12 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
 
   var insertedEffects = [];
   var partialNotices = [];
+  if (isKineticFlash) {
+    partialNotices.push('Per-word flash fill color and Glow are unsupported natively in Premiere Pro 2023. Applied whole-clip Opacity, Scale, and Gaussian Blur without substituting Drop Shadow; use After Effects or an AE MOGRT for per-word flash fill and Glow.');
+  }
+  if (plan.backgroundWord && plan.backgroundWord.text) {
+    partialNotices.push('Background typography layer is preview/AE-only; Premiere Pro cannot create a new text graphic layer via ExtendScript.');
+  }
   var reusedEffects = [];
   var verifiedEffects = [];
   var phaseSlot = (plan.phase === 'out') ? 'end' : ((plan.phase === 'in-out' || plan.phase === 'loop') ? 'all' : 'start');
@@ -1309,7 +1316,7 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
     if (hasScale && TM.isArr(rest.scale)) { throw new Error('PROPERTY_VALUE_INVALID: Scale resting value is unexpectedly a vector; expected scalar.'); }
 
     if (mode === 'replace') {
-      // Remove or neutralize Text UI-managed effects not used by the incoming preset (prevents Blur/Crop piling)
+      // Remove or neutralize Tyvani-managed effects not used by the incoming preset (prevents Blur/Crop piling)
       var skipFx = {};
       if (stationaryMask) { skipFx.transform = true; skipFx.crop = true; }
       else if (hasCrop) { skipFx.crop = true; }

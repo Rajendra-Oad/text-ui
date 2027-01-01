@@ -81,7 +81,7 @@
         buckets['Text Animators'].push({
           id: 'ae-anim-' + i,
           name: aeAnims[i],
-          vendor: 'TextMotion AE Builder',
+          vendor: 'Tyvani AE Builder',
           category: 'Text Animators',
           status: 'Host Verified',
           textCompat: true,

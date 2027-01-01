@@ -51,7 +51,7 @@ assert.strictEqual(auditReport.summary.spec60Total, 60, 'SPEC_60_MAPPING must co
 assert.strictEqual(auditReport.summary.spec60Covered, 60, 'Every animation #1..#60 must be present in registry');
 assert.strictEqual(auditReport.summary.missingFromSpec60Count, 0, 'Missing from 60-spec: ' + JSON.stringify(auditReport.missingFromSpec60));
 assert.strictEqual(auditReport.summary.totalValidationErrors, 0, 'Catalog validation issues found: ' + JSON.stringify(auditReport.issues));
-assert.strictEqual(auditReport.summary.totalUniquePresets, 97, 'Expected 92 unique validated presets (56 existing + 36 Phase 5 and 5 trend additions, 4 upgraded in place)');
+assert.strictEqual(auditReport.summary.totalUniquePresets, 98, 'Expected 98 unique validated presets (56 existing + 36 Phase 5 + 5 trend + Kinetic Flash, 4 upgraded in place)');
 
 // Verify Blue-to-White Blur Reveal remains intact + all 10 Section 5.2 Signature Variants exist
 assert(registry.getById('blue-to-white-blur-reveal'), 'Blue-to-White Blur Reveal signature preset must be preserved');
@@ -825,7 +825,7 @@ for (var prIdx = 0; prIdx < perfRows.length; prIdx++) {
 // ---------------------------------------------------------------------------
 var htmlDoc = fs.readFileSync(path.join(extDir, 'index.html'), 'utf8');
 var cssDoc = fs.readFileSync(path.join(extDir, 'css', 'studio.css'), 'utf8');
-assert(htmlDoc.indexOf('>Glyphbeat<') !== -1, 'Header must show Glyphbeat title');
+assert(htmlDoc.indexOf('>Tyvani<') !== -1, 'Header must show Tyvani title');
 assert(htmlDoc.indexOf('id="tm-btn-settings"') !== -1 && htmlDoc.indexOf('id="tm-conn-dot"') !== -1, 'Header must expose dot and settings button');
 assert(htmlDoc.indexOf('id="tm-stage-top-left"') === -1, 'Top-left preview badge must stay removed');
 assert(/>\s*Create\s*</.test(htmlDoc) && />\s*Apply to clip\s*</.test(htmlDoc) && />\s*Remove\s*</.test(htmlDoc), 'Footer must expose Remove, Create, and Apply to clip');
@@ -922,5 +922,5 @@ domNodes['tm-btn-settings-close']._trigger('click');
 assert.strictEqual(domNodes['tm-diag-drawer'].hidden, true, 'Done button must close Settings sheet');
 assert.strictEqual(domNodes['tab-animations'].hidden, false, 'Closing Settings sheet must restore Animations view');
 
-console.log('PASS: Glyphbeat Row UI Layout, Soft Blur Defaults (650ms/35ms/20), 6-Row Order & Settings Sheet Toggle');
+console.log('PASS: Tyvani Row UI Layout, Soft Blur Defaults (650ms/35ms/20), 6-Row Order & Settings Sheet Toggle');
 console.log('ALL PHASE 5 ANIMATION LIBRARY TESTS PASSED.');

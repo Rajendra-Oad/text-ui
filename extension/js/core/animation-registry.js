@@ -1253,6 +1253,67 @@
       keyframes: { 'loop': { posX: [{ t: 0, v: 0 }, { t: 0.249, v: 0 }, { t: 0.25, v: 3 }, { t: 0.499, v: 3 }, { t: 0.5, v: -2 }, { t: 0.749, v: -2 }, { t: 0.75, v: 1 }, { t: 0.999, v: 1 }, { t: 1, v: 0 }], rotation: [{ t: 0, v: 0 }, { t: 0.249, v: 0 }, { t: 0.25, v: -1.5 }, { t: 0.499, v: -1.5 }, { t: 0.5, v: 1 }, { t: 0.749, v: 1 }, { t: 0.75, v: -0.5 }, { t: 0.999, v: -0.5 }, { t: 1, v: 0 }] } },
       controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'scale'],
       performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5,
+      id: 'kinetic-flash',
+      name: 'Kinetic Flash',
+      category: 'captions',
+      tags: ['captions', 'editorial', 'flash', 'glow', 'kinetic', 'word', 'trend'],
+      description: 'Per-word kinetic flash reveal (0 -> 2 -> 4 -> 6 frames at 30 FPS): soft glow & near-white flash, quick settle, optional keyword emphasis & low-opacity background word.',
+      hosts: ['PPRO', 'AEFT'],
+      scopes: ['word', 'character', 'line', 'full'],
+      defaultScope: 'word',
+      phases: ['in', 'out', 'in-out'],
+      defaultDuration: 0.2,
+      defaultStagger: 0.04,
+      defaultWordStagger: 0.18,
+      defaultEasing: 'cubicOut',
+      proceduralMode: 'kinetic-flash',
+      proceduralDefaults: {
+        flashColor: '#FFFFFF',
+        flashIntensity: 90,
+        glowIntensity: 90,
+        glowRadius: 18,
+        blurIntensity: 5,
+        scaleOvershoot: 105,
+        baseColor: '#FFFFFF',
+        highlightColor: '#F2B33D',
+        keywordScalePct: 165,
+        emphasisWords: '',
+        exitDuration: 0.1,
+        bgWord: '',
+        bgWordOpacity: 10,
+        bgWordScale: 280
+      },
+      properties: ['opacity', 'scale', 'blur', 'glowIntensity', 'glowRadius', 'glowColor', 'color'],
+      keyframes: {
+        'in': {
+          opacity: [{ t: 0, v: 0 }, { t: 0.3333, v: 100 }, { t: 0.6667, v: 100 }, { t: 1, v: 100 }],
+          scale: [{ t: 0, v: 94 }, { t: 0.3333, v: 105 }, { t: 0.6667, v: 100 }, { t: 1, v: 100 }],
+          blur: [{ t: 0, v: 5 }, { t: 0.3333, v: 2 }, { t: 0.6667, v: 0 }, { t: 1, v: 0 }],
+          glowIntensity: [{ t: 0, v: 0 }, { t: 0.3333, v: 90 }, { t: 0.6667, v: 28 }, { t: 1, v: 0 }],
+          glowRadius: [{ t: 0, v: 0 }, { t: 0.3333, v: 18 }, { t: 0.6667, v: 10 }, { t: 1, v: 0 }],
+          glowColor: [{ t: 0, v: '#FFFFFF' }, { t: 1, v: '#FFFFFF' }],
+          color: [{ t: 0, v: '#FFFFFF' }, { t: 0.3333, v: '#FFFFFF' }, { t: 0.6667, v: '#E5E7EB' }, { t: 1, v: '#FFFFFF' }]
+        },
+        'out': {
+          opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }]
+        }
+      },
+      controls: ['duration', 'delay', 'easing', 'direction', 'stagger', 'order', 'scale', 'blurIntensity', 'glowIntensity', 'glowRadius', 'glowColor', 'baseColor', 'highlightColor', 'loopCount', 'captionTimings', 'kineticFlash'],
+      performanceCost: 'lightweight',
+      previewConfig: {
+        fidelity: 'approximate',
+        approxReason: 'Per-word glow uses CSS text-shadow in preview; Premiere Pro lacks native per-word fill color and Glow.'
+      },
+      executionStrategy: { PPRO: 'whole-clip-partial-or-mogrt', AEFT: 'text-animator-expression' },
+      capabilities: {
+        requiresWordTimestamps: false,
+        supportsCaptionTimings: true,
+        supportsShortClipAutoFit: true,
+        supportsBackgroundWord: true
+      }
     }
   ];
 

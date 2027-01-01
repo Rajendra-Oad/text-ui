@@ -132,7 +132,7 @@
 
   function clearClipKeys() {
     if (TM.host.getHostId() === "PPRO" && typeof global.confirm === "function") {
-      if (!global.confirm("Remove Glyphbeat animation keyframes and effects from the selected clip(s)?")) {
+      if (!global.confirm("Remove Tyvani animation keyframes and effects from the selected clip(s)?")) {
         showToast("Clear Keys cancelled.", false);
         return;
       }

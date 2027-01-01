@@ -14,9 +14,9 @@
   function normalizeFps(rawFps) {
     var f = Number(rawFps);
     if (!isFinite(f) || f <= 0) return 30;
-    if (Math.abs(f - 23.976) < 0.03) return 24000 / 1001;
-    if (Math.abs(f - 29.97) < 0.03) return 30000 / 1001;
-    if (Math.abs(f - 59.94) < 0.05) return 60000 / 1001;
+    if (Math.abs(f - 23.976) < 0.01) return 24000 / 1001;
+    if (Math.abs(f - 29.97) < 0.015) return 30000 / 1001;
+    if (Math.abs(f - 59.94) < 0.02) return 60000 / 1001;
     return f;
   }
 
@@ -419,7 +419,7 @@
     if ((finalTracks.glowIntensity || finalTracks.highlightIntensity) && !superseded.glow && !superseded.lightSweep) {
       if ((hostContext && hostContext.hostId) === 'AEFT') {
         ops.push({ effectId: 'glow', role: 'native-glow', required: true, processingIndex: 4 });
-      } else {
+      } else if (!preset || preset.id !== 'kinetic-flash') {
         ops.push({ effectId: 'dropShadow', role: 'approx-glow-shadow', required: false, approximation: true, processingIndex: 4 });
       }
     }
@@ -649,6 +649,100 @@
         });
       }
       return { mode: 'source-text-expression', scope: scope, basedOn: 2, unitCount: unitCount, animators: animators, extraActions: extraActions };
+    }
+
+    if (pMode === 'kinetic-flash') {
+      var kfPairs = [];
+      var emphIndices = [];
+      for (var kfi = 0; kfi < granularPlan.schedules.length; kfi++) {
+        var ksc = granularPlan.schedules[kfi];
+        kfPairs.push('[' + ksc.startSec.toFixed(4) + ',' + ksc.endSec.toFixed(4) + ']');
+        if (ksc.isEmphasized) emphIndices.push(kfi);
+      }
+      var kfBlur = pp.blurIntensity !== undefined ? pp.blurIntensity : 5;
+      var kfOvershoot = pp.scaleOvershoot !== undefined ? pp.scaleOvershoot : 105;
+      var kfFlashCol = hexToRgba01(pp.flashColor || '#FFFFFF');
+      var kfAccentCol = hexToRgba01(pp.highlightColor || '#F2B33D');
+      var kfBaseExpr = 'var w=[' + kfPairs.join(',') + ']; var i=textIndex-1; var t=time-inPoint; ';
+
+      // 1) Base reveal (Opacity 0, Scale 94%, Blur 5px) -> fast ease-out to sharp
+      animators.push({
+        name: 'TM_kinetic-flash_Reveal',
+        ownedBy: 'TextMotion',
+        properties: { opacity: 0, scale3d: [94, 94, 100], blur: [kfBlur, kfBlur] },
+        selector: {
+          kind: 'expressible',
+          basedOn: basedOn,
+          expression: kfBaseExpr + 'if(i<0||i>=w.length){0;}else{var s=w[i][0],e=w[i][1],p=(t-s)/Math.max(0.01,e-s);if(p<=0)100;else if(p>=1)0;else{var u=Math.min(1,p/0.6667);(1-(1-Math.pow(1-u,3)))*100;}}'
+        }
+      });
+
+      // 2) Brief bright flash fill color peaking at Frame 2 (p=0.3333) and clearing by Frame 6
+      animators.push({
+        name: 'TM_kinetic-flash_Flash',
+        ownedBy: 'TextMotion',
+        properties: { fillColor: kfFlashCol },
+        selector: {
+          kind: 'expressible',
+          basedOn: basedOn,
+          expression: kfBaseExpr + 'if(i<0||i>=w.length){0;}else{var s=w[i][0],e=w[i][1],p=(t-s)/Math.max(0.01,e-s);if(p<=0||p>=1)0;else if(p<=0.3333)(p/0.3333)*100;else((1-p)/0.6667)*100;}'
+        }
+      });
+
+      // 3) Scale overshoot peaking at Frame 2 and settling cleanly by Frame 4
+      if (kfOvershoot > 100) {
+        animators.push({
+          name: 'TM_kinetic-flash_Overshoot',
+          ownedBy: 'TextMotion',
+          properties: { scale3d: [kfOvershoot, kfOvershoot, 100] },
+          selector: {
+            kind: 'expressible',
+            basedOn: basedOn,
+            expression: kfBaseExpr + 'if(i<0||i>=w.length){0;}else{var s=w[i][0],e=w[i][1],p=(t-s)/Math.max(0.01,e-s);if(p<=0||p>=0.6667)0;else if(p<=0.3333)(p/0.3333)*100;else((0.6667-p)/0.3333)*100;}'
+          }
+        });
+      }
+
+      // 4) Emphasized keyword accent fill & scale (140-220%)
+      if (emphIndices.length > 0) {
+        var kwSc = Math.max(140, Math.min(220, pp.keywordScalePct || 165));
+        animators.push({
+          name: 'TM_kinetic-flash_Emphasis',
+          ownedBy: 'TextMotion',
+          properties: { fillColor: kfAccentCol, scale3d: [kwSc, kwSc, 100] },
+          selector: {
+            kind: 'expressible',
+            basedOn: basedOn,
+            expression: 'var k=[' + emphIndices.join(',') + ']; var i=textIndex-1; var hit=0; for(var j=0;j<k.length;j++){if(k[j]===i){hit=100;break;}} hit;'
+          }
+        });
+      }
+
+      // 5) Optional phrase-level exit fade
+      if (granularPlan.phase === 'in-out' && granularPlan.schedules.length && granularPlan.schedules[0].outStartSec !== null) {
+        var kfOutStart = granularPlan.schedules[0].outStartSec;
+        var kfOutEnd = granularPlan.schedules[0].outEndSec;
+        animators.push({
+          name: 'TM_kinetic-flash_Out',
+          ownedBy: 'TextMotion',
+          properties: { opacity: 0 },
+          selector: {
+            kind: 'expressible',
+            basedOn: basedOn,
+            expression: 'var t=time-inPoint; var s=' + kfOutStart.toFixed(4) + ',e=' + kfOutEnd.toFixed(4) + '; if(t<=s)0;else if(t>=e)100;else((t-s)/Math.max(0.005,e-s))*100;'
+          }
+        });
+      }
+
+      return {
+        mode: 'text-animator-expression',
+        scope: scope,
+        basedOn: basedOn,
+        unitCount: unitCount,
+        animators: animators,
+        extraActions: extraActions,
+        glowNote: 'ADBE Glo2 bloom is layer-level in After Effects (not a per-word Text Animator property).'
+      };
     }
 
     if (pMode === 'active-word') {
@@ -961,6 +1055,20 @@
     if (finalTracks.tracking && hostId === 'PPRO') {
       warnings.push('Tracking Fade uses Scale Width + Opacity approximation in Premiere Pro (native per-glyph tracking is supported in After Effects Text Animators).');
     }
+    if (preset && preset.id === 'kinetic-flash' && hostId === 'PPRO') {
+      warnings.push('Per-word flash fill color and Glow are unsupported natively in Premiere Pro 2023. Applied whole-clip Opacity, Scale, and Gaussian Blur without substituting Drop Shadow; use After Effects or an AE MOGRT for per-word flash fill and Glow.');
+    }
+    var bgWordMeta = null;
+    if (params.bgWord && String(params.bgWord).trim()) {
+      bgWordMeta = {
+        text: String(params.bgWord).trim(),
+        opacity: Math.max(0, Math.min(40, Number(params.bgWordOpacity !== undefined ? params.bgWordOpacity : 10))),
+        scale: Math.max(120, Math.min(480, Number(params.bgWordScale !== undefined ? params.bgWordScale : 280)))
+      };
+      if (hostId === 'PPRO') {
+        warnings.push('Background typography layer is preview/AE-only; Premiere Pro cannot create a new text graphic layer via ExtendScript.');
+      }
+    }
     if (finalTracks.tracking && !granularPlan && hostId === 'AEFT') {
       // Trigger AE Text Animator even when full-text scope is selected for Tracking Fade
       aeAnimatorPlan = buildAEAnimatorPlan(preset, finalTracks, evaluator.buildGranularPlan(preset, hostContext.sourceText || params.previewText || 'Hello World', 'character', params, hostContext.clipDurationSec), params, hostContext);
@@ -1004,6 +1112,7 @@
       typography: params.typography || null,
       spacing: params.spacing || null,
       layout: params.layout || null,
+      backgroundWord: bgWordMeta,
       keyframes: {
         interpolation: kfOpts.interpolation,
         inDuration: Number((plan.inDuration || 0.65).toFixed(3)),

@@ -1,8 +1,8 @@
 <div align="center">
 
-# Glyphbeat
+# Tyvani
 
-**Time your text, letter by letter.**
+**Words in motion.**
 
 Text animation panel for Adobe Premiere Pro and After Effects.
 
@@ -10,10 +10,13 @@ Text animation panel for Adobe Premiere Pro and After Effects.
 
 [![Version](https://img.shields.io/github/v/release/Rajendra-Oad/text-ui?color=F2B33D&label=version)](https://github.com/Rajendra-Oad/text-ui/releases/latest)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-F2B33D)](https://rajendra-oad.github.io/text-ui/)
+![Status](https://img.shields.io/badge/status-Windows%20beta-F2B33D)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS*-555)
 ![Panel](https://img.shields.io/badge/panel-CEP%2010%E2%80%9315-555)
 
-<img src="./assets/01-animations-gallery.png" width="320" alt="Glyphbeat animation gallery" />
+> **Release status:** Windows beta. Automated Node tests pass, but a live sign-off pass inside Premiere Pro and After Effects (and on macOS) is still pending — see [docs/LIVE_HOST_TEST_SHEET.md](docs/LIVE_HOST_TEST_SHEET.md). The CEP package is currently unsigned and relies on `PlayerDebugMode`.
+
+<img src="./assets/01-animations-gallery.png" width="320" alt="Tyvani animation gallery" />
 
 [Live Demo](https://rajendra-oad.github.io/text-ui/) · [Features](#features) · [Host support](#host-support) · [Install](#install) · [Usage](#usage) · [How it works](#how-it-works) · [Screenshots](#screenshots) · [Releasing](#releasing) · [Troubleshooting](#troubleshooting) · [Security](#security) · [Roadmap](#roadmap)
 
@@ -23,11 +26,13 @@ Text animation panel for Adobe Premiere Pro and After Effects.
 
 ## Features
 
-- Live preview with a scrubbable 3px progress bar (square bottom corners so nothing clips) and `0.6x` / `1x` / `1.5x` speed pills.
-- **Motion**, **Style**, and **Layout** tabs for easing, stagger, fonts, non-destructive Text Case, stroke, shadow, 9-point anchor snap, position, and SRT/JSON captions.
+- Live preview stage (square bottom corners so nothing clips) paired with a scrubbable **24px cutting-room timeline strip** (In/Hold/Out blocks, word/letter ticks, amber playhead, timecode, speed pill) and `0.6x` / `1x` / `1.5x` speed controls.
+- **98 animation presets** (82 visible by default, 16 consolidated variants, 7 AE-only presets gated out of Premiere Pro) including **Kinetic Flash** (word-by-word flash & glow reveal with keyword emphasis and optional background typography in AE/Preview), Arabic cursive-joining protection in preview, and `prefers-reduced-motion` support.
+- **Motion**, **Style**, and **Layout** tabs for easing, stagger, **Clip Delay** across multi-selected clips, fonts, non-destructive Text Case, stroke, shadow, 9-point anchor snap, position, and SRT/JSON word-by-word captions.
+- **SFX Studio** with 5 built-in code-generated sounds (`Pop`, `Click`, `Impact`, `Whoosh`, `Riser`) plus custom audio import and `Documents/TextMotion/SFX` discovery, interactive waveform trimming, volume, pan, speed, independent **Pitch** (`-12` to `+12` semitones), fades, high/low-pass filters, reverb, reverse, **Play with animation**, triggers (**Once**, **Word**, **Letter**, **Markers**), optional preset-to-sound linking (off by default), saved presets (export/import), and full-duration free-track placement checks so existing timeline audio is never overwritten.
 - Keyboard friendly: `Space`, `R`, `Ctrl+Z` / `Ctrl+Y` inside the panel, 2D arrow keys with roving `tabindex` on the anchor grid, keyboard navigation on custom selects, and visible focus rings.
 - Your presets survive updates (`extension/js/presets.user.js`).
-- In-panel updater that checks GitHub Releases (`Rajendra-Oad/text-ui`), backs up the current install, and restores the backup if copying fails.
+- In-panel updater that checks GitHub Releases (`Rajendra-Oad/text-ui`), verifies the downloaded `text-ui.zip` against `text-ui.zip.sha256` before extracting, backs up the current install, and restores the backup if copying fails.
 
 ---
 
@@ -37,10 +42,13 @@ Text animation panel for Adobe Premiere Pro and After Effects.
 | --- | :---: | :---: |
 | Apply animation to the selected clip or layer | ✅ | ✅ |
 | Create a new animated text layer | — | ✅ |
-| Position alignment | ✅ | — |
-| Clear Keys button (Settings → Effects) | ✅ | — |
+| Position alignment (9-point, distribute, reset) | ✅ | ✅ |
+| Remove animation / Clear Keys (Settings → Effects) | ✅ (with confirm) | ✅ |
+| Word-by-word captions (SRT / plain text) | ✅ | ✅ |
+| Clip Delay stagger across selected clips | ✅ | ✅ |
+| SFX Studio & sequence/comp markers | ✅ | ✅ |
 | Export MOGRT | — | ✅ |
-| Undo an apply in one step | — | ✅ |
+| Undo / restore previous apply | ✅ (`Restore Previous`) | ✅ (native undo group) |
 
 ### Windows vs. macOS
 
@@ -67,10 +75,10 @@ No terminal commands needed — just download **`text-ui.zip`** from the [latest
 
 Both installers work without Admin/UAC, enable `PlayerDebugMode=1` for `CSXS.9`–`CSXS.15` (Adobe 2020–2027+), auto-migrate any legacy `com.textmotionnative.panel` folder into backups, and preserve your `js/presets.user.js`.
 
-After installing, restart Premiere Pro or After Effects and open **Window → Extensions → Glyphbeat**.
+After installing, restart Premiere Pro or After Effects and open **Window → Extensions → Tyvani**.
 
 <p align="center">
-  <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Glyphbeat" />
+  <img src="./assets/guide-01-download.png" width="680" alt="Step 1: Clone or download Tyvani" />
 </p>
 
 <p align="center">
@@ -78,7 +86,7 @@ After installing, restart Premiere Pro or After Effects and open **Window → Ex
 </p>
 
 <p align="center">
-  <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Glyphbeat" />
+  <img src="./assets/guide-03-open-panel.png" width="680" alt="Step 3: Open Window -> Extensions -> Tyvani" />
 </p>
 
 <details>
@@ -118,7 +126,7 @@ chmod +x Install-Text-UI.command
 | 3. Tune **Motion** / **Style** / **Layout** | 3. Tune **Motion** / **Style** / **Layout** |
 | 4. **Apply to Clip** / **Apply to N Clips** | 4. **Apply to Clip** |
 
-In Premiere Pro, **Clear Keys** (under **⋯ → Effects**) removes animated Motion/Opacity keyframes on the selected clip immediately.
+In Premiere Pro, **Remove animation / Clear Keys** (under **⋯ → Effects**) asks for confirmation before removing keyframes on the selected clip, and **Restore Previous** restores the snapshot saved before the last Apply.
 
 ---
 
@@ -166,14 +174,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["Bump version and push tag vX.Y.Z"] --> C["GitHub Actions packages text-ui.zip<br/>and publishes Release"]
+    A["Bump version and push tag vX.Y.Z"] --> B["GitHub Actions runs ES3 check<br/>and all Node test suites"]
+    B --> C["Package text-ui.zip (no .debug)<br/>+ text-ui.zip.sha256, publish Release"]
     C --> D["Panel checks on launch"]
     D --> E{"Newer version?"}
     E -- "No" --> F["Nothing to do"]
-    E -- "Yes" --> G{"Writable folder and<br/>no native files?"}
+    E -- "Yes" --> G{"Writable folder, no native files,<br/>and .sha256 present?"}
     G -- "No" --> H["Download Release in browser"]
-    G -- "Yes" --> I["Download, back up, copy<br/>(preserves js/presets.user.js)"]
-    I --> J{"Copy succeeded?"}
+    G -- "Yes" --> I["Download zip + verify SHA-256"]
+    I -- "Mismatch / invalid" --> M["Delete zip and abort"]
+    I -- "Verified" --> N["Back up, copy (preserves<br/>js/presets.user.js)"]
+    N --> J{"Copy succeeded?"}
     J -- "Yes" --> K["Reload panel"]
     J -- "No" --> L["Restore backup"]
 ```
@@ -183,6 +194,8 @@ flowchart TD
 ---
 
 ## Screenshots
+
+> Note: these screenshots were captured prior to the 24px timeline strip and SFX Studio updates and will be refreshed during the next live-host QA pass.
 
 | Gallery | Motion | Style |
 | :---: | :---: | :---: |
@@ -201,9 +214,11 @@ flowchart TD
 ## Releasing
 
 1. Update the version in `extension/CSXS/manifest.xml` (both `ExtensionBundleVersion` and `<Extension Version="...">`, numeric only), `extension/js/core/capabilities.js`, `extension/index.html`, and `installer/TextMotionNative.iss`.
-2. Run the tests:
+2. Run the ES3 check and all test suites:
 
 ```powershell
+node scripts\check-es3.js
+if ($LASTEXITCODE -ne 0) { throw "ES3 check failed" }
 Get-ChildItem tests\phase*.test.js | ForEach-Object {
     node $_.FullName
     if ($LASTEXITCODE -ne 0) { throw "Failed: $($_.Name)" }
@@ -215,11 +230,11 @@ Get-ChildItem tests\phase*.test.js | ForEach-Object {
 ```powershell
 git add .
 git commit -m "[fix] describe your change"
-git tag v1.0.4
+git tag v1.1.2
 git push origin main --tags
 ```
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) zips `extension/` into `text-ui.zip`, checks that `index.html` is present, and publishes the GitHub Release via `softprops/action-gh-release@v2`.
+[`.github/workflows/release.yml`](.github/workflows/release.yml) verifies the tag matches `manifest.xml` and `capabilities.js`, runs `node scripts/check-es3.js` and every `tests/phase*.test.js` suite, zips the production whitelist of `extension/` (excluding `.debug`) into `text-ui.zip`, generates `text-ui.zip.sha256`, and publishes both assets via `softprops/action-gh-release@v2`.
 
 ---
 
@@ -229,15 +244,15 @@ git push origin main --tags
 extension/       CEP panel (ships in text-ui.zip)
   CSXS/          manifest.xml
   js/core/       animation engine and host bridge
-  js/services/   preview, presets, diagnostics, updater
-  js/ui/         panel tabs
+  js/services/   preview, sfx-engine, presets, diagnostics, updater, local-scanner
+  js/ui/         panel tabs (animations, captions, effects, plugins, presets, sfx)
   host/ppro, ae/ ExtendScript for each app
-docs/            GitHub Pages demo site (index.html, styles.css, demo.js, assets/) + reference docs
+docs/            GitHub Pages demo site + reference docs & LIVE_HOST_TEST_SHEET.md
 assets/          README screenshots
-scripts/         install, verify, build, diagnose
+scripts/         install, verify, build, check-es3, diagnose
 installer/       optional Inno Setup installer
 native/          experimental C++ plug-in
-tests/           7 Node test suites
+tests/           10 Node test suites (phase1–phase10)
 ```
 
 ---
@@ -247,7 +262,8 @@ tests/           7 Node test suites
 | Problem | What to do |
 | --- | --- |
 | Panel missing from **Window → Extensions** | Rerun `install-cep.ps1 -UserScope`, restart the app, run `verify-cep-install.ps1` to find duplicate copies |
-| **Download Release** instead of **Update Now** | The folder is read-only (reinstall with `-UserScope`) or the release has native files |
+| **Download Release** instead of **Update Now** | The folder is read-only (reinstall with `-UserScope`), the release has native files, or the release lacks `text-ui.zip.sha256` |
+| **SHA-256 checksum mismatch** | Download was corrupted or altered; update aborted before extraction. Try again later or inspect the GitHub Release manually |
 | No update banner | The repo must be public with a release newer than the manifest version; try **⋯ → Check for Updates** |
 | Update check fails with HTTP 403 | GitHub limits anonymous requests per network; try again later |
 
@@ -255,18 +271,24 @@ tests/           7 Node test suites
 
 ## Security
 
-- `PlayerDebugMode=1` lets any unsigned CEP panel load. For public distribution, sign the package as a ZXP.
-- `extension/.debug` opens local debugging ports. Delete it from installs you share with others (or exclude it from `.github/workflows/release.yml`).
-- The updater trusts whatever is published in this repository's Releases, so protect the GitHub account with two-factor authentication.
+- `PlayerDebugMode=1` lets any unsigned CEP panel load. For public distribution, sign the package as a ZXP with Adobe's `ZXPSignCmd` and remove `PlayerDebugMode` from the installers.
+- `extension/.debug` opens local debugging ports. `.github/workflows/release.yml` excludes it from release zips; delete it from any dev install you share manually.
+- The updater verifies every downloaded `text-ui.zip` against `text-ui.zip.sha256` before extracting and refuses mismatched or missing checksums. It still trusts the repository's GitHub Releases, so protect the GitHub account with two-factor authentication.
+- Built-in SFX Studio sounds are synthesized from code with no third-party audio licenses required.
 
 ---
 
 ## Roadmap
 
-- Migrate to UXP for future Adobe host releases (Premiere Pro 2023 users still need this CEP build).
-- Add **Clear Keys** and alignment for After Effects, plus a two-click confirm on **Clear Keys** in Premiere Pro.
-- Gate `.github/workflows/release.yml` on tag-vs-manifest checks, Node tests, and exclude `extension/.debug` from release zips.
-- Verify downloaded release zips against a SHA-256 checksum.
-- Sign the package as a ZXP.
+- Complete the live host sign-off matrix across advertised Windows and macOS host versions ([docs/LIVE_HOST_TEST_SHEET.md](docs/LIVE_HOST_TEST_SHEET.md)) and drop any untested version.
+- Refresh README screenshots to show the 24px timeline strip and SFX Studio.
+- Sign the package as a ZXP with Adobe's `ZXPSignCmd` and remove the `PlayerDebugMode` requirement from installers.
+- Complete trademark clearance for the **Tyvani** name.
+- Migrate to UXP ahead of Adobe's CEP deprecation timeline (Premiere Marketplace submissions stop Dec 2027; CEP retires end of 2029).
+
+Completed recently:
+- **Clear Keys** and 9-point alignment/distribute/reset for After Effects, **Restore Previous** snapshot and **Clear Keys** confirmation in Premiere Pro, and **Clip Delay** stagger.
+- **SFX Studio** with 5 built-in synthesized sounds, waveform trim, independent pitch/speed, marker trigger, and full-duration overwrite protection.
+- CI gate in `.github/workflows/release.yml` (tag/manifest match, `check-es3.js`, all Node test suites, `.debug` exclusion) and SHA-256 verification in the updater.
 
 <sub>An earlier version used Asteria as a design reference. Adobe, Adobe Premiere, and After Effects are either registered trademarks or trademarks of Adobe in the United States and/or other countries. This project is not affiliated with or endorsed by Adobe.</sub>

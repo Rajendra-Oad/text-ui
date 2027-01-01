@@ -296,7 +296,7 @@
           var url = global.URL.createObjectURL(blob);
           var a = document.createElement('a');
           a.href = url;
-          a.download = 'textmotion-presets.json';
+          a.download = 'tyvani-presets.json';
           if (document.body) document.body.appendChild(a);
           a.click();
           if (document.body && a.parentNode === document.body) document.body.removeChild(a);

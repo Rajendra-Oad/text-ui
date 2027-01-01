@@ -1066,6 +1066,22 @@
     return w || null;
   }
 
+  function cleanEmphasisToken(raw) {
+    return String(raw || '')
+      .replace(/^[\s.,!?;:'"()\[\]{}\-\u2014\u2013\u2026]+|[\s.,!?;:'"()\[\]{}\-\u2014\u2013\u2026]+$/g, '')
+      .toLowerCase();
+  }
+
+  function parseEmphasisSet(raw) {
+    var set = {};
+    var parts = String(raw || '').split(/[,;\r\n]+/);
+    for (var i = 0; i < parts.length; i++) {
+      var tok = cleanEmphasisToken(parts[i]);
+      if (tok) set[tok] = true;
+    }
+    return set;
+  }
+
   function buildGranularPlan(preset, sourceText, scope, params, clipDurationSec) {
     params = params || {};
     var segmentation = TM.segmentation || safeReq('./text-segmentation.js');
@@ -1093,13 +1109,14 @@
     var seed = Number(params.seed !== undefined ? params.seed : (procDefs.seed || 1337));
     var orderMode = params.order || (preset && preset.defaultOrder) || 'forward';
     var delayReq = Math.max(0, Number(params.delay) || 0);
-    var loopCount = Math.max(1, Math.round(Number(params.loopCount) || 1));
+    var loopCount = Math.max(1, Math.round(Number(params.repeatCount !== undefined ? params.repeatCount : params.loopCount) || 1));
     var rawUnitDurInput = (phase === 'out' && params.outDuration !== undefined)
       ? params.outDuration
       : ((phase !== 'out' && params.inDuration !== undefined) ? params.inDuration : (params.duration !== undefined ? params.duration : (preset && (preset.defaultDuration || preset.duration)) || 0.45));
     var baseDur = Math.max(0.05, Number(rawUnitDurInput) / speed);
-    var rawOutUnitDurInput = params.outDuration !== undefined ? params.outDuration : rawUnitDurInput;
-    var outUnitDur = Math.max(0.05, Number(rawOutUnitDurInput) / speed);
+    var defaultExitDur = (procMode === 'kinetic-flash' && procDefs.exitDuration !== undefined) ? procDefs.exitDuration : rawUnitDurInput;
+    var rawOutUnitDurInput = (params.outDuration !== undefined && params.outDuration !== '') ? params.outDuration : defaultExitDur;
+    var outUnitDur = (procMode === 'kinetic-flash' && Number(rawOutUnitDurInput) === 0) ? 0 : Math.max(0.05, Number(rawOutUnitDurInput) / speed);
     var hasExplicitHold = params.holdDuration !== undefined && params.holdDuration !== null && params.holdDuration !== '' && isFinite(Number(params.holdDuration));
     var holdGapReq = hasExplicitHold ? Math.max(0.02, Number(params.holdDuration)) : 0.35;
 
@@ -1146,7 +1163,7 @@
       }
     } else if (phase === 'in-out') {
       var singleSpan = (unitCount - 1) * effectiveStagger + unitDur;
-      var outSpan = (unitCount - 1) * effectiveStagger + outUnitDur;
+      var outSpan = procMode === 'kinetic-flash' ? outUnitDur : ((unitCount - 1) * effectiveStagger + outUnitDur);
       outStartOffset = delayReq + singleSpan + holdGapReq;
       span = outStartOffset + outSpan;
     }
@@ -1167,6 +1184,7 @@
       span = clipDur;
     }
 
+    var emphasisSet = parseEmphasisSet(params.emphasisWords !== undefined && params.emphasisWords !== '' ? params.emphasisWords : (procDefs.emphasisWords || params.keyword || ''));
     var rndRot = mulberry32(seed + 7919);
     for (var ui = 0; ui < segResult.units.length; ui++) {
       var u = segResult.units[ui];
@@ -1189,14 +1207,23 @@
       u.delay = Number(uStart.toFixed(4));
       u.duration = Number((uEnd - uStart).toFixed(4));
 
+      var phraseOutStart = (phase === 'in-out')
+        ? Number((procMode === 'kinetic-flash' ? outStartOffset : (outStartOffset + rank * effectiveStagger)).toFixed(4))
+        : null;
+      var phraseOutEnd = (phase === 'in-out')
+        ? Number((phraseOutStart + outUnitDur).toFixed(4))
+        : null;
+      var isEmph = !!emphasisSet[cleanEmphasisToken(u.text)];
+
       schedules.push({
         unitId: u.id,
         unitIndex: ui,
         rank: rank,
         startSec: u.delay,
         endSec: Number(uEnd.toFixed(4)),
-        outStartSec: phase === 'in-out' ? Number((outStartOffset + rank * effectiveStagger).toFixed(4)) : null,
-        outEndSec: phase === 'in-out' ? Number((outStartOffset + rank * effectiveStagger + outUnitDur).toFixed(4)) : null,
+        outStartSec: phraseOutStart,
+        outEndSec: phraseOutEnd,
+        isEmphasized: isEmph,
         randomRotFactor: rotSign,
         captionMeta: tsNote
       });
@@ -1254,7 +1281,18 @@
         smoothHighlight: params.smoothHighlight !== undefined ? !!params.smoothHighlight : !!procDefs.smoothHighlight,
         rotJitterDeg: Number(params.rotation !== undefined ? params.rotation : (procDefs.rotJitterDeg || 8)),
         strokeWidth: Number(params.strokeWidth !== undefined ? params.strokeWidth : (procDefs.strokeWidth || 0)),
-        shadow: Number(params.shadow !== undefined ? params.shadow : (procDefs.shadow || 0))
+        shadow: Number(params.shadow !== undefined ? params.shadow : (procDefs.shadow || 0)),
+        flashColor: (params.flashColor || params.glowColor || procDefs.flashColor || '#FFFFFF').toUpperCase(),
+        flashIntensity: Math.max(0, Math.min(100, Number(params.flashIntensity !== undefined ? params.flashIntensity : (params.glowIntensity !== undefined ? params.glowIntensity : (procDefs.flashIntensity !== undefined ? procDefs.flashIntensity : 90))))),
+        blurIntensity: Math.max(0, Number(params.blurIntensity !== undefined ? params.blurIntensity : (procDefs.blurIntensity !== undefined ? procDefs.blurIntensity : 5))),
+        scaleOvershoot: Math.max(100, Math.min(140, Number(params.scale !== undefined && Number(params.scale) > 100 ? params.scale : (procDefs.scaleOvershoot || 105)))),
+        keywordScalePct: Math.max(100, Math.min(220, Number(params.keywordScalePct !== undefined ? params.keywordScalePct : (procDefs.keywordScalePct || 165)))),
+        emphasisWords: String(params.emphasisWords !== undefined ? params.emphasisWords : (procDefs.emphasisWords || '')),
+        bgWord: String(params.bgWord !== undefined ? params.bgWord : (procDefs.bgWord || '')).trim(),
+        bgWordOpacity: Math.max(0, Math.min(40, Number(params.bgWordOpacity !== undefined ? params.bgWordOpacity : (procDefs.bgWordOpacity !== undefined ? procDefs.bgWordOpacity : 10)))),
+        bgWordScale: Math.max(120, Math.min(480, Number(params.bgWordScale !== undefined ? params.bgWordScale : (procDefs.bgWordScale !== undefined ? procDefs.bgWordScale : 280)))),
+        repeatCount: loopCount,
+        direction: String(params.direction || 'none')
       },
       usingWordTimestamps: usingWordTimestamps,
       warnings: warnings
@@ -1321,6 +1359,108 @@
       st.displayText = scrambleCharAt(st.displayText, sched.unitIndex, step, granularPlan.seed, pp.charPool, pp.preserveWhitespace, pp.preservePunctuation);
       if (granularPlan.basePlan && granularPlan.basePlan.windows.length && granularPlan.basePlan.windows[0].tracks.blur) {
         st.blur = evaluateWindow({ startSec: 0, endSec: 1, tracks: granularPlan.basePlan.windows[0].tracks, easeSpec: granularPlan.basePlan.easeSpec, channels: granularPlan.basePlan.windows[0].channels }, frac).blur;
+      }
+      return st;
+    }
+
+    if (mode === 'kinetic-flash') {
+      var isEmph = !!sched.isEmphasized;
+      var finalCol = isEmph ? (pp.highlightColor || '#F2B33D') : (pp.baseColor || '#FFFFFF');
+      var flashCol = pp.flashColor || '#FFFFFF';
+      var flashInt = pp.flashIntensity !== undefined ? pp.flashIntensity : 90;
+      var glowRad = pp.glowRadius !== undefined ? pp.glowRadius : 18;
+      var blurMax = pp.blurIntensity !== undefined ? pp.blurIntensity : 5;
+      var startSc = isEmph ? 88 : 94;
+      var peakSc = isEmph ? Math.min(130, (pp.scaleOvershoot || 105) + 3) : (pp.scaleOvershoot || 105);
+      st.glowColor = flashCol;
+      st.isEmphasized = isEmph;
+
+      // Phrase-level exit (cut or 3-frame fade) while holding sharp up to exit cue
+      if (granularPlan.phase === 'out') {
+        var oDurOnly = Math.max(0, sched.endSec - sched.startSec);
+        if (t < sched.startSec) {
+          st.opacity = 100; st.color = finalCol;
+        } else if (oDurOnly <= 0.015 || t >= sched.endSec) {
+          st.opacity = 0; st.color = finalCol;
+        } else {
+          st.opacity = (1 - clamp01((t - sched.startSec) / oDurOnly)) * 100;
+          st.color = finalCol;
+        }
+        return st;
+      }
+
+      if (granularPlan.phase === 'in-out' && sched.outStartSec !== null && t >= sched.outStartSec) {
+        var oSpan = Math.max(0, sched.outEndSec - sched.outStartSec);
+        if (oSpan <= 0.015 || t >= sched.outEndSec) {
+          st.opacity = 0; st.color = finalCol;
+        } else {
+          st.opacity = (1 - clamp01((t - sched.outStartSec) / oSpan)) * 100;
+          st.color = finalCol;
+        }
+        return st;
+      }
+
+      // Before reveal
+      if (t <= sched.startSec) {
+        st.opacity = 0;
+        st.scaleX = startSc;
+        st.scaleY = startSc;
+        st.blur = blurMax;
+        st.glowIntensity = 0;
+        st.glowRadius = 0;
+        st.color = flashCol;
+        return st;
+      }
+
+      // Hold sharp after reveal completes (no continuous flickering)
+      if (t >= sched.endSec) {
+        st.opacity = 100;
+        st.scaleX = 100;
+        st.scaleY = 100;
+        st.blur = 0;
+        st.glowIntensity = 0;
+        st.glowRadius = 0;
+        st.color = finalCol;
+        return st;
+      }
+
+      // Reveal curve: Frame 0 -> 2 (0..1/3), Frame 2 -> 4 (1/3..2/3), Frame 4 -> 6 (2/3..1)
+      var kfSpan = Math.max(0.01, sched.endSec - sched.startSec);
+      var kp = clamp01((t - sched.startSec) / kfSpan);
+      var oneThird = 1 / 3;
+      var twoThirds = 2 / 3;
+      if (kp <= oneThird) {
+        var s1 = clamp01(kp / oneThird);
+        var e1 = 1 - Math.pow(1 - s1, 3); // Fast cubic ease-out entrance
+        st.opacity = e1 * 100;
+        var sc1 = startSc + (peakSc - startSc) * e1;
+        st.scaleX = sc1;
+        st.scaleY = sc1;
+        st.blur = blurMax + (blurMax * 0.4 - blurMax) * e1;
+        st.glowIntensity = flashInt * e1;
+        st.glowRadius = glowRad * e1;
+        st.color = flashCol;
+      } else if (kp <= twoThirds) {
+        var s2 = clamp01((kp - oneThird) / oneThird);
+        var e2 = s2 * s2 * (3 - 2 * s2); // Smooth settle
+        st.opacity = 100;
+        var sc2 = peakSc + (100 - peakSc) * e2;
+        st.scaleX = sc2;
+        st.scaleY = sc2;
+        st.blur = blurMax * 0.4 * (1 - e2);
+        st.glowIntensity = flashInt + (flashInt * 0.3 - flashInt) * e2;
+        st.glowRadius = glowRad + (glowRad * 0.55 - glowRad) * e2;
+        st.color = interpolateColorHex(flashCol, finalCol, e2 * 0.55);
+      } else {
+        var s3 = clamp01((kp - twoThirds) / oneThird);
+        var e3 = s3 * s3 * (3 - 2 * s3);
+        st.opacity = 100;
+        st.scaleX = 100;
+        st.scaleY = 100;
+        st.blur = 0;
+        st.glowIntensity = flashInt * 0.3 * (1 - e3);
+        st.glowRadius = glowRad * 0.55 * (1 - e3);
+        st.color = interpolateColorHex(flashCol, finalCol, 0.55 + e3 * 0.45);
       }
       return st;
     }

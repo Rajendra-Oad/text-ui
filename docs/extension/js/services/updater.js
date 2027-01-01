@@ -8,6 +8,7 @@
     repoOwner: 'Rajendra-Oad',
     repoName: 'text-ui',
     assetZipName: 'text-ui.zip',
+    requireChecksum: true,
     requestTimeoutMs: 6000,
     dismissedStorageKey: 'tmDismissedUpdateVersion'
   };
@@ -55,13 +56,18 @@
     }
     if (!req) return null;
     try {
+      var cryptoMod = null;
+      try {
+        cryptoMod = req('crypto');
+      } catch (eCr) {}
       return {
         fs: req('fs'),
         path: req('path'),
         os: req('os'),
         https: req('https'),
         http: req('http'),
-        child_process: req('child_process')
+        child_process: req('child_process'),
+        crypto: cryptoMod
       };
     } catch (eM) {
       return null;
@@ -158,7 +164,7 @@
       summary = summary.slice(0, 147).replace(/\s+\S*$/, '') + '...';
     }
     if (!summary) {
-      summary = 'A new version of Glyphbeat is available.';
+      summary = 'A new version of Tyvani is available.';
     }
     return {
       summary: summary,
@@ -171,6 +177,7 @@
     var assets = (release && release.assets) || [];
     var targetZip = String(zipName || CONFIG.assetZipName).toLowerCase();
     var zipAsset = null;
+    var sha256Asset = null;
     var hasNativeAsset = false;
     for (var i = 0; i < assets.length; i++) {
       var a = assets[i];
@@ -193,7 +200,23 @@
         }
       }
     }
-    return { zipAsset: zipAsset, hasNativeAsset: hasNativeAsset };
+    var zipLower = zipAsset && zipAsset.name ? String(zipAsset.name).toLowerCase() : targetZip;
+    var exactCandidates = [
+      targetZip + '.sha256',
+      targetZip + '.sha256.txt',
+      zipLower + '.sha256',
+      zipLower + '.sha256.txt'
+    ];
+    for (var k = 0; k < assets.length; k++) {
+      var c = assets[k];
+      if (!c || !c.name) continue;
+      var cLower = String(c.name).toLowerCase();
+      if (exactCandidates.indexOf(cLower) !== -1) {
+        sha256Asset = c;
+        break;
+      }
+    }
+    return { zipAsset: zipAsset, sha256Asset: sha256Asset, hasNativeAsset: hasNativeAsset };
   }
 
   function classifyUpdate(currentVer, latestVer, release, opts) {
@@ -242,6 +265,7 @@
       details: notes.details,
       fullChangelog: notes.fullText,
       zipAsset: assetInfo.zipAsset,
+      sha256Asset: assetInfo.sha256Asset,
       hasNativeAsset: assetInfo.hasNativeAsset,
       releaseUrl: String(rel.html_url || '')
     };
@@ -565,6 +589,200 @@
     });
   }
 
+  function parseSha256Text(raw, expectedFileName) {
+    if (raw === null || raw === undefined) return '';
+    var cleaned = String(raw).replace(/^\uFEFF/, '');
+    var lines = cleaned.split(/\r?\n/);
+    var wantBase = expectedFileName
+      ? String(expectedFileName).replace(/\\/g, '/').split('/').pop().toLowerCase()
+      : '';
+    var bareMatch = '';
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].trim();
+      if (!ln) continue;
+      var m = ln.match(/^([a-fA-F0-9]{64})(?:\s+\*?(.+))?$/);
+      if (!m) continue;
+      var hash = m[1].toLowerCase();
+      var filePart = m[2] ? m[2].trim() : '';
+      if (!filePart) {
+        if (!bareMatch) bareMatch = hash;
+        continue;
+      }
+      var gotBase = filePart.replace(/\\/g, '/').split('/').pop().toLowerCase();
+      if (!wantBase || gotBase === wantBase) {
+        return hash;
+      }
+    }
+    return bareMatch;
+  }
+
+  function fetchText(url, nodes, timeoutMs, cb, redirectsLeft) {
+    var hops = redirectsLeft === undefined ? 5 : redirectsLeft;
+    if (hops < 0) {
+      cb({ ok: false, error: 'Too many redirects' });
+      return;
+    }
+    var client = /^http:\/\//i.test(url) ? nodes.http : nodes.https;
+    if (!client) {
+      cb({ ok: false, error: 'HTTPS client unavailable' });
+      return;
+    }
+    var maxBytes = 65536;
+    var settled = false;
+    var req = client.get(url, {
+      headers: { 'User-Agent': 'TextMotionNative-Updater' },
+      timeout: timeoutMs || 15000
+    }, function (res) {
+      var code = Number(res.statusCode || 0);
+      if (code >= 300 && code < 400 && res.headers && res.headers.location) {
+        res.resume();
+        settled = true;
+        fetchText(res.headers.location, nodes, timeoutMs, cb, hops - 1);
+        return;
+      }
+      if (code < 200 || code >= 300) {
+        res.resume();
+        if (!settled) {
+          settled = true;
+          cb({ ok: false, error: 'Checksum download failed (HTTP ' + code + ')' });
+        }
+        return;
+      }
+      var chunks = '';
+      res.on('data', function (chunk) {
+        if (settled) return;
+        chunks += String(chunk);
+        if (chunks.length > maxBytes) {
+          settled = true;
+          req.destroy();
+          cb({ ok: false, error: 'Checksum file exceeded maximum size' });
+        }
+      });
+      res.on('end', function () {
+        if (!settled) {
+          settled = true;
+          cb({ ok: true, text: chunks });
+        }
+      });
+    });
+    req.on('timeout', function () {
+      if (!settled) {
+        settled = true;
+        req.destroy();
+        cb({ ok: false, error: 'Checksum download timed out' });
+      }
+    });
+    req.on('error', function (err) {
+      if (!settled) {
+        settled = true;
+        cb({ ok: false, error: String((err && err.message) || err) });
+      }
+    });
+  }
+
+  function computeFileSha256(filePath, nodes, cb) {
+    if (!nodes || !nodes.crypto || typeof nodes.crypto.createHash !== 'function') {
+      cb({ ok: false, error: 'SHA-256 verification unavailable (crypto module missing).' });
+      return;
+    }
+    var hash = nodes.crypto.createHash('sha256');
+    if (nodes.fs && typeof nodes.fs.createReadStream === 'function') {
+      var settled = false;
+      var stream = nodes.fs.createReadStream(filePath);
+      stream.on('data', function (chunk) {
+        hash.update(chunk);
+      });
+      stream.on('end', function () {
+        if (!settled) {
+          settled = true;
+          cb({ ok: true, sha256: hash.digest('hex').toLowerCase() });
+        }
+      });
+      stream.on('error', function (err) {
+        if (!settled) {
+          settled = true;
+          cb({ ok: false, error: String((err && err.message) || err) });
+        }
+      });
+      return;
+    }
+    try {
+      hash.update(nodes.fs.readFileSync(filePath));
+      cb({ ok: true, sha256: hash.digest('hex').toLowerCase() });
+    } catch (eH) {
+      cb({ ok: false, error: String((eH && eH.message) || eH) });
+    }
+  }
+
+  function compareSha256Hex(expectedHex, actualHex, cryptoMod) {
+    if (!expectedHex || !actualHex) return false;
+    var a = String(expectedHex).toLowerCase();
+    var b = String(actualHex).toLowerCase();
+    if (a.length !== 64 || b.length !== 64) return false;
+    if (cryptoMod && typeof cryptoMod.timingSafeEqual === 'function' && typeof Buffer !== 'undefined') {
+      try {
+        return cryptoMod.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+      } catch (eEq) {}
+    }
+    return a === b;
+  }
+
+  function verifyZipChecksum(zipPath, updateInfo, nodes, cb) {
+    if (!nodes || !nodes.crypto || typeof nodes.crypto.createHash !== 'function') {
+      cb({ ok: false, error: 'SHA-256 verification unavailable (crypto module missing).' });
+      return;
+    }
+    var zipName = (updateInfo && updateInfo.zipAsset && updateInfo.zipAsset.name) || CONFIG.assetZipName;
+    function finishWithExpected(expectedRaw) {
+      var expected = parseSha256Text(expectedRaw, zipName);
+      if (!expected) {
+        cb({ ok: false, invalid: true, error: 'Invalid SHA-256 checksum file — update aborted.' });
+        return;
+      }
+      computeFileSha256(zipPath, nodes, function (hashRes) {
+        if (!hashRes || !hashRes.ok) {
+          cb({ ok: false, error: (hashRes && hashRes.error) || 'Could not compute SHA-256 checksum.' });
+          return;
+        }
+        var actual = hashRes.sha256;
+        if (!compareSha256Hex(expected, actual, nodes.crypto)) {
+          cb({
+            ok: false,
+            mismatch: true,
+            expected: expected,
+            actual: actual,
+            error: 'SHA-256 checksum mismatch — update aborted for safety.'
+          });
+          return;
+        }
+        cb({ ok: true, expected: expected, actual: actual });
+      });
+    }
+
+    if (updateInfo && updateInfo.expectedSha256) {
+      finishWithExpected(updateInfo.expectedSha256);
+      return;
+    }
+    if (updateInfo && updateInfo.sha256Asset && updateInfo.sha256Asset.browser_download_url) {
+      fetchText(updateInfo.sha256Asset.browser_download_url, nodes, 15000, function (txtRes) {
+        if (!txtRes || !txtRes.ok) {
+          cb({
+            ok: false,
+            error: 'Could not verify SHA-256 checksum (' + ((txtRes && txtRes.error) || 'download failed') + ') — update aborted.'
+          });
+          return;
+        }
+        finishWithExpected(txtRes.text);
+      });
+      return;
+    }
+    cb({
+      ok: false,
+      missing: true,
+      error: 'Release is missing a SHA-256 checksum file (' + zipName + '.sha256).'
+    });
+  }
+
   function extractZip(zipPath, stageDir, nodes, cb) {
     var cp = nodes.child_process;
     if (!cp || typeof cp.execFile !== 'function') {
@@ -622,14 +840,23 @@
     var extDir = getExtensionDir(opts);
     var canWrite = !!(nodes && extDir && isDirWritable(extDir, nodes.fs));
     var hasZip = !!(updateInfo && updateInfo.zipAsset && updateInfo.zipAsset.browser_download_url);
+    var requireChecksum = !(opts && opts.requireChecksum === false) && CONFIG.requireChecksum;
+    var hasChecksum = !!(
+      updateInfo &&
+      (updateInfo.expectedSha256 || (updateInfo.sha256Asset && updateInfo.sha256Asset.browser_download_url))
+    );
 
-    if (!updateInfo || updateInfo.requiresRestart || !canWrite || !hasZip) {
+    if (!updateInfo || updateInfo.requiresRestart || !canWrite || !hasZip || (requireChecksum && !hasChecksum)) {
+      var fallbackReason = updateInfo && updateInfo.requiresRestart
+        ? 'native'
+        : (!canWrite ? 'readonly' : (!hasZip ? 'no-zip' : 'no-checksum'));
       onDone({
         ok: false,
         fallbackBrowser: true,
-        reason: updateInfo && updateInfo.requiresRestart
-          ? 'native'
-          : (!canWrite ? 'readonly' : 'no-zip'),
+        reason: fallbackReason,
+        error: fallbackReason === 'no-checksum'
+          ? 'Release is missing a SHA-256 checksum file.'
+          : '',
         releaseUrl: (updateInfo && updateInfo.releaseUrl) || ''
       });
       return;
@@ -644,6 +871,90 @@
     var progressCb = typeof onProgress === 'function' ? onProgress : function () {};
     progressCb(0, 'Updating 0%...');
 
+    function cleanupZip() {
+      try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eCz) {}
+    }
+
+    function extractAndInstall() {
+      try {
+        ensureDirSync(stageDir, nodes.fs, nodes.path);
+      } catch (eDir) {
+        cleanupZip();
+        onDone({ ok: false, error: 'Could not create staging directory' });
+        return;
+      }
+      progressCb(100, 'Extracting...');
+      extractZip(zipPath, stageDir, nodes, function (exRes) {
+        if (!exRes || !exRes.ok) {
+          try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (e0) {}
+          cleanupZip();
+          onDone({ ok: false, error: (exRes && exRes.error) || 'Extraction failed' });
+          return;
+        }
+
+        var backupCreated = false;
+        try {
+          var srcRoot = resolveExtractedRoot(stageDir, nodes.fs, nodes.path);
+          if (!nodes.fs.existsSync(nodes.path.join(srcRoot, 'index.html'))) {
+            throw new Error('Update archive is missing index.html');
+          }
+          var stagedManifestVer = '';
+          try {
+            var smPath = nodes.path.join(srcRoot, 'CSXS', 'manifest.xml');
+            if (nodes.fs.existsSync(smPath)) {
+              var sXml = nodes.fs.readFileSync(smPath, 'utf8');
+              var sMatch = String(sXml).match(/ExtensionBundleVersion="([^"]+)"/);
+              if (sMatch) stagedManifestVer = sMatch[1];
+            }
+          } catch (eSm) {}
+          var verMismatch = !!(
+            stagedManifestVer &&
+            compareSemVer(stagedManifestVer, updateInfo.latestVersion) < 0
+          );
+          copyDirRecursiveSync(extDir, backupDir, nodes.fs, nodes.path, '');
+          backupCreated = true;
+
+          copyDirPreservingUserPresets(srcRoot, extDir, nodes.fs, nodes.path);
+
+          if (!nodes.fs.existsSync(nodes.path.join(extDir, 'index.html'))) {
+            throw new Error('Post-update verification failed: index.html missing');
+          }
+
+          try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC1) {}
+          cleanupZip();
+          try { removeDirRecursiveSync(backupDir, nodes.fs, nodes.path); } catch (eC3) {}
+
+          // Prevent infinite re-prompting if a release zip shipped a stale manifest version or CEP caches it briefly.
+          setDismissedVersion(updateInfo.latestVersion);
+
+          onDone({
+            ok: true,
+            version: updateInfo.latestVersion,
+            manifestVersion: stagedManifestVer || updateInfo.latestVersion,
+            versionMismatch: verMismatch,
+            message: verMismatch
+              ? 'Installed v' + updateInfo.latestVersion + ' (archive manifest reported v' + stagedManifestVer + ') — Reloading...'
+              : 'Updated to v' + updateInfo.latestVersion + ' — Reloading...'
+          });
+        } catch (eApply) {
+          var restored = false;
+          if (backupCreated) {
+            try {
+              copyDirRecursiveSync(backupDir, extDir, nodes.fs, nodes.path, '');
+              restored = true;
+            } catch (eRb) {}
+          }
+          try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC4) {}
+          cleanupZip();
+          onDone({
+            ok: false,
+            restored: restored,
+            error: String((eApply && eApply.message) || eApply || 'Update failed')
+          });
+        }
+      });
+    }
+
     downloadFileWithProgress(
       updateInfo.zipAsset.browser_download_url,
       zipPath,
@@ -653,85 +964,29 @@
       },
       function (dlRes) {
         if (!dlRes || !dlRes.ok) {
+          cleanupZip();
           onDone({ ok: false, error: (dlRes && dlRes.error) || 'Download failed' });
           return;
         }
-        try {
-          ensureDirSync(stageDir, nodes.fs, nodes.path);
-        } catch (eDir) {
-          onDone({ ok: false, error: 'Could not create staging directory' });
+        if (hasChecksum || requireChecksum) {
+          progressCb(100, 'Verifying checksum...');
+          verifyZipChecksum(zipPath, updateInfo, nodes, function (chkRes) {
+            if (!chkRes || !chkRes.ok) {
+              cleanupZip();
+              onDone({
+                ok: false,
+                checksumMismatch: !!(chkRes && chkRes.mismatch),
+                expectedSha256: (chkRes && chkRes.expected) || '',
+                actualSha256: (chkRes && chkRes.actual) || '',
+                error: (chkRes && chkRes.error) || 'SHA-256 checksum verification failed.'
+              });
+              return;
+            }
+            extractAndInstall();
+          });
           return;
         }
-        progressCb(100, 'Extracting...');
-        extractZip(zipPath, stageDir, nodes, function (exRes) {
-          if (!exRes || !exRes.ok) {
-            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (e0) {}
-            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (e1) {}
-            onDone({ ok: false, error: (exRes && exRes.error) || 'Extraction failed' });
-            return;
-          }
-
-          var backupCreated = false;
-          try {
-            var srcRoot = resolveExtractedRoot(stageDir, nodes.fs, nodes.path);
-            if (!nodes.fs.existsSync(nodes.path.join(srcRoot, 'index.html'))) {
-              throw new Error('Update archive is missing index.html');
-            }
-            var stagedManifestVer = '';
-            try {
-              var smPath = nodes.path.join(srcRoot, 'CSXS', 'manifest.xml');
-              if (nodes.fs.existsSync(smPath)) {
-                var sXml = nodes.fs.readFileSync(smPath, 'utf8');
-                var sMatch = String(sXml).match(/ExtensionBundleVersion="([^"]+)"/);
-                if (sMatch) stagedManifestVer = sMatch[1];
-              }
-            } catch (eSm) {}
-            var verMismatch = !!(
-              stagedManifestVer &&
-              compareSemVer(stagedManifestVer, updateInfo.latestVersion) < 0
-            );
-            copyDirRecursiveSync(extDir, backupDir, nodes.fs, nodes.path, '');
-            backupCreated = true;
-
-            copyDirPreservingUserPresets(srcRoot, extDir, nodes.fs, nodes.path);
-
-            if (!nodes.fs.existsSync(nodes.path.join(extDir, 'index.html'))) {
-              throw new Error('Post-update verification failed: index.html missing');
-            }
-
-            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC1) {}
-            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eC2) {}
-            try { removeDirRecursiveSync(backupDir, nodes.fs, nodes.path); } catch (eC3) {}
-
-            // Prevent infinite re-prompting if a release zip shipped a stale manifest version or CEP caches it briefly.
-            setDismissedVersion(updateInfo.latestVersion);
-
-            onDone({
-              ok: true,
-              version: updateInfo.latestVersion,
-              manifestVersion: stagedManifestVer || updateInfo.latestVersion,
-              versionMismatch: verMismatch,
-              message: verMismatch
-                ? 'Installed v' + updateInfo.latestVersion + ' (archive manifest reported v' + stagedManifestVer + ') — Reloading...'
-                : 'Updated to v' + updateInfo.latestVersion + ' — Reloading...'
-            });
-          } catch (eApply) {
-            var restored = false;
-            if (backupCreated) {
-              try {
-                copyDirRecursiveSync(backupDir, extDir, nodes.fs, nodes.path, '');
-                restored = true;
-              } catch (eRb) {}
-            }
-            try { removeDirRecursiveSync(stageDir, nodes.fs, nodes.path); } catch (eC4) {}
-            try { if (nodes.fs.existsSync(zipPath)) nodes.fs.unlinkSync(zipPath); } catch (eC5) {}
-            onDone({
-              ok: false,
-              restored: restored,
-              error: String((eApply && eApply.message) || eApply || 'Update failed')
-            });
-          }
-        });
+        extractAndInstall();
       }
     );
   }
@@ -931,13 +1186,18 @@
 
     var nodes = getNodeModules();
     var extDir = getExtensionDir();
+    var hasChecksum = !!(
+      info.expectedSha256 ||
+      (info.sha256Asset && info.sha256Asset.browser_download_url)
+    );
     var canAutoUpdate = !!(
       nodes &&
       extDir &&
       isDirWritable(extDir, nodes.fs) &&
       !info.requiresRestart &&
       info.zipAsset &&
-      info.zipAsset.browser_download_url
+      info.zipAsset.browser_download_url &&
+      (!CONFIG.requireChecksum || hasChecksum)
     );
     var actBtn = el('tm-update-action');
     if (actBtn) {
@@ -983,6 +1243,9 @@
         isUpdating = false;
         if (res && res.fallbackBrowser) {
           resetBannerProgress();
+          if (res.error) {
+            callbacks.onToast(res.error + ' Opening Releases page for manual download.', true);
+          }
           openReleaseUrl(res.releaseUrl || activeUpdate.releaseUrl);
           return;
         }
@@ -1075,6 +1338,8 @@
     },
     parseSemVer: parseSemVer,
     compareSemVer: compareSemVer,
+    parseSha256Text: parseSha256Text,
+    verifyZipChecksum: verifyZipChecksum,
     classifyUpdate: classifyUpdate,
     extractReleaseNotes: extractReleaseNotes,
     getCurrentVersion: getCurrentVersion,

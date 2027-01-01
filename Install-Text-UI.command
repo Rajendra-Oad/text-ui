@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Text UI — One-Click macOS Installer (Adobe Premiere Pro & After Effects 2020–2027+)
+# Tyvani — One-Click macOS Installer (Adobe Premiere Pro & After Effects 2020–2027+)
 # Double-click this file in Finder (or run: bash Install-Text-UI.command).
 
 echo ""
 echo "==================================================="
-echo "  Text UI - One-Click Installer (macOS / CEP)"
+echo "  Tyvani - One-Click Installer (macOS / CEP)"
 echo "==================================================="
 echo ""
 
@@ -24,9 +24,9 @@ if [ -f "$SCRIPT_DIR/extension/index.html" ] && [ -f "$SCRIPT_DIR/extension/CSXS
   echo "Installing from repository folder..."
 elif [ -f "$SCRIPT_DIR/index.html" ] && [ -f "$SCRIPT_DIR/CSXS/manifest.xml" ]; then
   SRC="$SCRIPT_DIR"
-  echo "Installing standalone Text UI package..."
+  echo "Installing standalone Tyvani package..."
 else
-  echo "ERROR: Could not find Text UI files next to Install-Text-UI.command."
+  echo "ERROR: Could not find Tyvani files next to Install-Text-UI.command."
   echo "Extract the full ZIP archive first, then run Install-Text-UI.command again."
   echo ""
   read -r -p "Press Return to close..." _
@@ -35,7 +35,7 @@ fi
 
 if pgrep -f "Adobe Premiere Pro|Adobe After Effects" >/dev/null 2>&1; then
   echo "WARNING: Premiere Pro or After Effects appears to be running."
-  echo "Restart it after installation to load Text UI."
+  echo "Restart it after installation to load Tyvani."
   echo ""
 fi
 
@@ -89,9 +89,9 @@ for req in "index.html" "CSXS/manifest.xml" "js/presets.user.js"; do
 done
 
 echo ""
-echo "[OK] Installed Text UI to:"
+echo "[OK] Installed Tyvani to:"
 echo "     $TARGET"
 echo ""
-echo "Open Premiere Pro or After Effects -> Window -> Extensions -> Text UI."
+echo "Open Premiere Pro or After Effects -> Window -> Extensions -> Tyvani."
 echo ""
 read -r -p "Press Return to close..." _

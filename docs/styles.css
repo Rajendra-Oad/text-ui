@@ -12,7 +12,7 @@
 }
 :root {
   color-scheme: dark;
-  /* Glyphbeat cutting-room dark surface ladder */
+  /* Tyvani cutting-room dark surface ladder */
   --bg: #141517;
   --surface: #1f2022;
   --surface-hover: #2a2c2f;
@@ -24,7 +24,7 @@
   --soft: #9da1a6;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.16);
-  /* Glyphbeat amber accent */
+  /* Tyvani amber accent */
   --accent: #f2b33d;
   --selection: #f2b33d;
   --accent-ink: #17120a;
