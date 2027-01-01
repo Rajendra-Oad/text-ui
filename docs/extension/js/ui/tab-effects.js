@@ -229,8 +229,11 @@
                 fav.className = 'tm-stage-btn';
                 fav.style.height = '16px';
                 fav.style.padding = '0 4px';
-                fav.textContent = state.favMap[item.id] ? '★' : '☆';
-                fav.title = 'Toggle favorite effect';
+                var isFavEf = !!state.favMap[item.id];
+                fav.textContent = isFavEf ? '★' : '☆';
+                fav.title = isFavEf ? 'Remove favorite effect' : 'Add favorite effect';
+                fav.setAttribute('aria-label', (isFavEf ? 'Remove favorite effect ' : 'Add favorite effect ') + item.name);
+                fav.setAttribute('aria-pressed', isFavEf ? 'true' : 'false');
                 fav.addEventListener('click', function (ev) {
                   ev.stopPropagation();
                   if (state.favMap[item.id]) delete state.favMap[item.id];

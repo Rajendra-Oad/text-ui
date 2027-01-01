@@ -1277,6 +1277,15 @@
         getStageMotionScale(0.36),
         null,
       );
+      if (ust.bgColor && ust.bgColor !== "transparent") {
+        u.el.style.backgroundColor = ust.bgColor;
+        u.el.style.borderRadius = "4px";
+        u.el.style.padding = "0 4px";
+      } else if (activeGranularPlan.proceduralMode === "active-word-box") {
+        u.el.style.backgroundColor = "transparent";
+        u.el.style.borderRadius = "";
+        u.el.style.padding = "";
+      }
     }
 
     if (cursorEl) {

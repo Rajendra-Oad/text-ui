@@ -20,7 +20,7 @@
     --border-focus: #f2b33d;
     --text-primary: #ecedee;
     --text-secondary: #b8bcc2;
-    --text-muted: #9da1a6;
+    --text-muted: #a5a9ae;
     --accent: #f2b33d;
     --accent-ink: #17120a;
     --accent-hover: #f5bf59;
@@ -153,6 +153,8 @@ textarea:focus-visible,
 
 body.tm-using-keyboard .tm-anim-card:focus-visible,
 body.tm-using-keyboard summary:focus-visible,
+body.tm-using-keyboard [tabindex]:focus-visible,
+body.tm-using-keyboard a:focus-visible,
 body.tm-using-keyboard button:focus-visible,
 body.tm-using-keyboard input:focus-visible,
 body.tm-using-keyboard select:focus-visible,
@@ -1635,7 +1637,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: 2px 5px;
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.2;
     font-weight: 600;
     letter-spacing: 0.02em;
@@ -1653,7 +1655,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     padding: 2px 4px;
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.2;
     font-weight: 600;
     background: rgba(224, 122, 48, 0.24);
@@ -2025,6 +2027,72 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     margin: var(--space-2) 2px 0;
 }
 
+.tm-io-pair-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    align-items: end;
+}
+.tm-io-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.tm-io-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+.tm-io-col .tm-dark-select {
+    width: 100%;
+    min-width: 0;
+}
+.tm-io-pair-grid .tm-bar-row {
+    min-width: 0;
+}
+.tm-brand-style-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 6px;
+    align-items: center;
+}
+.tm-brand-style-save-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+}
+.tm-brand-style-row .tm-dark-select,
+.tm-brand-style-save-row .tm-input {
+    width: 100%;
+    min-width: 0;
+}
+.tm-morph-card {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.tm-morph-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.tm-morph-timing-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.tm-morph-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.tm-morph-actions .tm-btn.primary {
+    flex: 1 1 auto;
+}
 .tm-settings-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -2983,7 +3051,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     max-width: 100%;
     text-align: center;
     padding: 3px 8px;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3072,7 +3140,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 #tm-presets-cats .tm-cat-pill {
     height: 22px;
     padding: 0 5px;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: -0.01em;
 }
 
@@ -3384,6 +3452,16 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     color: var(--danger-text);
     background: rgba(255, 69, 58, 0.08);
     border-color: transparent;
+}
+.tm-footer-actions .tm-footer-remove.is-confirming,
+.tm-footer-actions .tm-footer-remove.is-confirming:hover:not(:disabled),
+.tm-btn.danger.is-confirming,
+.tm-btn.danger.is-confirming:hover:not(:disabled) {
+    background: #b91c1c;
+    background-image: none;
+    border-color: #ef4444;
+    color: #ffffff;
+    font-weight: 600;
 }
 .tm-footer-actions .tm-footer-create {
     flex: 0 0 84px;
@@ -4206,6 +4284,10 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         transition: none !important;
         animation: none !important;
     }
+    .tm-anim-card:hover .tm-card-glyph,
+    .tm-anim-card:focus-visible .tm-card-glyph {
+        will-change: auto !important;
+    }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -4486,8 +4568,55 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
-    max-height: 120px;
+    max-height: 240px;
     overflow-y: auto;
+}
+.tm-cap-cue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+.tm-cap-cue-row {
+    display: grid;
+    grid-template-columns: 22px 52px 52px minmax(0, 1fr) 22px;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 4px;
+    background: var(--bg-track);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+}
+.tm-cap-cue-idx {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.tm-cap-cue-time {
+    height: 24px;
+    padding: 0 3px;
+    font-size: 11px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+}
+.tm-cap-cue-text {
+    height: 24px;
+    padding: 0 6px;
+    font-size: 11px;
+    min-width: 0;
+}
+.tm-cap-cue-del {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    line-height: 1;
+    font-size: 13px;
+}
+.tm-cap-add-row {
+    display: flex;
+    justify-content: flex-start;
 }
 .tm-cap-chip {
     display: inline-flex;
@@ -4696,4 +4825,22 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-sfx-del-btn {
     padding: 0 6px;
     min-width: 22px;
+}
+
+/* Task 2 (#03 UI & UX): compact preview stage while editing sliders */
+#tm-shell.is-editing #tm-stage {
+  height: 110px;
+  max-height: 110px;
+  min-height: 0;
+}
+
+/* Task 1 (#03 UI & UX): keep preset list readable on very short panels (e.g. 240x360) */
+@media (max-height: 520px) {
+  #tm-stage { height: 64px !important; min-height: 0 !important; }
+  #tm-stage-card { min-height: 0 !important; height: auto !important; }
+  #tm-stage-resizer, .tm-text-input-section { display: none !important; }
+  .tm-transport { padding: 4px 8px; }
+  .tm-card-grid { flex-direction: column; flex-wrap: nowrap; gap: 4px; overflow-y: auto; }
+  .tm-card-grid .tm-anim-card { flex: 0 0 32px; width: 100%; min-height: 32px !important; height: 32px !important; }
+  .tm-anim-card > :first-child { display: none; }
 }

@@ -4,8 +4,57 @@
   var TM = global.TM = global.TM || {};
 
   var FAV_KEY = 'tmPhase2Favorites';
+  var EFFECT_FAV_KEY = 'tmPhase2EffectFavs';
   var RECENT_KEY = 'tmPhase2Recents';
   var SAVED_KEY = 'tmSavedPresets';
+  var BROWSE_PREFS_KEY = 'tmAnimBrowsePrefs';
+  var STAGE_HEIGHT_KEY = 'tmStageHeight';
+  var PREVIEW_TEXT_KEY = 'tmPreviewText';
+  var SFX_PRESETS_KEY = 'tmSfxPresets';
+  var SFX_LINK_KEY = 'tmSfxLinkEnabled';
+  var BRAND_STYLES_KEY = 'tmBrandStyles';
+
+  function isPlainObject(v) {
+    return !!v && typeof v === 'object' && Object.prototype.toString.call(v) === '[object Object]';
+  }
+
+  function collectBackupSettings() {
+    var settings = {};
+    var browsePrefs = loadJson(BROWSE_PREFS_KEY, null);
+    if (isPlainObject(browsePrefs)) settings.browsePrefs = browsePrefs;
+    try {
+      var shRaw = global.localStorage && global.localStorage.getItem(STAGE_HEIGHT_KEY);
+      var shNum = Number(shRaw);
+      if (shRaw !== null && shRaw !== '' && isFinite(shNum) && shNum >= 80 && shNum <= 500) {
+        settings.stageHeight = Math.round(shNum);
+      }
+      var pt = global.localStorage && global.localStorage.getItem(PREVIEW_TEXT_KEY);
+      if (typeof pt === 'string' && pt.length > 0) settings.previewText = pt;
+      var sl = global.localStorage && global.localStorage.getItem(SFX_LINK_KEY);
+      if (sl === '0' || sl === '1') settings.sfxLinkPreset = (sl === '1');
+    } catch (eSt) {}
+    var sfxList = loadJson(SFX_PRESETS_KEY, null);
+    if (Object.prototype.toString.call(sfxList) === '[object Array]') settings.sfxPresets = sfxList;
+    var brandList = loadJson(BRAND_STYLES_KEY, null);
+    if (Object.prototype.toString.call(brandList) === '[object Array]' && brandList.length) {
+      settings.brandStyles = brandList;
+    }
+    return settings;
+  }
+
+  function buildBackupPayload() {
+    var effFavs = loadJson(EFFECT_FAV_KEY, {});
+    return {
+      schema: 'tyvani-backup',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      buildVersion: TM.BUILD_VERSION || '',
+      presets: fileSavedPresets.slice(),
+      favorites: JSON.parse(JSON.stringify(favMap || {})),
+      effectFavorites: isPlainObject(effFavs) ? effFavs : {},
+      settings: collectBackupSettings()
+    };
+  }
 
   function loadJson(key, fallback) {
     try {
@@ -218,8 +267,9 @@
       return fileSavedPresets.slice();
     },
     exportSavedPresetsJSON: function () {
-      return JSON.stringify(fileSavedPresets, null, 2);
+      return JSON.stringify(buildBackupPayload(), null, 2);
     },
+    buildBackupPayload: buildBackupPayload,
     importPresetsFromJSON: function (jsonInput, cb) {
       var parsed = null;
       try {
@@ -229,74 +279,164 @@
         if (cb) cb(parseErr);
         return parseErr;
       }
+      var isBackupObj = isPlainObject(parsed) && (
+        parsed.schema === 'tyvani-backup' ||
+        isPlainObject(parsed.favorites) ||
+        isPlainObject(parsed.effectFavorites) ||
+        isPlainObject(parsed.settings)
+      );
       var list = null;
       if (Object.prototype.toString.call(parsed) === '[object Array]') {
         list = parsed;
       } else if (parsed && Object.prototype.toString.call(parsed.presets) === '[object Array]') {
         list = parsed.presets;
-      } else if (parsed && typeof parsed === 'object' && (parsed.name || parsed.id || parsed.keyframes || parsed.savedConfig)) {
+      } else if (parsed && !isBackupObj && typeof parsed === 'object' && (parsed.name || parsed.id || parsed.keyframes || parsed.savedConfig)) {
         list = [parsed];
       }
-      if (!list || !list.length) {
-        var emptyErr = { ok: false, imported: 0, message: 'JSON contains no preset items.' };
+
+      var hasFavs = isBackupObj && isPlainObject(parsed.favorites);
+      var hasEffFavs = isBackupObj && isPlainObject(parsed.effectFavorites);
+      var hasSettings = isBackupObj && isPlainObject(parsed.settings);
+      if ((!list || !list.length) && !hasFavs && !hasEffFavs && !hasSettings) {
+        var emptyErr = { ok: false, imported: 0, message: 'JSON contains no preset items, favorites, or settings.' };
         if (cb) cb(emptyErr);
         return emptyErr;
       }
 
       var stampedNow = Date.now();
       var importedItems = [];
-      for (var i = 0; i < list.length; i++) {
-        var rawItem = list[i];
-        if (!rawItem || typeof rawItem !== 'object' || (!rawItem.name && !rawItem.id)) continue;
-        var clone = JSON.parse(JSON.stringify(rawItem));
-        if (!clone.id) clone.id = 'saved-imp-' + stampedNow + '-' + i;
-        if (!clone.name) clone.name = clone.id;
-        clone.category = 'saved';
-        var norm = TM.schema ? TM.schema.normalize(clone) : clone;
-        norm.category = 'saved';
-        if (clone.savedConfig) norm.savedConfig = clone.savedConfig;
-        importedItems.push(norm);
+      if (list && list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var rawItem = list[i];
+          if (!rawItem || typeof rawItem !== 'object' || (!rawItem.name && !rawItem.id)) continue;
+          var clone = JSON.parse(JSON.stringify(rawItem));
+          if (!clone.id) clone.id = 'saved-imp-' + stampedNow + '-' + i;
+          if (!clone.name) clone.name = clone.id;
+          clone.category = 'saved';
+          var norm = TM.schema ? TM.schema.normalize(clone) : clone;
+          norm.category = 'saved';
+          if (clone.savedConfig) norm.savedConfig = clone.savedConfig;
+          importedItems.push(norm);
+        }
       }
-      if (!importedItems.length) {
-        var badErr = { ok: false, imported: 0, message: 'No valid presets found in JSON.' };
+
+      var favoritesImported = 0;
+      if (hasFavs) {
+        for (var fk in parsed.favorites) {
+          if (Object.prototype.hasOwnProperty.call(parsed.favorites, fk) && parsed.favorites[fk]) {
+            favMap[fk] = true;
+            favoritesImported++;
+          }
+        }
+        saveJson(FAV_KEY, favMap);
+      }
+      if (hasEffFavs) {
+        var curEffFavs = loadJson(EFFECT_FAV_KEY, {});
+        if (!isPlainObject(curEffFavs)) curEffFavs = {};
+        for (var efk in parsed.effectFavorites) {
+          if (Object.prototype.hasOwnProperty.call(parsed.effectFavorites, efk) && parsed.effectFavorites[efk]) {
+            curEffFavs[efk] = true;
+            favoritesImported++;
+          }
+        }
+        saveJson(EFFECT_FAV_KEY, curEffFavs);
+      }
+
+      var settingsImported = 0;
+      if (hasSettings) {
+        var st = parsed.settings;
+        if (isPlainObject(st.browsePrefs)) {
+          saveJson(BROWSE_PREFS_KEY, st.browsePrefs);
+          settingsImported++;
+        }
+        if (st.stageHeight !== undefined && isFinite(Number(st.stageHeight))) {
+          var shVal = Math.max(80, Math.min(500, Math.round(Number(st.stageHeight))));
+          try { global.localStorage.setItem(STAGE_HEIGHT_KEY, String(shVal)); settingsImported++; } catch (eSh) {}
+        }
+        if (typeof st.previewText === 'string' && st.previewText.length > 0) {
+          try { global.localStorage.setItem(PREVIEW_TEXT_KEY, st.previewText); settingsImported++; } catch (ePt) {}
+        }
+        if (typeof st.sfxLinkPreset === 'boolean') {
+          try { global.localStorage.setItem(SFX_LINK_KEY, st.sfxLinkPreset ? '1' : '0'); settingsImported++; } catch (eSl) {}
+        }
+        if (Object.prototype.toString.call(st.sfxPresets) === '[object Array]') {
+          saveJson(SFX_PRESETS_KEY, st.sfxPresets);
+          settingsImported++;
+        }
+        if (Object.prototype.toString.call(st.brandStyles) === '[object Array]') {
+          var existingBrands = loadJson(BRAND_STYLES_KEY, []);
+          if (Object.prototype.toString.call(existingBrands) !== '[object Array]') existingBrands = [];
+          var bById = {};
+          var bMerged = [];
+          for (var bi = 0; bi < st.brandStyles.length; bi++) {
+            var bs = st.brandStyles[bi];
+            if (!bs || typeof bs !== 'object' || !bs.name) continue;
+            var bid = bs.id || ('brand-imp-' + stampedNow + '-' + bi);
+            bById[bid] = true;
+            var bCopy = JSON.parse(JSON.stringify(bs));
+            bCopy.id = bid;
+            bMerged.push(bCopy);
+          }
+          for (var bei = 0; bei < existingBrands.length; bei++) {
+            var exB = existingBrands[bei];
+            if (exB && exB.id && !bById[exB.id]) bMerged.push(exB);
+          }
+          saveJson(BRAND_STYLES_KEY, bMerged);
+          settingsImported++;
+        }
+      }
+
+      if (!importedItems.length && !favoritesImported && !settingsImported) {
+        var badErr = { ok: false, imported: 0, message: 'No valid presets, favorites, or settings found in JSON.' };
         if (cb) cb(badErr);
         return badErr;
       }
 
-      var byId = {};
-      var merged = [];
-      for (var ii = 0; ii < importedItems.length; ii++) {
-        byId[importedItems[ii].id] = true;
-        merged.push(importedItems[ii]);
-      }
-      for (var ei = 0; ei < fileSavedPresets.length; ei++) {
-        var ex = fileSavedPresets[ei];
-        if (ex && !byId[ex.id]) merged.push(ex);
-      }
-      fileSavedPresets = merged;
+      if (importedItems.length) {
+        var byId = {};
+        var merged = [];
+        for (var ii = 0; ii < importedItems.length; ii++) {
+          byId[importedItems[ii].id] = true;
+          merged.push(importedItems[ii]);
+        }
+        for (var ei = 0; ei < fileSavedPresets.length; ei++) {
+          var ex = fileSavedPresets[ei];
+          if (ex && !byId[ex.id]) merged.push(ex);
+        }
+        fileSavedPresets = merged;
 
-      if (customStorageDriver && typeof customStorageDriver.save === 'function') {
-        customStorageDriver.save(fileSavedPresets);
-      }
-      persistToCepFs(fileSavedPresets);
-      if (TM.host && TM.host.isCEP && TM.host.isCEP()) {
-        for (var hi = 0; hi < importedItems.length; hi++) {
-          TM.host.callHost('tmSaveUserPreset', { preset: importedItems[hi] }, function () {});
+        if (customStorageDriver && typeof customStorageDriver.save === 'function') {
+          customStorageDriver.save(fileSavedPresets);
+        }
+        persistToCepFs(fileSavedPresets);
+        if (TM.host && TM.host.isCEP && TM.host.isCEP()) {
+          for (var hi = 0; hi < importedItems.length; hi++) {
+            TM.host.callHost('tmSaveUserPreset', { preset: importedItems[hi] }, function () {});
+          }
         }
       }
-      var resObj = { ok: true, imported: importedItems.length, count: fileSavedPresets.length, presets: fileSavedPresets.slice() };
+
+      var resObj = {
+        ok: true,
+        imported: importedItems.length,
+        favoritesImported: favoritesImported,
+        settingsImported: settingsImported,
+        count: fileSavedPresets.length,
+        presets: fileSavedPresets.slice()
+      };
       if (cb) cb(resObj);
       return resObj;
     },
     exportPresetsToFile: function (onDone) {
-      var json = JSON.stringify(fileSavedPresets, null, 2);
+      var payload = buildBackupPayload();
+      var json = JSON.stringify(payload, null, 2);
       try {
         if (typeof Blob === 'function' && global.URL && typeof global.URL.createObjectURL === 'function' && document.createElement) {
           var blob = new Blob([json], { type: 'application/json' });
           var url = global.URL.createObjectURL(blob);
           var a = document.createElement('a');
           a.href = url;
-          a.download = 'tyvani-presets.json';
+          a.download = 'tyvani-backup.json';
           if (document.body) document.body.appendChild(a);
           a.click();
           if (document.body && a.parentNode === document.body) document.body.removeChild(a);
@@ -307,7 +447,22 @@
           }
         }
       } catch (eDl) {}
-      var out = { ok: true, count: fileSavedPresets.length, json: json };
+      var favCount = 0;
+      for (var fk in payload.favorites) {
+        if (Object.prototype.hasOwnProperty.call(payload.favorites, fk) && payload.favorites[fk]) favCount++;
+      }
+      var effFavCount = 0;
+      for (var efk in payload.effectFavorites) {
+        if (Object.prototype.hasOwnProperty.call(payload.effectFavorites, efk) && payload.effectFavorites[efk]) effFavCount++;
+      }
+      var settingsCount = Object.keys(payload.settings || {}).length;
+      var out = {
+        ok: true,
+        count: fileSavedPresets.length,
+        favoritesCount: favCount + effFavCount,
+        settingsCount: settingsCount,
+        json: json
+      };
       if (typeof onDone === 'function') onDone(out);
       return out;
     },
@@ -334,6 +489,50 @@
     },
     isFavorite: function (id) {
       return !!favMap[id];
+    },
+    getBrandStyles: function () {
+      var list = loadJson(BRAND_STYLES_KEY, []);
+      return Object.prototype.toString.call(list) === '[object Array]' ? list.slice() : [];
+    },
+    saveBrandStyle: function (name, styleObj) {
+      var cleanName = String(name || '').trim();
+      if (!cleanName || !styleObj || typeof styleObj !== 'object') return null;
+      var list = TM.presets.getBrandStyles();
+      var lower = cleanName.toLowerCase();
+      var slug = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'style';
+      var saved = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && String(list[i].name || '').toLowerCase() === lower) {
+          list[i] = {
+            id: list[i].id || ('brand-' + slug + '-' + Date.now()),
+            name: cleanName,
+            style: JSON.parse(JSON.stringify(styleObj)),
+            updatedAt: new Date().toISOString()
+          };
+          saved = list[i];
+          break;
+        }
+      }
+      if (!saved) {
+        saved = {
+          id: 'brand-' + slug + '-' + Date.now(),
+          name: cleanName,
+          style: JSON.parse(JSON.stringify(styleObj)),
+          updatedAt: new Date().toISOString()
+        };
+        list.push(saved);
+      }
+      saveJson(BRAND_STYLES_KEY, list);
+      return JSON.parse(JSON.stringify(saved));
+    },
+    deleteBrandStyle: function (id) {
+      var list = TM.presets.getBrandStyles();
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id !== id) out.push(list[i]);
+      }
+      saveJson(BRAND_STYLES_KEY, out);
+      return out;
     },
     toggleFavorite: function (id) {
       if (favMap[id]) delete favMap[id];

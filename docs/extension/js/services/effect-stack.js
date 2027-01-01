@@ -82,7 +82,18 @@
         clr.type = 'button';
         clr.disabled = !sel.hasSelection;
         clr.title = 'Remove Tyvani effects and animation keyframes while keeping text styling unchanged.';
-        clr.addEventListener('click', opts.onClearAnimation);
+        clr.addEventListener('click', function () {
+          opts.onClearAnimation(clr);
+        });
+        clr.addEventListener('blur', function () {
+          if (clr.getAttribute && clr.getAttribute('data-confirming') === '1') {
+            clr.textContent = 'Remove animation';
+            clr.title = 'Remove Tyvani effects and animation keyframes while keeping text styling unchanged.';
+            clr.removeAttribute('aria-label');
+            clr.removeAttribute('data-confirming');
+            clr.classList.remove('is-confirming');
+          }
+        });
         bar.appendChild(clr);
       }
 

@@ -1314,6 +1314,150 @@
         supportsShortClipAutoFit: true,
         supportsBackgroundWord: true
       }
+    },
+    {
+      schemaVersion: 5,
+      id: 'split-reveal',
+      name: 'Split Reveal',
+      category: 'cinematic',
+      tags: ['titles', 'split', 'mask', 'reveal', 'trend'],
+      description: 'Two halves open cleanly from the center with a subtle horizontal settle.',
+      hosts: ['PPRO', 'AEFT'],
+      scopes: ['full'],
+      phases: ['in', 'out', 'in-out'],
+      defaultDuration: 0.65,
+      defaultEasing: 'cubicOut',
+      properties: ['cropLeft', 'cropRight', 'scaleX', 'opacity'],
+      keyframes: {
+        'in': {
+          cropLeft: [{ t: 0, v: 50 }, { t: 1, v: 0 }],
+          cropRight: [{ t: 0, v: 50 }, { t: 1, v: 0 }],
+          scaleX: [{ t: 0, v: 106 }, { t: 1, v: 100 }],
+          opacity: [{ t: 0, v: 0 }, { t: 0.25, v: 100 }, { t: 1, v: 100 }]
+        }
+      },
+      requiredEffects: ['crop'],
+      controls: ['duration', 'delay', 'easing', 'intensity', 'maskDirection', 'feather', 'scale'],
+      performanceCost: 'lightweight',
+      previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5,
+      id: 'line-stack',
+      name: 'Line Stack',
+      category: 'slide',
+      tags: ['quotes', 'line', 'slide', 'alternating', 'trend'],
+      description: 'Lines enter from alternating left and right sides to stack cleanly.',
+      hosts: ['PPRO', 'AEFT'],
+      scopes: ['line', 'word', 'full'],
+      defaultScope: 'line',
+      phases: ['in', 'out', 'in-out'],
+      defaultDuration: 0.55,
+      defaultWordStagger: 0.14,
+      defaultEasing: 'cubicOut',
+      proceduralMode: 'alternating-slide',
+      properties: ['posX', 'opacity'],
+      keyframes: {
+        'in': {
+          posX: [{ t: 0, v: -120 }, { t: 1, v: 0 }],
+          opacity: [{ t: 0, v: 0 }, { t: 0.35, v: 100 }, { t: 1, v: 100 }]
+        }
+      },
+      controls: ['duration', 'delay', 'easing', 'intensity', 'distance', 'stagger', 'order'],
+      performanceCost: 'lightweight',
+      previewConfig: { fidelity: 'exact' }
+    },
+    {
+      schemaVersion: 5,
+      id: 'blink-cursor-hold',
+      name: 'Blink Cursor Hold',
+      category: 'kinetic',
+      tags: ['tech', 'typewriter', 'cursor', 'trend'],
+      description: 'Types characters cleanly, then holds with a blinking terminal cursor.',
+      hosts: ['AEFT'],
+      scopes: ['character', 'word', 'full'],
+      defaultScope: 'character',
+      phases: ['in', 'in-out'],
+      defaultDuration: 0.05,
+      defaultStagger: 0.06,
+      defaultEasing: 'linear',
+      proceduralMode: 'typewriter',
+      proceduralDefaults: {
+        typingSpeed: 16,
+        showCursor: true,
+        cursorChar: '|',
+        cursorBlinkHz: 2.0,
+        cursorHoldSec: 1.5
+      },
+      properties: ['opacity'],
+      keyframes: {
+        'in': { opacity: [{ t: 0, v: 0 }, { t: 1, v: 100 }] }
+      },
+      controls: ['typingSpeed', 'delay', 'holdDuration', 'order'],
+      performanceCost: 'lightweight',
+      previewConfig: { fidelity: 'exact' },
+      executionStrategy: { PPRO: 'mogrt', AEFT: 'text-animator' }
+    },
+    {
+      schemaVersion: 5,
+      id: 'word-highlight-sweep',
+      name: 'Word Highlight Sweep',
+      category: 'captions',
+      tags: ['captions', 'highlight', 'word', 'sweep', 'trend'],
+      description: 'Highlight color box sweeps across words one by one in preview; AE uses per-word highlight fill (shape-layer box requires MOGRT).',
+      hosts: ['AEFT'],
+      scopes: ['word'],
+      defaultScope: 'word',
+      phases: ['in'],
+      defaultDuration: 0.28,
+      defaultWordStagger: 0.26,
+      defaultEasing: 'cubicOut',
+      proceduralMode: 'active-word-box',
+      proceduralDefaults: {
+        baseColor: '#FFFFFF',
+        highlightColor: '#F2B33D',
+        activeScale: 104,
+        inactiveOpacity: 85
+      },
+      properties: ['opacity', 'scale', 'color'],
+      keyframes: {
+        'in': {
+          opacity: [{ t: 0, v: 85 }, { t: 1, v: 100 }],
+          scale: [{ t: 0, v: 100 }, { t: 0.5, v: 104 }, { t: 1, v: 100 }],
+          color: [{ t: 0, v: '#FFFFFF' }, { t: 0.2, v: '#F2B33D' }, { t: 1, v: '#FFFFFF' }]
+        }
+      },
+      controls: ['duration', 'baseColor', 'highlightColor', 'opacity', 'scale', 'stagger', 'captionTimings'],
+      performanceCost: 'lightweight',
+      previewConfig: {
+        fidelity: 'approximate',
+        approxReason: 'Rounded word highlight box is drawn in preview; AE Text Animators apply per-word fill color (shape-layer box needs MOGRT).'
+      },
+      executionStrategy: { PPRO: 'mogrt', AEFT: 'text-animator-expression' },
+      capabilities: { requiresWordTimestamps: false, supportsCaptionTimings: true, supportsShortClipAutoFit: true }
+    },
+    {
+      schemaVersion: 5,
+      id: 'number-count-up',
+      name: 'Number Count-up',
+      category: 'kinetic',
+      tags: ['stats', 'numbers', 'counter', 'trend'],
+      description: 'Rolls numeric values smoothly from 0 up to the target text value while preserving prefix, suffix, commas, and decimals.',
+      hosts: ['AEFT'],
+      scopes: ['full'],
+      defaultScope: 'full',
+      phases: ['in'],
+      defaultDuration: 1.2,
+      defaultEasing: 'cubicOut',
+      proceduralMode: 'count-up',
+      properties: ['opacity'],
+      keyframes: {
+        'in': { opacity: [{ t: 0, v: 0 }, { t: 0.25, v: 100 }, { t: 1, v: 100 }] }
+      },
+      controls: ['duration', 'delay', 'easing', 'opacity'],
+      performanceCost: 'lightweight',
+      previewConfig: { fidelity: 'exact' },
+      executionStrategy: { PPRO: 'mogrt', AEFT: 'source-text-expression' }
     }
   ];
 
@@ -1336,7 +1480,10 @@
     'reverse-typewriter': 1,
     'scramble-decode': 1,
     'wave-flow': 1,
-    'podcast-split': 1
+    'podcast-split': 1,
+    'blink-cursor-hold': 1,
+    'word-highlight-sweep': 1,
+    'number-count-up': 1
   };
 
   // Near-duplicate presets consolidated in default gallery views (kept registered for backwards compatibility).

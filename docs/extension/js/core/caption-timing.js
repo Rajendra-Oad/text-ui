@@ -181,6 +181,112 @@
     });
   }
 
+  function snapToFrame(sec, fps) {
+    var clamped = Math.max(0, Number(sec) || 0);
+    var rate = Number(fps);
+    if (!isFinite(rate) || rate <= 0) return Number(clamped.toFixed(4));
+    return Number((Math.max(0, Math.round(clamped * rate) / rate)).toFixed(4));
+  }
+
+  function fromMarkers(markers, clipStartSec, sourceText, options) {
+    options = options || {};
+    var fps = (isFinite(Number(options.fps)) && Number(options.fps) > 0) ? Number(options.fps) : 30;
+    var unitDur = (isFinite(Number(options.unitDuration)) && Number(options.unitDuration) > 0.05)
+      ? Number(options.unitDuration)
+      : 0.45;
+    var startOffset = isFinite(Number(clipStartSec)) ? Number(clipStartSec) : 0;
+    var halfFrame = 0.5 / fps;
+
+    var relTimes = [];
+    var rawList = Array.isArray(markers) ? markers : [];
+    for (var mi = 0; mi < rawList.length; mi++) {
+      var mk = rawList[mi];
+      if (!mk) continue;
+      var absSec = (typeof mk === 'number') ? mk : Number(mk.timeSec !== undefined ? mk.timeSec : mk.time);
+      if (!isFinite(absSec)) continue;
+      var rel = absSec - startOffset;
+      if (rel < -halfFrame) continue;
+      relTimes.push(snapToFrame(Math.max(0, rel), fps));
+    }
+    relTimes.sort(function (a, b) { return a - b; });
+
+    var seg = (sourceText !== undefined && sourceText !== null && segmentation)
+      ? segmentation.segment(String(sourceText), 'word')
+      : null;
+    var segUnits = seg ? seg.units : [];
+    if (!relTimes.length || !segUnits.length) {
+      return {
+        format: 'markers',
+        hasWordTimings: false,
+        timingMode: 'markers',
+        estimated: false,
+        fps: fps,
+        markerCount: relTimes.length,
+        matchedCount: 0,
+        wordCount: segUnits.length,
+        words: [],
+        warning: !relTimes.length
+          ? 'No sequence or comp markers found at or after clip start.'
+          : 'No words available to sync to markers.'
+      };
+    }
+
+    // Estimate fallback spacing only when there are more words than markers
+    var fallbackStep = unitDur;
+    if (relTimes.length >= 2) {
+      var gaps = [];
+      for (var gi = 1; gi < relTimes.length; gi++) {
+        var g = relTimes[gi] - relTimes[gi - 1];
+        if (g > 0.02) gaps.push(g);
+      }
+      if (gaps.length) {
+        gaps.sort(function (a, b) { return a - b; });
+        fallbackStep = gaps[Math.floor(gaps.length / 2)];
+      }
+    }
+
+    var out = [];
+    var matchedCount = 0;
+    var lastStart = relTimes[0];
+    for (var i = 0; i < segUnits.length; i++) {
+      var isMarkerBacked = i < relTimes.length;
+      var st = isMarkerBacked
+        ? relTimes[i]
+        : snapToFrame(lastStart + fallbackStep, fps);
+      var nextStart = (isMarkerBacked && i + 1 < relTimes.length) ? relTimes[i + 1] : null;
+      var et = nextStart !== null
+        ? Math.max(st + 0.05, Math.min(st + unitDur, nextStart))
+        : st + unitDur;
+      if (isMarkerBacked) matchedCount++;
+      lastStart = st;
+      out.push({
+        word: segUnits[i].text,
+        startTime: Number(st.toFixed(4)),
+        endTime: Number(et.toFixed(4)),
+        charRange: segUnits[i].charRange ? segUnits[i].charRange.slice() : null,
+        captionGroup: 1,
+        speaker: null,
+        confidence: isMarkerBacked ? 1 : null,
+        estimated: !isMarkerBacked
+      });
+    }
+
+    return {
+      format: 'markers',
+      hasWordTimings: out.length > 0,
+      timingMode: 'markers',
+      estimated: matchedCount < segUnits.length,
+      fps: fps,
+      markerCount: relTimes.length,
+      matchedCount: matchedCount,
+      wordCount: segUnits.length,
+      words: out,
+      warning: matchedCount < segUnits.length
+        ? ('Synced ' + matchedCount + ' of ' + segUnits.length + ' words to markers; remaining words are evenly spaced.')
+        : null
+    };
+  }
+
   function fromManualWordTimings(wordList, sourceText) {
     return normalizeWordList(wordList || [], sourceText, {
       format: 'manual',
@@ -270,6 +376,8 @@
     parseSRT: parseSRT,
     parseWordTranscriptJSON: parseWordTranscriptJSON,
     fromManualWordTimings: fromManualWordTimings,
+    fromMarkers: fromMarkers,
+    snapToFrame: snapToFrame,
     chunkWords: chunkWords,
     buildWordChunksFromInput: buildWordChunksFromInput
   };
