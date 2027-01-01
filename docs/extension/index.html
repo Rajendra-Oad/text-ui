@@ -657,9 +657,20 @@ Diagnostics idle.</pre>
                 </section>
             </main>
 
-            <!-- Sticky Footer Bar: Remove (left, quiet) | Create | Apply to clip (right, amber) -->
-            <footer class="tm-footer">
-                <div class="tm-footer-actions">
+            <!-- Sticky Footer Bar: collapsible handle + Remove (left, quiet) | Create | Apply to clip (right, amber) -->
+            <footer class="tm-footer" id="tm-footer">
+                <button
+                    type="button"
+                    class="tm-footer-toggle"
+                    id="tm-footer-toggle"
+                    aria-expanded="true"
+                    aria-controls="tm-footer-actions"
+                    title="Hide bottom action buttons"
+                >
+                    <span class="tm-footer-toggle-bar" aria-hidden="true"></span>
+                    <span class="tm-footer-toggle-label" id="tm-footer-toggle-label" hidden>Actions &#9652;</span>
+                </button>
+                <div class="tm-footer-actions" id="tm-footer-actions">
                     <button
                         type="button"
                         class="tm-btn tm-footer-remove"

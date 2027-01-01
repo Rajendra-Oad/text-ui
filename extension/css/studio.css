@@ -78,7 +78,7 @@
     --space-3: 12px;
     --space-4: 16px;
     --pad-x: var(--space-3);
-    --ctrl-h: 28px;
+    --ctrl-h: 24px;
 
     /* Semantic Aliases for Shared Settings / Sub-Tabs */
     --bg-base: var(--bg-app);
@@ -402,10 +402,10 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     bottom: 12px;
 }
 
-/* Top Header (38px height): App Logo Glyph + Tyvani + Muted Subtitle | Host Status + (...) */
+/* Top Header (32px compact height): Tyvani | Host Status + (?) + Settings */
 .tm-header {
-    flex: 0 0 38px;
-    height: 38px;
+    flex: 0 0 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -542,13 +542,13 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 
 .tm-stage {
     position: relative;
-    height: 170px;
+    height: 120px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     background: var(--bg-stage);
-    padding: 12px 16px 14px;
+    padding: 8px 12px 10px;
 }
 .tm-stage-bg-word {
     position: absolute;
@@ -695,22 +695,22 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     pointer-events: auto;
 }
 
-/* ===== Always-Visible Transport Row, 24px Timeline & Footer Order ===== */
+/* ===== Always-Visible Transport Row, 20px Timeline & Footer Order ===== */
 .tm-transport,
 .tm-timeline-strip {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
+    gap: 6px;
+    padding: 4px 6px;
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
     border-top: none;
     border-radius: 0 0 6px 6px;
 }
 .tm-transport .tm-stage-circle-btn {
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
     border-radius: 6px;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -728,7 +728,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
-    height: 24px;
+    height: 20px;
     background: var(--bg-stage);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-timeline);
@@ -740,7 +740,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-transport .tm-stage-progress:hover,
 .tm-transport .tm-stage-progress:focus-visible,
 .tm-stage-card.is-scrubbing .tm-transport .tm-stage-progress {
-    height: 24px;
+    height: 20px;
 }
 .tm-transport .tm-stage-progress::before {
     inset: -4px 0;
@@ -763,7 +763,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-timeline);
-    font: 600 11px/22px var(--font-sans);
+    font: 600 11px/18px var(--font-sans);
     overflow: hidden;
     white-space: nowrap;
 }
@@ -893,13 +893,13 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-text-input-box {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
     width: 100%;
     background: var(--bg-track);
     border: 1px solid var(--border-subtle);
     border-color: var(--border-alpha);
-    border-radius: 10px;
-    padding: 3px 3px 3px var(--space-3);
+    border-radius: 6px;
+    padding: 2px 3px 2px 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
     transition: border-color 120ms ease;
 }
@@ -1449,7 +1449,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     flex: 0 0 auto;
     width: 100%;
     aspect-ratio: 16 / 9;
-    padding: 0 12px;
+    padding: 0 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1462,7 +1462,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     flex: 0 0 auto;
     width: 100%;
     min-width: 0;
-    padding: 7px 9px;
+    padding: 5px 7px;
     display: block;
 }
 
@@ -1493,7 +1493,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-block;
     max-width: 100%;
     max-height: 100%;
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1.15;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -1835,7 +1835,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-cust-tabs {
     flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     width: 100%;
     padding: 2px;
@@ -3362,13 +3362,14 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 28px;
-    padding: 0 10px;
+    height: 24px;
+    padding: 0 8px;
     background: var(--bg-raised);
     background-image: var(--btn-dark-grad);
     border: 1px solid var(--border-alpha);
     border-radius: var(--radius-btn);
     color: var(--text-primary);
+    font-size: var(--font-caption);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -3400,8 +3401,8 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     border-color: transparent;
 }
 .tm-btn-sm {
-    height: 22px;
-    padding: 0 8px;
+    height: 20px;
+    padding: 0 6px;
     border-radius: var(--radius-btn);
     font-size: var(--font-caption);
 }
@@ -3413,24 +3414,68 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     margin-top: 4px;
 }
 
-/* Sticky Two-Button Footer Bar */
+/* Sticky Compact Collapsible Footer Bar */
 .tm-footer {
     flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
     background: var(--bg-app);
     border-top: 1px solid var(--border-subtle);
     border-top-color: var(--border-alpha);
     box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.28);
-    padding: var(--space-2) var(--pad-x);
+    padding: 2px var(--pad-x) 5px;
+    gap: 3px;
+}
+.tm-footer.is-collapsed {
+    padding-top: 2px;
+    padding-bottom: 3px;
+    gap: 0;
+}
+.tm-footer-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    height: 12px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+}
+.tm-footer.is-collapsed .tm-footer-toggle {
+    height: 18px;
+}
+.tm-footer-toggle:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+.tm-footer-toggle-bar {
+    width: 28px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--bg-segment-active);
+}
+.tm-footer.is-collapsed .tm-footer-toggle-bar {
+    display: none;
 }
 
 .tm-footer .tm-footer-actions,
 .tm-footer .tm-footer-actions.is-three {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+}
+.tm-footer-actions[hidden] {
+    display: none !important;
 }
 .tm-footer-actions > button {
-    height: 34px;
+    height: 26px;
     white-space: nowrap;
 }
 .tm-footer-actions > [hidden] {
@@ -3439,7 +3484,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-footer-actions .tm-footer-remove {
     flex: 0 0 auto;
     margin-right: auto;
-    padding: 0 8px;
+    padding: 0 6px;
     background: transparent;
     background-image: none;
     border-color: transparent;
@@ -3464,14 +3509,14 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     font-weight: 600;
 }
 .tm-footer-actions .tm-footer-create {
-    flex: 0 0 84px;
-    font-size: var(--font-label);
+    flex: 0 0 62px;
+    font-size: var(--font-caption);
     border-radius: var(--radius-btn);
 }
 .tm-footer-actions .tm-footer-apply {
-    flex: 0 1 180px;
+    flex: 1 1 auto;
     margin-left: auto;
-    font-size: var(--font-subtitle);
+    font-size: var(--font-label);
     border-radius: var(--radius-btn);
 }
 .tm-footer-actions .tm-footer-remove:not([hidden]) ~ .tm-footer-apply {
@@ -4690,10 +4735,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         font-size: 11px;
     }
     .tm-card-thumb {
-        display: none;
-    }
-    .tm-anim-card {
-        padding-left: 8px;
+        padding: 0 4px;
     }
 }
 
@@ -4827,20 +4869,57 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     min-width: 22px;
 }
 
-/* Task 2 (#03 UI & UX): compact preview stage while editing sliders */
+.tm-sfx-tab-card {
+    padding: 8px;
+}
+
+/* Compact preview stage while editing sliders */
 #tm-shell.is-editing #tm-stage {
-  height: 110px;
-  max-height: 110px;
+  height: 92px;
+  max-height: 92px;
   min-height: 0;
 }
 
-/* Task 1 (#03 UI & UX): keep preset list readable on very short panels (e.g. 240x360) */
-@media (max-height: 520px) {
-  #tm-stage { height: 64px !important; min-height: 0 !important; }
+/* Phone / short docked panels: keep animated preview thumbnails visible in compact side-by-side rows */
+@media (max-height: 520px), (max-width: 280px) {
+  #tm-stage { height: 70px !important; min-height: 0 !important; padding: 4px 8px 6px !important; }
   #tm-stage-card { min-height: 0 !important; height: auto !important; }
-  #tm-stage-resizer, .tm-text-input-section { display: none !important; }
-  .tm-transport { padding: 4px 8px; }
-  .tm-card-grid { flex-direction: column; flex-wrap: nowrap; gap: 4px; overflow-y: auto; }
-  .tm-card-grid .tm-anim-card { flex: 0 0 32px; width: 100%; min-height: 32px !important; height: 32px !important; }
-  .tm-anim-card > :first-child { display: none; }
+  #tm-stage-resizer { display: none !important; }
+  .tm-transport { padding: 3px 5px; gap: 5px; }
+  .tm-card-grid { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; overflow-y: auto; }
+  .tm-card-grid .tm-anim-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 0 0 40px;
+    width: 100%;
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+  .tm-card-grid .tm-anim-card .tm-card-thumb {
+    display: flex !important;
+    flex: 0 0 76px;
+    width: 76px;
+    height: 40px;
+    aspect-ratio: auto;
+    padding: 0 4px;
+    border-bottom: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .tm-card-grid .tm-anim-card .tm-card-tags {
+    display: none;
+  }
+  .tm-card-grid .tm-anim-card .tm-card-glyph {
+    font-size: 11px;
+  }
+  .tm-card-grid .tm-anim-card .tm-card-meta {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    width: auto;
+  }
+  .tm-card-grid .tm-anim-card .tm-card-row-actions {
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+  }
 }

@@ -100,11 +100,11 @@ assert(
 );
 
 assert(
-  /\.tm-transport[\s\S]*height:\s*24px;/.test(cssSrc) &&
+  /\.tm-transport[\s\S]*height:\s*20px;/.test(cssSrc) &&
     /\.tm-tl-playhead[\s\S]*width:\s*2px;[\s\S]*background:\s*var\(--accent\);/i.test(
       cssSrc,
     ),
-  "Transport timeline must be 24px high with a 2px amber playhead",
+  "Transport timeline must be 20px high with a 2px amber playhead",
 );
 assert(
   /\.tm-stage-keyframe-marker[\s\S]*width:\s*1\.5px;/.test(cssSrc) &&
@@ -164,8 +164,8 @@ assert(
   "Active category pill must use raised tactile switch styling with amber text",
 );
 assert(
-  /\.tm-stage[\s\S]*height:\s*170px;/i.test(cssSrc),
-  "Preview stage area must be 170px high",
+  /\.tm-stage[\s\S]*height:\s*120px;/i.test(cssSrc),
+  "Preview stage area must be 120px high",
 );
 assert(
   /\.tm-curve-pill\.active[\s\S]*background:\s*var\(--accent\);[\s\S]*color:\s*var\(--accent-ink\);/i.test(
