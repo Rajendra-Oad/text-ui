@@ -745,6 +745,78 @@
       };
     }
 
+    if (pMode === 'count-up') {
+      extraActions.push({
+        kind: 'countUpExpression',
+        delaySec: firstDelay,
+        durationSec: Math.max(0.1, unitDur)
+      });
+      if (finalTracks.opacity && finalTracks.opacity.length) {
+        animators.push({
+          name: 'TM_number-count-up_Fade',
+          ownedBy: 'TextMotion',
+          properties: { opacity: finalTracks.opacity[0].value },
+          selector: {
+            kind: 'range', rangeUnits: 1, basedOn: 2, shape: 2, smoothness: 100,
+            propName: 'offset',
+            keys: [{ tSec: firstDelay, value: -100 }, { tSec: firstDelay + Math.max(0.05, unitDur * 0.25), value: 100 }]
+          }
+        });
+      }
+      return { mode: 'source-text-expression', scope: 'full', basedOn: 2, unitCount: 1, animators: animators, extraActions: extraActions };
+    }
+
+    if (pMode === 'active-word-box') {
+      var bxPairs = [];
+      for (var bi = 0; bi < granularPlan.schedules.length; bi++) {
+        var bsc = granularPlan.schedules[bi];
+        bxPairs.push('[' + bsc.startSec.toFixed(3) + ',' + bsc.endSec.toFixed(3) + ']');
+      }
+      var bxProps = { fillColor: hexToRgba01(pp.highlightColor || '#F2B33D') };
+      if (pp.activeScale && pp.activeScale !== 100) {
+        bxProps.scale3d = [pp.activeScale, pp.activeScale, 100];
+      }
+      animators.push({
+        name: 'TM_word-highlight-sweep_Fill',
+        ownedBy: 'TextMotion',
+        properties: bxProps,
+        selector: {
+          kind: 'expressible',
+          basedOn: 3,
+          expression: 'var w=[' + bxPairs.join(',') + ']; var i=textIndex-1; var t=time-inPoint; if(i>=0 && i<w.length && t>=w[i][0] && t<=w[i][1]) 100; else 0;'
+        }
+      });
+      return {
+        mode: 'text-animator-expression',
+        scope: 'word',
+        basedOn: 3,
+        unitCount: unitCount,
+        animators: animators,
+        extraActions: extraActions,
+        boxNote: 'Moving rounded box behind each word requires a Shape Layer (sourceRectAtTime) or AE MOGRT; Text Animator applies per-word fill color.'
+      };
+    }
+
+    if (pMode === 'alternating-slide') {
+      var distX = finalTracks.posX ? Math.abs(Math.round(finalTracks.posX[0].value)) : Math.round(120 * resFactor);
+      var altPairs = [];
+      for (var ai = 0; ai < granularPlan.schedules.length; ai++) {
+        var asc = granularPlan.schedules[ai];
+        altPairs.push('[' + asc.startSec.toFixed(4) + ',' + asc.endSec.toFixed(4) + ']');
+      }
+      animators.push({
+        name: 'TM_line-stack',
+        ownedBy: 'TextMotion',
+        properties: { pos3d: [-distX, 0, 0], opacity: 0 },
+        selector: {
+          kind: 'expressible',
+          basedOn: basedOn,
+          expression: 'var w=[' + altPairs.join(',') + ']; var i=textIndex-1; var t=time-inPoint; if(i<0||i>=w.length){0;}else{var s=w[i][0],e=w[i][1],p=Math.max(0,Math.min(1,(t-s)/Math.max(0.01,e-s)));var r=1-Math.pow(1-p,3);var dir=(i%2===0)?1:-1;(1-r)*100*dir;}'
+        }
+      });
+      return { mode: 'text-animator-expression', scope: scope, basedOn: basedOn, unitCount: unitCount, animators: animators, extraActions: extraActions };
+    }
+
     if (pMode === 'active-word') {
       var winPairs = [];
       for (var si = 0; si < granularPlan.schedules.length; si++) {
@@ -810,7 +882,7 @@
     }
 
     var selSpec = {
-      kind: (order === 'center-out' || order === 'outside-in' || order === 'alternating' || scope === 'range' || scope === 'keyword') ? 'expressible' : 'range',
+      kind: (order === 'center-out' || order === 'outside-in' || order === 'alternating' || scope === 'range' || scope === 'keyword' || granularPlan.usingWordTimestamps) ? 'expressible' : 'range',
       rangeUnits: 1,
       basedOn: basedOn,
       shape: 2, // Ramp Up
@@ -821,11 +893,7 @@
     };
 
     if (selSpec.kind === 'expressible') {
-      // Build exact rank table expression so center-out / outside-in / alternating / range match Preview 1:1
-      var ranksArr = [];
-      for (var rIdx = 0; rIdx < granularPlan.schedules.length; rIdx++) {
-        ranksArr.push(granularPlan.schedules[rIdx].rank);
-      }
+      // Build exact rank/timestamp expression so markers, word timings, and custom orders match Preview 1:1
       var targetHint = '';
       if (scope === 'range' || scope === 'keyword') {
         var maskFlags = [];
@@ -837,12 +905,30 @@
       } else {
         targetHint = '{';
       }
-      selSpec.expression =
-        'var r=[' + ranksArr.join(',') + ']; var i=textIndex-1; var t=time-inPoint; ' +
-        targetHint +
-        'var s=r[i]*' + staggerSec.toFixed(4) + '+' + firstDelay.toFixed(4) + '; ' +
-        'var p=1 - Math.max(0, Math.min(1, (t-s)/' + Math.max(0.02, unitDur).toFixed(4) + ')); ' +
-        'p * 100;}';
+      if (granularPlan.usingWordTimestamps) {
+        var wPairs = [];
+        for (var wIdx = 0; wIdx < granularPlan.schedules.length; wIdx++) {
+          var wSc = granularPlan.schedules[wIdx];
+          wPairs.push('[' + wSc.startSec.toFixed(4) + ',' + wSc.endSec.toFixed(4) + ']');
+        }
+        selSpec.expression =
+          'var w=[' + wPairs.join(',') + ']; var i=textIndex-1; var t=time-inPoint; ' +
+          targetHint +
+          'var pair=(i>=0&&i<w.length)?w[i]:null; ' +
+          'if(!pair){0;}else{var dur=Math.max(0.02,pair[1]-pair[0]); ' +
+          'var p=1 - Math.max(0, Math.min(1, (t-pair[0])/dur)); p * 100;}}';
+      } else {
+        var ranksArr = [];
+        for (var rIdx = 0; rIdx < granularPlan.schedules.length; rIdx++) {
+          ranksArr.push(granularPlan.schedules[rIdx].rank);
+        }
+        selSpec.expression =
+          'var r=[' + ranksArr.join(',') + ']; var i=textIndex-1; var t=time-inPoint; ' +
+          targetHint +
+          'var s=r[i]*' + staggerSec.toFixed(4) + '+' + firstDelay.toFixed(4) + '; ' +
+          'var p=1 - Math.max(0, Math.min(1, (t-s)/' + Math.max(0.02, unitDur).toFixed(4) + ')); ' +
+          'p * 100;}';
+      }
     } else if (order === 'reverse') {
       selSpec.shape = 3; // Ramp Down
       selSpec.keys = [{ tSec: firstDelay, value: 100 }, { tSec: singleEnd, value: -100 }];

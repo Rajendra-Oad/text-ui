@@ -6,6 +6,7 @@
   var CATEGORIES = [
     { id: "all", label: "All" },
     { id: "saved", label: "Saved" },
+    { id: "morph", label: "Morph" },
     { id: "spring", label: "Elastic" },
     { id: "viral", label: "Punchy" },
     { id: "captions", label: "Captions" },
@@ -34,6 +35,48 @@
     "letter-wave",
     "flip-up",
   ];
+
+  var BROWSE_PREFS_KEY = "tmAnimBrowsePrefs";
+  var VALID_UNITS = { full: 1, letter: 1, word: 1, line: 1, sentence: 1, paragraph: 1, range: 1, keyword: 1 };
+  var VALID_DIRS = { up: 1, down: 1, left: 1, right: 1 };
+
+  function loadBrowsePrefs() {
+    try {
+      if (!global.localStorage) return;
+      var raw = global.localStorage.getItem(BROWSE_PREFS_KEY);
+      if (!raw) return;
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return;
+      if (obj.category && typeof obj.category === "string") {
+        for (var i = 0; i < CATEGORIES.length; i++) {
+          if (CATEGORIES[i].id === obj.category) {
+            state.category = obj.category;
+            break;
+          }
+        }
+      }
+      if (obj.targeting && VALID_UNITS[obj.targeting]) {
+        state.targeting = obj.targeting;
+      }
+      if (obj.direction && VALID_DIRS[obj.direction]) {
+        state.direction = obj.direction;
+      }
+    } catch (eLp) {}
+  }
+
+  function saveBrowsePrefs() {
+    try {
+      if (!global.localStorage) return;
+      global.localStorage.setItem(
+        BROWSE_PREFS_KEY,
+        JSON.stringify({
+          category: state.category,
+          targeting: state.targeting,
+          direction: state.direction,
+        }),
+      );
+    } catch (eSp) {}
+  }
 
   var state = {
     view: "all",
@@ -589,6 +632,152 @@
         btns[i].getAttribute("data-order") === ord,
       );
     }
+  }
+
+  function extractBrandStyleFromState() {
+    return {
+      fontFamily: state.fontFamily,
+      fontPs: state.fontPs,
+      fontPath: state.fontPath,
+      fontSize: Number(state.fontSize) || 64,
+      textBold: !!state.textBold,
+      textItalic: !!state.textItalic,
+      textUnderline: !!state.textUnderline,
+      textStrikethrough: !!state.textStrikethrough,
+      underlineMode: state.underlineMode || "full",
+      underlineThickness: Number(state.underlineThickness) || 2,
+      textCase: state.textCase || (state.textAllCaps ? "uppercase" : "original"),
+      textAllCaps: !!state.textAllCaps,
+      textColor: state.textColor || "#FFFFFF",
+      textCssColor: state.textCssColor || state.textColor || "#FFFFFF",
+      highlightColor: state.highlightColor || "#FFD400",
+      startColor: state.startColor || "#FFFFFF",
+      endColor: state.endColor || "#FFFFFF",
+      glowColor: state.glowColor || "#38BDF8",
+      flashColor: state.flashColor || "#FFFFFF",
+      boxColor: state.boxColor || "#2B82F6",
+      strokeEnabled: !!state.strokeEnabled,
+      textStrokeWidth: Number(state.textStrokeWidth) || 4,
+      textStrokeColor: state.textStrokeColor || "#000000",
+      shadowEnabled: !!state.shadowEnabled,
+      shadowOpacity: isFinite(Number(state.shadowOpacity)) ? Number(state.shadowOpacity) : 75,
+      shadowDistance: isFinite(Number(state.shadowDistance)) ? Number(state.shadowDistance) : 12,
+      shadowSoftness: isFinite(Number(state.shadowSoftness)) ? Number(state.shadowSoftness) : 18,
+      shadowColor: state.shadowColor || "#000000",
+    };
+  }
+
+  function applyBrandStyleToState(styleObj) {
+    if (!styleObj || typeof styleObj !== "object") return false;
+    // Intentionally touches ONLY font, colors, stroke, and shadow — never motion parameters.
+    if (styleObj.fontFamily !== undefined) {
+      state.fontFamily = String(styleObj.fontFamily || "system");
+      state.fontPs = String(styleObj.fontPs || "Arial-BoldMT");
+      state.fontPath = String(styleObj.fontPath || "");
+      markDesignDirty("fontFamily");
+    }
+    if (styleObj.fontSize !== undefined && isFinite(Number(styleObj.fontSize))) {
+      state.fontSize = Math.max(12, Math.min(240, Number(styleObj.fontSize)));
+      state.aeFontSize = state.fontSize;
+      markDesignDirty("fontSize");
+    }
+    var boolKeys = {
+      textBold: "bold",
+      textItalic: "italic",
+      textUnderline: "underline",
+      textStrikethrough: "strikethrough",
+    };
+    for (var bk in boolKeys) {
+      if (Object.prototype.hasOwnProperty.call(boolKeys, bk) && styleObj[bk] !== undefined) {
+        state[bk] = !!styleObj[bk];
+        markDesignDirty(boolKeys[bk]);
+      }
+    }
+    if (styleObj.underlineMode !== undefined) {
+      state.underlineMode = styleObj.underlineMode === "word" ? "word" : "full";
+      markDesignDirty("underlineMode");
+    }
+    if (styleObj.underlineThickness !== undefined && isFinite(Number(styleObj.underlineThickness))) {
+      state.underlineThickness = Math.max(1, Math.min(12, Number(styleObj.underlineThickness)));
+      markDesignDirty("underlineThickness");
+    }
+    if (styleObj.textCase !== undefined) {
+      state.textCase = String(styleObj.textCase || "original");
+      state.textAllCaps = state.textCase === "uppercase";
+      markDesignDirty("textCase");
+    }
+    if (styleObj.textColor !== undefined) {
+      state.textColor = String(styleObj.textColor || "#FFFFFF");
+      state.textCssColor = String(styleObj.textCssColor || state.textColor);
+      markDesignDirty("textColor");
+    }
+    if (styleObj.highlightColor !== undefined) state.highlightColor = String(styleObj.highlightColor);
+    if (styleObj.startColor !== undefined) state.startColor = String(styleObj.startColor);
+    if (styleObj.endColor !== undefined) state.endColor = String(styleObj.endColor);
+    if (styleObj.glowColor !== undefined) state.glowColor = String(styleObj.glowColor);
+    if (styleObj.flashColor !== undefined) state.flashColor = String(styleObj.flashColor);
+    if (styleObj.boxColor !== undefined) state.boxColor = String(styleObj.boxColor);
+    if (styleObj.strokeEnabled !== undefined) {
+      state.strokeEnabled = !!styleObj.strokeEnabled;
+      markDesignDirty("stroke");
+    }
+    if (styleObj.textStrokeWidth !== undefined && isFinite(Number(styleObj.textStrokeWidth))) {
+      state.textStrokeWidth = Math.max(0, Math.min(40, Number(styleObj.textStrokeWidth)));
+      markDesignDirty("stroke");
+    }
+    if (styleObj.textStrokeColor !== undefined) {
+      state.textStrokeColor = String(styleObj.textStrokeColor || "#000000");
+      markDesignDirty("stroke");
+    }
+    if (styleObj.shadowEnabled !== undefined) {
+      state.shadowEnabled = !!styleObj.shadowEnabled;
+      markDesignDirty("shadow");
+    }
+    if (styleObj.shadowOpacity !== undefined && isFinite(Number(styleObj.shadowOpacity))) {
+      state.shadowOpacity = Math.max(0, Math.min(100, Number(styleObj.shadowOpacity)));
+      markDesignDirty("shadow");
+    }
+    if (styleObj.shadowDistance !== undefined && isFinite(Number(styleObj.shadowDistance))) {
+      state.shadowDistance = Math.max(0, Math.min(200, Number(styleObj.shadowDistance)));
+      markDesignDirty("shadow");
+    }
+    if (styleObj.shadowSoftness !== undefined && isFinite(Number(styleObj.shadowSoftness))) {
+      state.shadowSoftness = Math.max(0, Math.min(200, Number(styleObj.shadowSoftness)));
+      markDesignDirty("shadow");
+    }
+    if (styleObj.shadowColor !== undefined) {
+      state.shadowColor = String(styleObj.shadowColor || "#000000");
+      markDesignDirty("shadow");
+    }
+    return true;
+  }
+
+  function syncBrandStylesDropdown(selectedId) {
+    var sel = document.getElementById("tm-brand-style-select");
+    var applyBtn = document.getElementById("tm-btn-brand-apply");
+    var delBtn = document.getElementById("tm-btn-brand-delete");
+    var list = (TM.presets && typeof TM.presets.getBrandStyles === "function")
+      ? TM.presets.getBrandStyles()
+      : [];
+    if (sel) {
+      var prev = selectedId !== undefined ? selectedId : (sel.value || "");
+      var html = '<option value="">Saved brand styles (' + list.length + ')</option>';
+      for (var i = 0; i < list.length; i++) {
+        var bs = list[i];
+        html +=
+          '<option value="' +
+          escapeHtml(bs.id) +
+          '">' +
+          escapeHtml(bs.name) +
+          "</option>";
+      }
+      sel.innerHTML = html;
+      var stillExists = list.some(function (b) { return b.id === prev; });
+      sel.value = stillExists ? prev : "";
+    }
+    var hasSel = !!(sel && sel.value);
+    if (applyBtn) applyBtn.disabled = !hasSel;
+    if (delBtn) delBtn.disabled = !hasSel;
   }
 
   function syncTextStyleUI() {
@@ -1187,6 +1376,10 @@
     var cust = document.getElementById("tm-customize-view");
     if (gal) gal.hidden = state.inspectorOpen;
     if (cust) cust.hidden = !state.inspectorOpen;
+    var shellEl = document.getElementById("tm-shell");
+    if (shellEl && shellEl.classList) {
+      shellEl.classList.toggle("is-editing", state.inspectorOpen);
+    }
     if (state.inspectorOpen) {
       syncCustTabsUI();
     }
@@ -1529,7 +1722,7 @@
       "tm-row-glow-fx": !!has.glowRadius || !!has.glowColor,
       "tm-row-kinetic-flash": !!has.kineticFlash || preset.id === "kinetic-flash",
       "tm-row-glitch": !!has.glitchIntensity || !!has.rgbSeparation,
-      "tm-row-intensity": !!has.intensity,
+      "tm-row-intensity": true,
       "tm-row-distance": !!has.distance,
       "tm-row-scale": !!has.scale,
       "tm-row-rotation": !!has.rotation,
@@ -1782,6 +1975,186 @@
     return copy;
   }
 
+  function renderMorphPanel(grid) {
+    var hostId = TM.host && TM.host.getHostId ? TM.host.getHostId() : "BROWSER";
+    var isAE = hostId === "AEFT";
+    var isPPRO = hostId === "PPRO";
+    var card = document.createElement("div");
+    card.className = "tm-settings-card tm-morph-card";
+    var stylesHtml =
+      '<option value="flip">Flip (fold &amp; reopen)</option>' +
+      '<option value="squash">Squash (stretch wide)</option>' +
+      '<option value="blur">Blur (blur &amp; fade)</option>' +
+      '<option value="scramble">Scramble (character offset)</option>' +
+      '<option value="weight">Weight (AE 26+ variable font)</option>';
+
+    var html =
+      '<div class="tm-section-hd">' +
+      '  <span class="tm-section-title">Letter Morph &amp; Swap</span>' +
+      '  <span class="tm-status-badge tm-chip-neutral">' +
+      (isAE ? "AEFT" : isPPRO ? "PPRO" : "Preview") +
+      "</span>" +
+      "</div>" +
+      '<div class="tm-note-wrap">Each letter animates in turn and swaps from Word A to Word B halfway through. Live panel preview is deferred until verified in After Effects.</div>' +
+      '<div class="tm-bar-row"><label class="tm-bar-label" for="tm-morph-style">Style</label><select id="tm-morph-style" class="tm-dark-select">' +
+      stylesHtml +
+      "</select></div>" +
+      '<div class="tm-morph-grid">' +
+      '  <label class="tm-io-col"><span class="tm-io-label">Word A</span><input id="tm-morph-word-a" class="tm-input" type="text" value="DESIGN" aria-label="Word A"/></label>' +
+      '  <label class="tm-io-col"><span class="tm-io-label">Word B</span><input id="tm-morph-word-b" class="tm-input" type="text" value="MOTION" aria-label="Word B"/></label>' +
+      "</div>" +
+      '<div class="tm-bar-row"><label class="tm-bar-label" for="tm-morph-font">Font PS</label><input id="tm-morph-font" class="tm-input" type="text" placeholder="Optional PostScript name (required for Weight)" aria-label="Font PostScript name"/></div>' +
+      '<div class="tm-morph-timing-row">' +
+      '  <label class="tm-io-col"><span class="tm-io-label">Start (s)</span><input id="tm-morph-start" class="tm-input" type="number" min="0" step="0.05" value="0.5"/></label>' +
+      '  <label class="tm-io-col"><span class="tm-io-label">Stagger (s)</span><input id="tm-morph-stagger" class="tm-input" type="number" min="0" step="0.01" value="0.08"/></label>' +
+      '  <label class="tm-io-col"><span class="tm-io-label">Length (s)</span><input id="tm-morph-length" class="tm-input" type="number" min="0.05" step="0.05" value="0.45"/></label>' +
+      "</div>";
+
+    if (isPPRO) {
+      html +=
+        '<div class="tm-bar-row"><label class="tm-bar-label" for="tm-morph-mogrt-select">MOGRT</label><select id="tm-morph-mogrt-select" class="tm-dark-select"><option value="">Loading exported Morph MOGRTs...</option></select></div>' +
+        '<div class="tm-morph-actions">' +
+        '  <button type="button" class="tm-btn tm-btn-sm primary" id="tm-btn-morph-import">Import &amp; Set Words</button>' +
+        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-btn-morph-set-words">Set Words</button>' +
+        "</div>";
+    } else {
+      html +=
+        '<div class="tm-morph-actions">' +
+        '  <button type="button" class="tm-btn tm-btn-sm primary" id="tm-btn-morph-create">' +
+        (isAE ? "Create &amp; Export MOGRT" : "Create (After Effects)") +
+        "</button>" +
+        "</div>";
+    }
+    html += '<div class="tm-note-wrap" id="tm-morph-status"></div>';
+    card.innerHTML = html;
+    grid.appendChild(card);
+
+    var styleSel = card.querySelector("#tm-morph-style");
+    var wordAInp = card.querySelector("#tm-morph-word-a");
+    var wordBInp = card.querySelector("#tm-morph-word-b");
+    var fontInp = card.querySelector("#tm-morph-font");
+    var startInp = card.querySelector("#tm-morph-start");
+    var staggerInp = card.querySelector("#tm-morph-stagger");
+    var lengthInp = card.querySelector("#tm-morph-length");
+    var statEl = card.querySelector("#tm-morph-status");
+
+    function readWords() {
+      return {
+        "Word A": String((wordAInp && wordAInp.value) || "DESIGN"),
+        "Word B": String((wordBInp && wordBInp.value) || "MOTION"),
+      };
+    }
+
+    var createBtn = card.querySelector("#tm-btn-morph-create");
+    if (createBtn) {
+      createBtn.addEventListener("click", function () {
+        if (!isAE) {
+          var msg = "Open in After Effects to create & export a Morph MOGRT.";
+          if (statEl) statEl.textContent = msg;
+          if (callbacks.onToast) callbacks.onToast(msg, true);
+          return;
+        }
+        var payload = {
+          style: styleSel ? styleSel.value : "flip",
+          wordA: (wordAInp && wordAInp.value) || "DESIGN",
+          wordB: (wordBInp && wordBInp.value) || "MOTION",
+          font: (fontInp && fontInp.value) || "",
+          timing: {
+            start: Number((startInp && startInp.value) || 0.5),
+            stagger: Number((staggerInp && staggerInp.value) || 0.08),
+            length: Number((lengthInp && lengthInp.value) || 0.45),
+          },
+          exportMogrt: true,
+        };
+        TM.host.callHost("ae_buildMorph", payload, function (res) {
+          if (!res || !res.ok) {
+            var errMsg = (res && res.message) || "Failed to build Morph comp.";
+            if (statEl) statEl.textContent = errMsg;
+            if (callbacks.onToast) callbacks.onToast(errMsg, true);
+            return;
+          }
+          var okMsg = res.exported
+            ? "Created " + res.compName + " and exported Morph MOGRT."
+            : "Created " + res.compName + " in After Effects.";
+          if (statEl) statEl.textContent = okMsg;
+          if (callbacks.onToast) callbacks.onToast(okMsg, false);
+        });
+      });
+    }
+
+    var mogrtSel = card.querySelector("#tm-morph-mogrt-select");
+    if (isPPRO && mogrtSel) {
+      TM.host.callHost("tmGetLibraryPath", undefined, function (libRes) {
+        var list = [];
+        if (libRes && libRes.ok && libRes.path && global.cep && global.cep.fs && typeof global.cep.fs.readFile === "function") {
+          try {
+            var rd = global.cep.fs.readFile(libRes.path + "/index.json");
+            if (rd && rd.err === 0 && rd.data) {
+              var parsed = JSON.parse(rd.data);
+              var allT = (parsed && parsed.templates) || [];
+              for (var ti = 0; ti < allT.length; ti++) {
+                if (allT[ti] && (allT[ti].category === "morph" || /morph/i.test(String(allT[ti].name || "")))) {
+                  list.push(allT[ti]);
+                }
+              }
+            }
+          } catch (eRd) {}
+        }
+        if (!list.length) {
+          mogrtSel.innerHTML = '<option value="">No Morph MOGRTs exported yet</option>';
+          if (statEl) statEl.textContent = "Export a Morph MOGRT from After Effects first.";
+          return;
+        }
+        var opts = "";
+        for (var oi = 0; oi < list.length; oi++) {
+          opts += '<option value="' + escapeHtml(list[oi].file) + '">' + escapeHtml(list[oi].name) + "</option>";
+        }
+        mogrtSel.innerHTML = opts;
+      });
+    }
+
+    var impBtn = card.querySelector("#tm-btn-morph-import");
+    if (impBtn && mogrtSel) {
+      impBtn.addEventListener("click", function () {
+        var file = mogrtSel.value;
+        if (!file) {
+          if (callbacks.onToast) callbacks.onToast("Export a Morph MOGRT from After Effects first.", true);
+          return;
+        }
+        TM.host.callHost("tmImportTemplate", { file: file }, function (impRes) {
+          if (!impRes || !impRes.ok) {
+            var errMsg = (impRes && impRes.message) || "MOGRT import failed.";
+            if (statEl) statEl.textContent = errMsg;
+            if (callbacks.onToast) callbacks.onToast(errMsg, true);
+            return;
+          }
+          TM.host.callHost("tmSetTemplateParams", { values: readWords() }, function (setRes) {
+            var msg =
+              setRes && setRes.ok
+                ? "Imported " + (impRes.clip || file) + " and set Word A / Word B."
+                : "Imported " + (impRes.clip || file) + " — select it on the timeline and click Set Words.";
+            if (statEl) statEl.textContent = msg;
+            if (callbacks.onToast) callbacks.onToast(msg, false);
+          });
+        });
+      });
+    }
+
+    var setWordsBtn = card.querySelector("#tm-btn-morph-set-words");
+    if (setWordsBtn) {
+      setWordsBtn.addEventListener("click", function () {
+        TM.host.callHost("tmSetTemplateParams", { values: readWords() }, function (setRes) {
+          var msg =
+            setRes && setRes.ok
+              ? "Updated Word A / Word B on selected Morph MOGRT."
+              : (setRes && setRes.message) || "Select the Morph MOGRT clip first.";
+          if (statEl) statEl.textContent = msg;
+          if (callbacks.onToast) callbacks.onToast(msg, !(setRes && setRes.ok));
+        });
+      });
+    }
+  }
+
   function renderCards() {
     var grid = document.getElementById("tm-anim-grid");
     if (!grid) return;
@@ -1799,6 +2172,10 @@
     if (TM.preview && TM.preview.stopAllCardGlyphs)
       TM.preview.stopAllCardGlyphs();
     grid.innerHTML = "";
+    if (state.category === "morph" && document.createElement) {
+      renderMorphPanel(grid);
+      return;
+    }
     if (state.category === "saved" && document.createElement) {
       var ioRow = document.createElement("div");
       ioRow.className = "tm-saved-io-row";
@@ -1823,10 +2200,28 @@
       ioFile.addEventListener("change", function () {
         if (TM.presets && typeof TM.presets.triggerImportFile === "function") {
           TM.presets.triggerImportFile(ioFile, function (res) {
+            if (res && res.ok && res.settingsImported) {
+              var importedPrefs = loadBrowsePrefs();
+              if (importedPrefs.category) state.category = importedPrefs.category;
+              if (importedPrefs.targeting) state.targeting = importedPrefs.targeting;
+              if (importedPrefs.direction) state.direction = importedPrefs.direction;
+              var catSelEl = document.getElementById("tm-cat-select");
+              if (catSelEl && importedPrefs.category) catSelEl.value = importedPrefs.category;
+              var dirSelEl = document.getElementById("tm-ctrl-dir");
+              if (dirSelEl && importedPrefs.direction) dirSelEl.value = importedPrefs.direction;
+              syncUnitSegUI();
+              syncBrandStylesDropdown();
+            }
             renderCards();
             callbacks.onToast(
               res && res.ok
-                ? "Imported " + res.imported + " preset(s)."
+                ? "Imported " +
+                    res.imported +
+                    " preset(s), " +
+                    (res.favoritesImported || 0) +
+                    " favorite(s), " +
+                    (res.settingsImported || 0) +
+                    " setting(s)."
                 : (res && res.message) || "Import failed",
               !(res && res.ok),
             );
@@ -1834,12 +2229,16 @@
         }
       });
       ioExp.addEventListener("click", function () {
-        if (!saved.length) {
-          callbacks.onToast("No saved presets to export yet.", true);
-          return;
-        }
         TM.presets.exportPresetsToFile(function (out) {
-          callbacks.onToast("Exported " + out.count + " saved preset(s) JSON.");
+          callbacks.onToast(
+            "Exported backup: " +
+              out.count +
+              " preset(s), " +
+              (out.favoritesCount || 0) +
+              " favorite(s), " +
+              (out.settingsCount || 0) +
+              " setting(s).",
+          );
         });
       });
       ioRow.appendChild(ioFile);
@@ -1904,14 +2303,19 @@
           : p.hosts
             ? p.hosts[0]
             : "";
-      if (!isAeOnly && p.pluginStrategies && p.pluginStrategies.length) {
+      var requiresPlugin =
+        !isAeOnly &&
+        p.pluginStrategies &&
+        p.pluginStrategies.length > 0 &&
+        (!p.nativeFallback || p.nativeFallback.supported === false);
+      if (requiresPlugin) {
         var firstSuite = p.pluginStrategies[0].suite;
         tagLabel =
           firstSuite === "sapphire"
-            ? "Sapphire"
+            ? "Needs Sapphire"
             : firstSuite === "continuum"
-              ? "Continuum"
-              : "Plugin";
+              ? "Needs Continuum"
+              : "Needs Plugin";
       }
       var tagHtml = tagLabel
         ? '<span class="tm-card-host-tag' +
@@ -2024,10 +2428,70 @@
           selectPresetObj(preset, true);
         });
         cardEl.addEventListener("keydown", function (ev) {
-          if ((ev.key === "Enter" || ev.key === " ") && ev.target === cardEl) {
+          if (ev.target !== cardEl) return;
+          var key = ev.key;
+          if (key === "Enter") {
             ev.preventDefault();
             if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
             selectPresetObj(preset, true);
+            var applyBtn = document.getElementById("tm-btn-apply");
+            if (applyBtn && !applyBtn.disabled && typeof applyBtn.click === "function") {
+              applyBtn.click();
+            }
+            return;
+          }
+          if (key === " ") {
+            ev.preventDefault();
+            if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
+            selectPresetObj(preset, true);
+            return;
+          }
+          if (
+            key === "ArrowRight" ||
+            key === "ArrowLeft" ||
+            key === "ArrowDown" ||
+            key === "ArrowUp" ||
+            key === "Home" ||
+            key === "End"
+          ) {
+            var parentGrid = document.getElementById("tm-anim-grid");
+            if (!parentGrid || !parentGrid.children) return;
+            var cards = [];
+            for (var ci = 0; ci < parentGrid.children.length; ci++) {
+              var ch = parentGrid.children[ci];
+              if (ch && ch.getAttribute && ch.getAttribute("data-id")) {
+                cards.push(ch);
+              }
+            }
+            var curIdx = cards.indexOf(cardEl);
+            if (curIdx === -1 || !cards.length) return;
+            ev.preventDefault();
+            var cols = 1;
+            if (cards.length > 1 && cards[0].offsetTop !== undefined) {
+              var firstTop = cards[0].offsetTop;
+              var sameRow = 0;
+              for (var rci = 0; rci < cards.length; rci++) {
+                if (cards[rci].offsetTop === firstTop) sameRow++;
+                else break;
+              }
+              if (sameRow > 1) cols = sameRow;
+            }
+            var nextIdx = curIdx;
+            if (key === "ArrowRight") nextIdx = Math.min(cards.length - 1, curIdx + 1);
+            else if (key === "ArrowLeft") nextIdx = Math.max(0, curIdx - 1);
+            else if (key === "ArrowDown") nextIdx = Math.min(cards.length - 1, curIdx + cols);
+            else if (key === "ArrowUp") nextIdx = Math.max(0, curIdx - cols);
+            else if (key === "Home") nextIdx = 0;
+            else if (key === "End") nextIdx = cards.length - 1;
+            var targetCard = cards[nextIdx];
+            if (targetCard && targetCard !== cardEl) {
+              if (typeof targetCard.focus === "function") targetCard.focus();
+              var nextPreset = findPreset(targetCard.getAttribute("data-id"));
+              if (nextPreset) {
+                if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
+                selectPresetObj(nextPreset, true);
+              }
+            }
           }
         });
       })(p, card, favBtn, delBtn);
@@ -2039,10 +2503,34 @@
       var emptyMsg = document.createElement("div");
       emptyMsg.className = "tm-empty";
       emptyMsg.style.gridColumn = "1/-1";
-      emptyMsg.textContent =
-        state.category === "saved"
-          ? "Star a preset to keep it here"
-          : "No animations match this filter.";
+      if (state.category === "saved" && !state.query) {
+        emptyMsg.textContent = "Star a preset to keep it here";
+      } else {
+        emptyMsg.textContent = "No results ";
+        if (state.query || state.category !== "all") {
+          var clearBtn = document.createElement("button");
+          clearBtn.type = "button";
+          clearBtn.className = "tm-btn tm-btn-sm";
+          clearBtn.id = "tm-btn-empty-clear";
+          clearBtn.textContent = "Clear search";
+          clearBtn.style.marginTop = "8px";
+          clearBtn.addEventListener("click", function () {
+            state.query = "";
+            state.searchOpen = false;
+            var sInp = document.getElementById("tm-anim-search");
+            if (sInp) sInp.value = "";
+            var sClose = document.getElementById("tm-btn-search-close");
+            if (sClose) sClose.hidden = true;
+            renderCards();
+            if (sInp && typeof sInp.focus === "function") sInp.focus();
+          });
+          if (typeof document.createElement === "function") {
+            var br = document.createElement("br");
+            emptyMsg.appendChild(br);
+          }
+          emptyMsg.appendChild(clearBtn);
+        }
+      }
       grid.appendChild(emptyMsg);
     }
   }
@@ -2404,6 +2892,8 @@
     syncPair("tm-ctrl-scale", "tm-ctrl-scale-num", state.scale);
     syncPair("tm-ctrl-rotation", "tm-ctrl-rotation-num", state.rotation);
     syncPair("tm-ctrl-tracking", "tm-ctrl-tracking-num", state.tracking);
+    var inSel = document.getElementById("tm-ctrl-in-preset");
+    if (inSel) inSel.value = state.selectedId || "";
     var outSel = document.getElementById("tm-ctrl-out-preset");
     if (outSel) outSel.value = state.outPresetId || "";
     var loopSel = document.getElementById("tm-ctrl-loop-preset");
@@ -2850,10 +3340,19 @@
     }
 
     var allBuilt = TM.presets.getBuiltInAnimations(hostId);
+    var inOpts = "";
     var outOpts = '<option value="">Mirror Current (Auto Out)</option>';
     var loopOpts = '<option value="">None (Hold Static)</option>';
     for (var oi = 0; oi < allBuilt.length; oi++) {
       var bp = allBuilt[oi];
+      if (!bp.isAEBuilder && (!bp.phases || bp.phases.indexOf("in") !== -1 || bp.phases.indexOf("in-out") !== -1)) {
+        inOpts +=
+          '<option value="' +
+          escapeHtml(bp.id) +
+          '">' +
+          escapeHtml(bp.name) +
+          "</option>";
+      }
       if (bp.phases && bp.phases.indexOf("out") !== -1 && !bp.isAEBuilder) {
         outOpts +=
           '<option value="' +
@@ -2934,7 +3433,7 @@
       '  <div class="tm-inline-save-box" id="tm-inline-save-box" hidden>' +
       '    <input id="tm-save-preset-name" class="tm-input" type="text" placeholder="Preset name..." aria-label="Custom preset name"/>' +
       '    <button type="button" class="tm-btn primary tm-btn-sm" id="tm-btn-confirm-save">Save</button>' +
-      '    <button type="button" class="tm-btn tm-btn-sm" id="tm-btn-cancel-save" aria-label="Cancel save">&times;</button>' +
+      '    <button type="button" class="tm-btn tm-btn-sm" id="tm-btn-cancel-save" title="Cancel save" aria-label="Cancel save">&times;</button>' +
       "  </div>" +
       '  <div class="tm-cust-tabs" id="tm-cust-tabs" role="tablist" aria-label="Customize inspector sections">' +
       '    <button type="button" id="tm-cust-tab-motion" class="active" data-cust-tab="motion" role="tab" aria-selected="true">Motion</button>' +
@@ -3054,8 +3553,8 @@
         "tm-row-intensity",
         "Intensity",
         "tm-ctrl-intensity",
-        20,
-        300,
+        0,
+        200,
         5,
         state.intensity,
       ) +
@@ -3276,9 +3775,20 @@
         state.rgbSeparation,
       ) +
       "      </div>" +
-      '      <div class="tm-bar-row" id="tm-row-out-preset"><span class="tm-bar-label">Exit Preset</span><select id="tm-ctrl-out-preset" class="tm-dark-select">' +
+      '      <div class="tm-io-pair-grid" id="tm-row-out-preset">' +
+      '        <div class="tm-io-col">' +
+      '          <span class="tm-io-label">In Preset</span>' +
+      '          <select id="tm-ctrl-in-preset" class="tm-dark-select" aria-label="In Preset">' +
+      inOpts +
+      "</select>" +
+      "        </div>" +
+      '        <div class="tm-io-col">' +
+      '          <span class="tm-io-label">Out Preset</span>' +
+      '          <select id="tm-ctrl-out-preset" class="tm-dark-select" aria-label="Out Preset">' +
       outOpts +
-      "</select></div>" +
+      "</select>" +
+      "        </div>" +
+      "      </div>" +
       '      <div class="tm-bar-row" id="tm-row-loop-preset"><span class="tm-bar-label">Hold Loop</span><select id="tm-ctrl-loop-preset" class="tm-dark-select">' +
       loopOpts +
       "</select></div>" +
@@ -3334,9 +3844,10 @@
       '        <button type="button" data-interp="continuous">Continuous</button>' +
       "      </div>" +
       "    </div>" +
+      '    <div class="tm-io-pair-grid">' +
       barSliderRow(
         "tm-row-in-dur",
-        "In Duration",
+        "In Dur",
         "tm-ctrl-in-dur",
         0.1,
         3.0,
@@ -3345,13 +3856,14 @@
       ) +
       barSliderRow(
         "tm-row-out-dur",
-        "Out Duration",
+        "Out Dur",
         "tm-ctrl-out-dur",
         0.1,
         3.0,
         0.05,
         Math.min(3.0, state.outDuration),
       ) +
+      "    </div>" +
       barSliderRow(
         "tm-row-kf-ease",
         "Ease Pull",
@@ -3528,6 +4040,19 @@
       "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-style" hidden>' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Brand Styles</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-brand-styles-card">' +
+      '    <div class="tm-brand-style-row">' +
+      '      <select id="tm-brand-style-select" class="tm-dark-select" aria-label="Saved brand styles"><option value="">Saved brand styles (0)</option></select>' +
+      '      <button type="button" class="tm-btn tm-btn-sm primary" id="tm-btn-brand-apply" disabled title="Apply font, colors, stroke, and shadow without changing motion">Apply</button>' +
+      '      <button type="button" class="tm-btn tm-btn-sm" id="tm-btn-brand-delete" disabled title="Delete selected brand style" aria-label="Delete selected brand style">&times;</button>' +
+      "    </div>" +
+      '    <div class="tm-brand-style-save-row">' +
+      '      <input id="tm-brand-style-name" class="tm-input" type="text" placeholder="Save font, colors &amp; stroke as..." aria-label="Brand style name" maxlength="48"/>' +
+      '      <button type="button" class="tm-btn tm-btn-sm" id="tm-btn-brand-save" title="Save current font, colors, stroke, and shadow separately from motion">Save Style</button>' +
+      "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
       '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Font</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-text-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-font-family">' +
@@ -3885,7 +4410,7 @@
       "      </button>" +
       '      <div class="tm-toggle-card-body" id="tm-caption-timings-body" hidden>' +
       '        <div class="tm-form-row"><textarea id="tm-ctrl-caption-raw" class="tm-input" rows="2" placeholder="Paste word JSON or SRT cues..." style="height:44px;resize:vertical;width:100%"></textarea></div>' +
-      '        <div class="tm-form-row"><label class="tm-micro-lbl" style="display:flex;align-items:center;gap:4px;flex:1 1 auto"><input id="tm-ctrl-caption-est" type="checkbox"/>Estimate SRT Words</label><input id="tm-ctrl-caption-file" type="file" accept=".srt,.json,.txt" hidden/><button type="button" class="tm-btn tm-btn-sm" id="tm-btn-load-caption-file">File</button><button type="button" class="tm-btn tm-btn-sm primary" id="tm-btn-parse-captions">Parse</button><button type="button" class="tm-btn tm-btn-sm" id="tm-btn-clear-captions">Clear</button></div>' +
+      '        <div class="tm-form-row" style="flex-wrap:wrap;gap:4px"><label class="tm-micro-lbl" style="display:flex;align-items:center;gap:4px;flex:1 1 auto"><input id="tm-ctrl-caption-est" type="checkbox"/>Estimate SRT Words</label><input id="tm-ctrl-caption-file" type="file" accept=".srt,.json,.txt" hidden/><button type="button" class="tm-btn tm-btn-sm" id="tm-btn-sync-markers" title="Sync word start times to sequence or comp markers">Sync Markers</button><button type="button" class="tm-btn tm-btn-sm" id="tm-btn-load-caption-file">File</button><button type="button" class="tm-btn tm-btn-sm primary" id="tm-btn-parse-captions">Parse</button><button type="button" class="tm-btn tm-btn-sm" id="tm-btn-clear-captions">Clear</button></div>' +
       '        <div class="tm-note-wrap" id="tm-caption-status">No word timings loaded.</div>' +
       "      </div>" +
       "    </div>" +
@@ -4357,6 +4882,7 @@
     },
     mount: function (container, opts) {
       rootEl = container;
+      loadBrowsePrefs();
       initCustomSelectMenus();
       if (TM.preview && TM.preview.stopAllCardGlyphs)
         TM.preview.stopAllCardGlyphs();
@@ -4425,8 +4951,10 @@
 
       var catSelect = document.getElementById("tm-cat-select");
       if (catSelect) {
+        catSelect.value = state.category || "all";
         catSelect.addEventListener("change", function () {
           state.category = catSelect.value || "all";
+          saveBrowsePrefs();
           renderCards();
         });
       }
@@ -4642,6 +5170,72 @@
       var mbChk = document.getElementById("tm-toggle-motionblur");
       var ulOptsInit = document.getElementById("tm-underline-opts");
       if (ulOptsInit) ulOptsInit.hidden = !state.textUnderline;
+
+      var brandSel = document.getElementById("tm-brand-style-select");
+      var brandApplyBtn = document.getElementById("tm-btn-brand-apply");
+      var brandDelBtn = document.getElementById("tm-btn-brand-delete");
+      var brandNameInp = document.getElementById("tm-brand-style-name");
+      var brandSaveBtn = document.getElementById("tm-btn-brand-save");
+      syncBrandStylesDropdown();
+      if (brandSel) {
+        brandSel.addEventListener("change", function () {
+          var hasVal = !!brandSel.value;
+          if (brandApplyBtn) brandApplyBtn.disabled = !hasVal;
+          if (brandDelBtn) brandDelBtn.disabled = !hasVal;
+        });
+      }
+      if (brandSaveBtn && brandNameInp) {
+        brandSaveBtn.addEventListener("click", function () {
+          var nm = String(brandNameInp.value || "").trim();
+          if (!nm) {
+            if (callbacks.onToast) callbacks.onToast("Enter a brand style name first.", true);
+            return;
+          }
+          if (!TM.presets || typeof TM.presets.saveBrandStyle !== "function") return;
+          var savedStyle = TM.presets.saveBrandStyle(nm, extractBrandStyleFromState());
+          if (!savedStyle) return;
+          brandNameInp.value = "";
+          syncBrandStylesDropdown(savedStyle.id);
+          if (callbacks.onToast) {
+            callbacks.onToast('Saved brand style "' + savedStyle.name + '" (motion untouched).', false);
+          }
+        });
+      }
+      if (brandApplyBtn && brandSel) {
+        brandApplyBtn.addEventListener("click", function () {
+          var id = brandSel.value;
+          if (!id || !TM.presets || typeof TM.presets.getBrandStyles !== "function") return;
+          var allBrands = TM.presets.getBrandStyles();
+          var found = null;
+          for (var bi = 0; bi < allBrands.length; bi++) {
+            if (allBrands[bi] && allBrands[bi].id === id) { found = allBrands[bi]; break; }
+          }
+          if (!found || !applyBrandStyleToState(found.style)) return;
+          var ffSel = document.getElementById("tm-ctrl-font-family");
+          if (ffSel) ffSel.value = state.fontFamily || "system";
+          syncPair("tm-ctrl-font-size", null, state.fontSize);
+          var strokeBodyEl = document.getElementById("tm-stroke-body");
+          if (strokeBodyEl) strokeBodyEl.hidden = !state.strokeEnabled;
+          var shadowBodyEl = document.getElementById("tm-shadow-body");
+          if (shadowBodyEl) shadowBodyEl.hidden = !state.shadowEnabled;
+          syncTextStyleUI();
+          syncContextualControls(findPreset(state.selectedId));
+          pushDesignLive();
+          updateStage();
+          if (callbacks.onToast) {
+            callbacks.onToast('Applied brand style "' + found.name + '" to current preset.', false);
+          }
+        });
+      }
+      if (brandDelBtn && brandSel) {
+        brandDelBtn.addEventListener("click", function () {
+          var id = brandSel.value;
+          if (!id || !TM.presets || typeof TM.presets.deleteBrandStyle !== "function") return;
+          TM.presets.deleteBrandStyle(id);
+          syncBrandStylesDropdown("");
+          if (callbacks.onToast) callbacks.onToast("Deleted brand style.", false);
+        });
+      }
 
       var fontFamilySel = document.getElementById("tm-ctrl-font-family");
       if (fontFamilySel) {
@@ -5154,6 +5748,7 @@
           var nextTarget = b.getAttribute("data-target");
           state.targeting =
             state.targeting === nextTarget ? "full" : nextTarget;
+          saveBrowsePrefs();
           if (
             TM.segmentation &&
             typeof TM.segmentation.segment === "function"
@@ -5197,6 +5792,7 @@
           var b = ev.target.closest ? ev.target.closest("button") : null;
           if (!b) return;
           state.targeting = b.getAttribute("data-target");
+          saveBrowsePrefs();
           var tBtns = document.querySelectorAll("#tm-target-seg button");
           for (var i = 0; i < tBtns.length; i++)
             tBtns[i].classList.remove("active");
@@ -5310,6 +5906,63 @@
           scheduleStageUpdate();
         },
       );
+
+      var syncMarkersBtn = document.getElementById("tm-btn-sync-markers");
+      if (syncMarkersBtn) {
+        syncMarkersBtn.addEventListener("click", function () {
+          var statEl = document.getElementById("tm-caption-status");
+          if (!TM.host || !TM.host.isCEP || !TM.host.isCEP()) {
+            var offlineMsg = "Open in Premiere / AE to sync sequence markers.";
+            if (statEl) statEl.textContent = offlineMsg;
+            if (TM.ui.onToast) TM.ui.onToast(offlineMsg, true);
+            return;
+          }
+          TM.host.callHost("tmGetMarkers", {}, function (res) {
+            if (!res || !res.ok || !res.markers || !res.markers.length) {
+              var emptyMsg = (res && res.message) || "No sequence/comp markers found.";
+              if (statEl) statEl.textContent = emptyMsg;
+              if (TM.ui.onToast) TM.ui.onToast(emptyMsg, true);
+              return;
+            }
+            var txtInp = document.getElementById("tm-preview-text");
+            var curTxt = txtInp && txtInp.value ? String(txtInp.value).trim() : "";
+            var sampleTxt = curTxt || "Make it pop";
+            var selState = TM.selection && TM.selection.getState ? TM.selection.getState() : {};
+            var fps = selState && selState.fps ? Number(selState.fps) : 30;
+            var synced = TM.captionTiming && TM.captionTiming.fromMarkers
+              ? TM.captionTiming.fromMarkers(res.markers, res.clipStartSec, sampleTxt, {
+                  fps: fps,
+                  unitDuration: state.duration,
+                })
+              : null;
+            if (!synced || !synced.hasWordTimings) {
+              var failMsg = (synced && synced.warning) || "No markers at or after clip start.";
+              if (statEl) statEl.textContent = failMsg;
+              if (TM.ui.onToast) TM.ui.onToast(failMsg, true);
+              return;
+            }
+            state.captionTimings = synced;
+            if (state.targeting === "full") {
+              state.targeting = "word";
+              syncUnitSegUI();
+              syncContextualControls(findPreset(state.selectedId));
+            }
+            var okMsg =
+              "Synced " +
+              synced.matchedCount +
+              "/" +
+              synced.wordCount +
+              " word(s) to markers @ " +
+              Number(synced.fps).toFixed(2).replace(/\.00$/, "") +
+              "fps" +
+              (synced.matchedCount < synced.wordCount ? " (remaining estimated)." : ".");
+            if (statEl) statEl.textContent = okMsg;
+            if (TM.ui.onToast) TM.ui.onToast(okMsg, false);
+            syncCaptionsUI();
+            updateStage();
+          });
+        });
+      }
 
       var loadCapFileBtn = document.getElementById("tm-btn-load-caption-file");
       var capFileInput = document.getElementById("tm-ctrl-caption-file");
@@ -5607,8 +6260,25 @@
       bindRangePair("tm-ctrl-scale", "tm-ctrl-scale-num", "scale");
       bindRangePair("tm-ctrl-rotation", "tm-ctrl-rotation-num", "rotation");
       bindRangePair("tm-ctrl-tracking", "tm-ctrl-tracking-num", "tracking");
+      var inPresetSel = document.getElementById("tm-ctrl-in-preset");
       var outPresetSel = document.getElementById("tm-ctrl-out-preset");
       var loopPresetSel = document.getElementById("tm-ctrl-loop-preset");
+      if (inPresetSel)
+        inPresetSel.addEventListener("change", function () {
+          var nextP = findPreset(this.value);
+          if (!nextP) return;
+          var keepOut = state.outPresetId;
+          var keepInDur = state.inDuration;
+          var keepOutDur = state.outDuration;
+          var keepPhase = state.phase;
+          selectPresetObj(nextP, true);
+          state.outPresetId = keepOut;
+          state.inDuration = keepInDur;
+          state.outDuration = keepOutDur;
+          state.phase = keepPhase;
+          syncControlsFromState();
+          updateStage();
+        });
       if (outPresetSel)
         outPresetSel.addEventListener("change", function () {
           state.outPresetId = this.value;
@@ -5687,8 +6357,10 @@
       }
       var dirEl = document.getElementById("tm-ctrl-dir");
       if (dirEl) {
+        dirEl.value = state.direction || "up";
         dirEl.addEventListener("change", function () {
           state.direction = this.value;
+          saveBrowsePrefs();
           updateStage();
         });
       }
@@ -6234,20 +6906,18 @@
             callbacks.onToast((res && res.message) || "Apply failed", true);
             return;
           }
-          var noun = TM.host.getHostId() === "AEFT" ? "layer(s)" : "clip(s)";
+          var appliedCount = Number(res.applied) || 0;
+          var noun =
+            TM.host.getHostId() === "AEFT"
+              ? appliedCount === 1
+                ? "layer"
+                : "layers"
+              : appliedCount === 1
+                ? "clip"
+                : "clips";
           var msg = res.layerName
             ? 'Built AE layer "' + res.layerName + '"'
-            : 'Applied "' +
-              base.name +
-              '" to ' +
-              res.applied +
-              " " +
-              noun +
-              " (" +
-              (res.keyframeCount || 0) +
-              " keys @ " +
-              (res.fps || 30) +
-              "fps)";
+            : "Applied " + base.name + " to " + appliedCount + " " + noun;
           if (res.failed) {
             msg += " — " + res.failed + " failed";
           } else if (res.skippedAudio) {

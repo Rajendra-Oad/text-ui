@@ -369,6 +369,7 @@
       delBtn.className = "tm-btn tm-btn-sm tm-sfx-del-btn";
       delBtn.textContent = "×";
       delBtn.title = "Delete sound preset";
+      delBtn.setAttribute("aria-label", "Delete sound preset " + (preset.name || idx + 1));
       delBtn.addEventListener("click", function () {
         var next = loadSavedPresets();
         next.splice(idx, 1);

@@ -1600,7 +1600,47 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
       if (aeAnimPlan.extraActions && aeAnimPlan.extraActions.length) {
         for (var exi = 0; exi < aeAnimPlan.extraActions.length; exi++) {
           var act = aeAnimPlan.extraActions[exi];
-          if (act.kind === "sourceTextExpression" && srcDocProp) {
+          if (act.kind === "countUpExpression" && srcDocProp) {
+            if (srcExprSnap && srcExprSnap.prevExpr && mode !== "replace") {
+              throw new Error(
+                "EXPRESSION_CONFLICT: Source Text already has a user expression. Use Replace mode to overwrite."
+              );
+            }
+            var cuExpr =
+              "var orig = String(value);\n" +
+              "var t = Math.max(0, time - inPoint);\n" +
+              "var d = " +
+              Number(act.delaySec || 0).toFixed(4) +
+              ";\n" +
+              "var dur = Math.max(0.05, " +
+              Number(act.durationSec || 1.2).toFixed(4) +
+              ");\n" +
+              "var lin = Math.max(0, Math.min(1, (t - d) / dur));\n" +
+              "var p = 1 - Math.pow(1 - lin, 3);\n" +
+              "orig.replace(/-?\\d[\\d,]*(?:\\.\\d+)?/g, function (m) {\n" +
+              "  var hasComma = m.indexOf(',') !== -1;\n" +
+              "  var dot = m.indexOf('.');\n" +
+              "  var dec = dot !== -1 ? (m.length - dot - 1) : 0;\n" +
+              "  var target = parseFloat(m.replace(/,/g, ''));\n" +
+              "  if (!isFinite(target)) return m;\n" +
+              "  var val = target * p;\n" +
+              "  var out = dec > 0 ? val.toFixed(dec) : String(Math.round(val));\n" +
+              "  if (hasComma) {\n" +
+              "    var parts = out.split('.');\n" +
+              "    parts[0] = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');\n" +
+              "    out = parts.join('.');\n" +
+              "  }\n" +
+              "  return out;\n" +
+              "});";
+            srcDocProp.expression = cuExpr;
+            if (!srcDocProp.expression) {
+              throw new Error(
+                "EXPRESSION_VERIFY_FAILED: Count-up Source Text expression did not persist."
+              );
+            }
+            animated.push("sourceText.countUpExpression");
+            keyCount += 1;
+          } else if (act.kind === "sourceTextExpression" && srcDocProp) {
             if (srcExprSnap && srcExprSnap.prevExpr && mode !== "replace") {
               throw new Error(
                 "EXPRESSION_CONFLICT: Source Text already has a user expression. Use Replace mode to overwrite."
@@ -3226,6 +3266,62 @@ function tmAEBuild(payloadStr) {
   }
 }
 
+TMAE.exportCompAsMogrt = function (comp, opts) {
+  opts = opts || {};
+  var tplName = String(opts.name || comp.name || "Tyvani Template");
+  var tplId = String(
+    opts.id ||
+      tplName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") ||
+      "tpl-" + new Date().getTime()
+  );
+  var category = String(opts.category || "letter");
+  var paramsMeta = opts.paramsMeta || [];
+  comp.motionGraphicsTemplateName = tplName;
+  var outPath = TMAE.libraryPath() + "/" + tplId + ".mogrt";
+  var ok = comp.exportAsMotionGraphicsTemplate(true, outPath);
+  if (!ok) {
+    return { ok: false, code: "EXPORT_FALSE", message: "exportAsMotionGraphicsTemplate returned false." };
+  }
+  var previewName = "";
+  if (typeof comp.saveFrameToPng === "function") {
+    try {
+      var pngPath = TMAE.libraryPath() + "/" + tplId + ".png";
+      var pngFile = new File(pngPath);
+      var sampleTime = Math.min(
+        comp.duration,
+        opts.sampleTime !== undefined ? Number(opts.sampleTime) : (comp.time + (Number(opts.duration) || 0.8) * 0.6)
+      );
+      comp.saveFrameToPng(sampleTime, pngFile);
+      if (pngFile.exists) {
+        previewName = tplId + ".png";
+      }
+    } catch (ePng) {}
+  }
+  var idx = TMAE.readIndex();
+  var entry = {
+    id: tplId,
+    name: tplName,
+    category: category,
+    file: tplId + ".mogrt",
+    preview: previewName,
+    builtWith: { app: "AEFT", version: String(app.version || "23.x") },
+    params: paramsMeta
+  };
+  var replaced = false;
+  for (var j = 0; j < idx.templates.length; j++) {
+    if (idx.templates[j].id === tplId) {
+      idx.templates[j] = entry;
+      replaced = true;
+      break;
+    }
+  }
+  if (!replaced) {
+    idx.templates.push(entry);
+  }
+  TMAE.writeIndex(idx);
+  return { ok: true, file: outPath, indexEntry: entry };
+};
+
 function tmAEExportTemplate(payloadStr) {
   try {
     var opts = tmJsonParse(payloadStr || "{}");
@@ -3283,55 +3379,17 @@ function tmAEExportTemplate(payloadStr) {
             });
         }
       }
-      comp.motionGraphicsTemplateName = tplName;
-      var outPath = TMAE.libraryPath() + "/" + tplId + ".mogrt";
-      var ok = comp.exportAsMotionGraphicsTemplate(true, outPath);
-      if (!ok) {
-        return tmErr(
-          "exportAsMotionGraphicsTemplate returned false.",
-          "EXPORT_FALSE"
-        );
-      }
-
-      var previewName = "";
-      if (typeof comp.saveFrameToPng === "function") {
-        try {
-          var pngPath = TMAE.libraryPath() + "/" + tplId + ".png";
-          var pngFile = new File(pngPath);
-          var sampleTime = Math.min(
-            comp.duration,
-            comp.time + (Number(opts.duration) || 0.8) * 0.6
-          );
-          comp.saveFrameToPng(sampleTime, pngFile);
-          if (pngFile.exists) {
-            previewName = tplId + ".png";
-          }
-        } catch (ePng) {}
-      }
-
-      var idx = TMAE.readIndex();
-      var entry = {
+      var expRes = TMAE.exportCompAsMogrt(comp, {
         id: tplId,
         name: tplName,
         category: category,
-        file: tplId + ".mogrt",
-        preview: previewName,
-        builtWith: { app: "AEFT", version: String(app.version || "23.x") },
-        params: paramsMeta
-      };
-      var replaced = false;
-      for (var j = 0; j < idx.templates.length; j++) {
-        if (idx.templates[j].id === tplId) {
-          idx.templates[j] = entry;
-          replaced = true;
-          break;
-        }
+        duration: Number(opts.duration) || 0.8,
+        paramsMeta: paramsMeta
+      });
+      if (!expRes.ok) {
+        return tmErr(expRes.message, expRes.code);
       }
-      if (!replaced) {
-        idx.templates.push(entry);
-      }
-      TMAE.writeIndex(idx);
-      return tmOk({ file: outPath, indexEntry: entry });
+      return tmOk({ file: expRes.file, indexEntry: expRes.indexEntry });
     } finally {
       app.endUndoGroup();
     }
@@ -4612,15 +4670,9 @@ function tmAEApplyWordCaptions(payloadStr) {
     }
 
     var inSec = typeof layer.inPoint === "number" ? layer.inPoint : 0;
+    var capMode = String(data.mode || "words");
     app.beginUndoGroup("Tyvani: Apply Word Captions");
     try {
-      // Update text content only if changed, preserving existing font/size/color/alignment
-      if (srcDocProp && srcDocProp.value && fullText && String(srcDocProp.value.text || "") !== fullText) {
-        var doc = srcDocProp.value;
-        doc.text = fullText;
-        srcDocProp.setValue(doc);
-      }
-
       // Remove prior Tyvani caption animators (clean replace)
       for (var ri = animsGrp.numProperties; ri >= 1; ri--) {
         var ex = animsGrp.property(ri);
@@ -4629,6 +4681,66 @@ function tmAEApplyWordCaptions(payloadStr) {
             ex.remove();
           } catch (eRm) {}
         }
+      }
+
+      if (capMode === "cues" && srcDocProp) {
+        var sortedCues = [];
+        for (var qi = 0; qi < chunks.length; qi++) {
+          if (!chunks[qi]) { continue; }
+          var qSt = Math.max(0, Number(chunks[qi].startTime) || 0);
+          var qEn = Math.max(qSt + 0.05, Number(chunks[qi].endTime) || (qSt + 0.4));
+          sortedCues.push({ text: String(chunks[qi].text || ""), startTime: qSt, endTime: qEn });
+        }
+        sortedCues.sort(function (a, b) { return a.startTime - b.startTime; });
+        for (var qj = 0; qj < sortedCues.length - 1; qj++) {
+          if (sortedCues[qj].endTime > sortedCues[qj + 1].startTime) {
+            sortedCues[qj].endTime = Math.max(sortedCues[qj].startTime + 0.05, sortedCues[qj + 1].startTime);
+          }
+        }
+        // Clear any existing Source Text keyframes before writing fresh cue hold keys
+        if (srcDocProp.numKeys && typeof srcDocProp.removeKey === "function") {
+          for (var rk = srcDocProp.numKeys; rk >= 1; rk--) {
+            try { srcDocProp.removeKey(rk); } catch (eRk) {}
+          }
+        }
+        var setCueDoc = function (tVal, txtVal) {
+          var docCopy = srcDocProp.value;
+          if (docCopy) {
+            docCopy.text = String(txtVal || "");
+            srcDocProp.setValueAtTime(tVal, docCopy);
+          }
+        };
+        if (sortedCues.length > 0 && sortedCues[0].startTime > 0.02) {
+          setCueDoc(inSec, "");
+        }
+        for (var qc = 0; qc < sortedCues.length; qc++) {
+          var cue = sortedCues[qc];
+          setCueDoc(inSec + cue.startTime, cue.text);
+          var nextStart = (qc + 1 < sortedCues.length) ? sortedCues[qc + 1].startTime : null;
+          if (nextStart === null || (nextStart - cue.endTime) > 0.02) {
+            setCueDoc(inSec + cue.endTime, "");
+          }
+        }
+        if (typeof KeyframeInterpolationType !== "undefined" && typeof srcDocProp.setInterpolationTypeAtKey === "function" && srcDocProp.numKeys) {
+          for (var hk = 1; hk <= srcDocProp.numKeys; hk++) {
+            try {
+              srcDocProp.setInterpolationTypeAtKey(hk, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+            } catch (eHk) {}
+          }
+        }
+        return tmOk({
+          host: "AEFT",
+          mode: "cues",
+          style: style,
+          chunksCreated: sortedCues.length
+        });
+      }
+
+      // Update text content only if changed, preserving existing font/size/color/alignment
+      if (srcDocProp && srcDocProp.value && fullText && String(srcDocProp.value.text || "") !== fullText) {
+        var doc = srcDocProp.value;
+        doc.text = fullText;
+        srcDocProp.setValue(doc);
       }
 
       var anim = animsGrp.addProperty("ADBE Text Animator");
@@ -4869,6 +4981,182 @@ function tmAEGetMarkers() {
   }
 }
 
+function tmAEBuildMorph(payloadStr) {
+  try {
+    var data = tmJsonParse(payloadStr || "{}") || {};
+    var style = String(data.style || "flip").toLowerCase();
+    var validStyles = { flip: 1, squash: 1, blur: 1, scramble: 1, weight: 1 };
+    if (!validStyles[style]) {
+      return tmErr("Unknown morph style: " + style, "UNKNOWN_MORPH_STYLE");
+    }
+    var wordA = String(data.wordA !== undefined ? data.wordA : "DESIGN");
+    var wordB = String(data.wordB !== undefined ? data.wordB : "MOTION");
+    var fontName = String(data.font || "");
+    var timing = data.timing || {};
+    var startVal = isFinite(Number(timing.start !== undefined ? timing.start : data.start))
+      ? Math.max(0, Number(timing.start !== undefined ? timing.start : data.start))
+      : 0.5;
+    var staggerVal = isFinite(Number(timing.stagger !== undefined ? timing.stagger : data.stagger))
+      ? Math.max(0, Number(timing.stagger !== undefined ? timing.stagger : data.stagger))
+      : 0.08;
+    var lengthVal = isFinite(Number(timing.length !== undefined ? timing.length : data.length))
+      ? Math.max(0.05, Number(timing.length !== undefined ? timing.length : data.length))
+      : 0.45;
+    var w = isFinite(Number(data.width)) && Number(data.width) > 0 ? Math.round(Number(data.width)) : 1920;
+    var h = isFinite(Number(data.height)) && Number(data.height) > 0 ? Math.round(Number(data.height)) : 1080;
+    var secs = isFinite(Number(data.duration || data.seconds)) && Number(data.duration || data.seconds) > 0
+      ? Number(data.duration || data.seconds)
+      : 3;
+    var fps = isFinite(Number(data.fps)) && Number(data.fps) > 0 ? Number(data.fps) : 30;
+    var shouldExport = data.exportMogrt !== false;
+
+    if (!app.project && typeof app.newProject === "function") {
+      app.newProject();
+    }
+    app.beginUndoGroup("Tyvani morph");
+    try {
+      var compName = "Tyvani Morph " + style;
+      var comp = app.project.items.addComp(compName, w, h, 1, secs, fps);
+
+      function addMorphTextLayer(name, text) {
+        var lyr = comp.layers.addText(text);
+        lyr.name = name;
+        var docProp = lyr.property("ADBE Text Properties").property("ADBE Text Document");
+        var docVal = docProp.value;
+        if (docVal) {
+          docVal.fontSize = Math.round(180 * (h / 1080));
+          docVal.fillColor = [1, 1, 1];
+          if (typeof ParagraphJustification !== "undefined" && ParagraphJustification.CENTER_JUSTIFY !== undefined) {
+            docVal.justification = ParagraphJustification.CENTER_JUSTIFY;
+          }
+          if (fontName) {
+            docVal.font = fontName;
+          }
+          docProp.setValue(docVal);
+        }
+        var posProp = lyr.property("ADBE Transform Group").property("ADBE Position");
+        if (posProp) {
+          posProp.setValue([w / 2, h / 2]);
+        }
+        return lyr;
+      }
+
+      var layerA = addMorphTextLayer("Word A", wordA);
+      layerA.enabled = false;
+      var layerB = addMorphTextLayer("Word B", wordB);
+      layerB.enabled = false;
+      var morphLayer = addMorphTextLayer("Morph", wordA);
+
+      function addSlider(name, val) {
+        var fx = morphLayer.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+        fx.name = name;
+        fx.property(1).setValue(val);
+        return fx;
+      }
+      addSlider("Start", startVal);
+      addSlider("Stagger", staggerVal);
+      addSlider("Length", lengthVal);
+
+      var timingExpr = 'var s = effect("Start")(1), g = effect("Stagger")(1), d = Math.max(0.05, effect("Length")(1));\n';
+      morphLayer.property("ADBE Text Properties").property("ADBE Text Document").expression =
+        timingExpr +
+        'var a = String(thisComp.layer("Word A").text.sourceText);\n' +
+        'var b = String(thisComp.layer("Word B").text.sourceText);\n' +
+        'var n = Math.max(a.length, b.length), out = "";\n' +
+        'for (var i = 0; i < n; i++) {\n' +
+        '  var src = (time - inPoint >= s + i * g + d / 2) ? b : a;\n' +
+        '  out += i < src.length ? src.charAt(i) : " ";\n' +
+        '}\n' +
+        'out;';
+
+      var anims = morphLayer.property("ADBE Text Properties").property("ADBE Text Animators");
+      var anim = anims.addProperty("ADBE Text Animator");
+      var props = anim.property("ADBE Text Animator Properties");
+      if (style === "flip") {
+        props.addProperty("ADBE Text Scale 3D").setValue([100, 0, 100]);
+      } else if (style === "squash") {
+        props.addProperty("ADBE Text Scale 3D").setValue([160, 30, 100]);
+      } else if (style === "blur") {
+        props.addProperty("ADBE Text Blur").setValue([60, 60]);
+        props.addProperty("ADBE Text Opacity").setValue(0);
+      } else if (style === "scramble") {
+        props.addProperty("ADBE Text Character Offset").setValue(13);
+      } else if (style === "weight") {
+        if (!props.addVariableFontAxis) {
+          return tmErr("Weight morph needs After Effects 26.0 or later.", "AE_VERSION_UNSUPPORTED");
+        }
+        props.addVariableFontAxis("wght").setValue(900);
+      }
+
+      var sel = anim.property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector");
+      sel.property("ADBE Text Expressible Amount").expression =
+        timingExpr +
+        'var p = clamp((time - inPoint - s - (textIndex - 1) * g) / d, 0, 1);\n' +
+        '100 * Math.sin(Math.PI * p);';
+
+      var exposed = [
+        [layerA.property("ADBE Text Properties").property("ADBE Text Document"), "Word A"],
+        [layerB.property("ADBE Text Properties").property("ADBE Text Document"), "Word B"],
+        [morphLayer.property("ADBE Effect Parade").property("Start").property(1), "Start"],
+        [morphLayer.property("ADBE Effect Parade").property("Stagger").property(1), "Stagger"],
+        [morphLayer.property("ADBE Effect Parade").property("Length").property(1), "Length"]
+      ];
+      var paramsMeta = [];
+      for (var e = 0; e < exposed.length; e++) {
+        var ep = exposed[e][0];
+        var eName = exposed[e][1];
+        if (ep && typeof ep.canAddToMotionGraphicsTemplate === "function" && ep.canAddToMotionGraphicsTemplate(comp)) {
+          ep.addToMotionGraphicsTemplateAs(comp, eName);
+          if (eName === "Word A" || eName === "Word B") {
+            paramsMeta.push({ name: eName, type: "text" });
+          } else {
+            paramsMeta.push({ name: eName, type: "slider", min: 0, max: 5, "default": exposed[e][0].value });
+          }
+        }
+      }
+      comp.motionGraphicsTemplateName = compName;
+      if (typeof comp.openInViewer === "function") {
+        try { comp.openInViewer(); } catch (eOv) {}
+      }
+
+      var exported = false;
+      var expFile = "";
+      var expEntry = null;
+      if (shouldExport && typeof comp.exportAsMotionGraphicsTemplate === "function") {
+        var tplId = String(data.id || ("morph-" + style));
+        var sampleT = startVal + Math.max(wordA.length, wordB.length) * staggerVal * 0.5 + lengthVal * 0.5;
+        var expRes = TMAE.exportCompAsMogrt(comp, {
+          id: tplId,
+          name: compName,
+          category: "morph",
+          sampleTime: sampleT,
+          paramsMeta: paramsMeta
+        });
+        if (!expRes.ok) {
+          return tmErr(expRes.message, expRes.code);
+        }
+        exported = true;
+        expFile = expRes.file;
+        expEntry = expRes.indexEntry;
+      }
+
+      return tmOk({
+        compName: compName,
+        style: style,
+        wordA: wordA,
+        wordB: wordB,
+        exported: exported,
+        file: expFile,
+        indexEntry: expEntry
+      });
+    } finally {
+      app.endUndoGroup();
+    }
+  } catch (e) {
+    return tmErr(e, "AE_MORPH_FAILED");
+  }
+}
+
 $._TMN_ = {
   getRuntimeInfo: tmGetRuntimeInfo,
   getLibraryPath: tmGetLibraryPath,
@@ -4883,6 +5171,7 @@ $._TMN_ = {
   ae_applyAnimationPlan: tmAEApplyAnimationPlan,
   ae_build: tmAEBuild,
   ae_exportTemplate: tmAEExportTemplate,
+  ae_buildMorph: tmAEBuildMorph,
   ae_listLibrary: tmAEListLibrary,
   ae_deleteTemplate: tmAEDeleteTemplate,
   alignClips: tmAEAlignLayers,

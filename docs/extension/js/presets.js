@@ -26,6 +26,26 @@
       tracks: { posX: [{ t: 0, v: -95 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.35, v: 100 }, { t: 1, v: 100 }] }
     },
     {
+      id: 'focus-pull', name: 'Focus Pull', category: 'slide', anchor: 'start', duration: 0.7, ease: 'easeOut',
+      tracks: { scale: [{ t: 0, v: 118 }, { t: 1, v: 100 }], opacity: [{ t: 0, v: 0 }, { t: 0.6, v: 100 }, { t: 1, v: 100 }] }
+    },
+    {
+      id: 'hinge-up', name: 'Hinge Up', category: 'bounce', anchor: 'start', duration: 0.6, ease: 'overshoot',
+      tracks: { rotation: [{ t: 0, v: -14 }, { t: 1, v: 0 }], posY: [{ t: 0, v: 60 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.3, v: 100 }, { t: 1, v: 100 }] }
+    },
+    {
+      id: 'fly-up-out', name: 'Fly Up Out', category: 'exit', anchor: 'end', duration: 0.45, ease: 'easeInOut',
+      tracks: { posY: [{ t: 0, v: 0 }, { t: 1, v: -120 }], opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }] }
+    },
+    {
+      id: 'collapse-out', name: 'Collapse Out', category: 'exit', anchor: 'end', duration: 0.35, ease: 'easeInOut',
+      tracks: { scale: [{ t: 0, v: 100 }, { t: 0.25, v: 108 }, { t: 1, v: 20 }], opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }] }
+    },
+    {
+      id: 'gentle-sway', name: 'Gentle Sway', category: 'loop', anchor: 'start', duration: 1.8, ease: 'easeInOut',
+      tracks: { rotation: [{ t: 0, v: 0 }, { t: 0.25, v: 3 }, { t: 0.75, v: -3 }, { t: 1, v: 0 }] }
+    },
+    {
       id: 'glide', name: 'Glide', category: 'slide', anchor: 'start',
       duration: 0.75, ease: 'easeInOut',
       tracks: { posX: [{ t: 0, v: -45 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 1, v: 100 }] }

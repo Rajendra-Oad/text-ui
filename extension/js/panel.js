@@ -130,13 +130,96 @@
     });
   }
 
-  function clearClipKeys() {
-    if (TM.host.getHostId() === "PPRO" && typeof global.confirm === "function") {
-      if (!global.confirm("Remove Tyvani animation keyframes and effects from the selected clip(s)?")) {
-        showToast("Clear Keys cancelled.", false);
-        return;
-      }
+  var CLEAR_CONFIRM_MS = 4000;
+  var clearConfirmState = {
+    btn: null,
+    timer: null,
+    armedUntil: 0,
+    clipKey: "",
+    origText: "",
+    origTitle: "",
+    origAria: null,
+  };
+
+  function resetClearConfirm() {
+    if (clearConfirmState.timer) {
+      global.clearTimeout(clearConfirmState.timer);
+      clearConfirmState.timer = null;
     }
+    var btn = clearConfirmState.btn;
+    if (btn) {
+      btn.textContent = clearConfirmState.origText || "Remove";
+      if (clearConfirmState.origTitle) btn.title = clearConfirmState.origTitle;
+      if (btn.setAttribute && btn.removeAttribute) {
+        if (clearConfirmState.origAria !== null) {
+          btn.setAttribute("aria-label", clearConfirmState.origAria);
+        } else {
+          btn.removeAttribute("aria-label");
+        }
+        btn.removeAttribute("data-confirming");
+      }
+      if (btn.classList) btn.classList.remove("is-confirming");
+    }
+    clearConfirmState.btn = null;
+    clearConfirmState.armedUntil = 0;
+    clearConfirmState.clipKey = "";
+    clearConfirmState.origText = "";
+    clearConfirmState.origTitle = "";
+    clearConfirmState.origAria = null;
+  }
+
+  function resolveClearBtn(evOrBtn) {
+    if (evOrBtn && evOrBtn.currentTarget) return evOrBtn.currentTarget;
+    if (evOrBtn && evOrBtn.tagName) return evOrBtn;
+    return el("tm-btn-remove-anim");
+  }
+
+  function clearClipKeys(evOrBtn) {
+    var btn = resolveClearBtn(evOrBtn);
+    var now = Date.now();
+    var isArmed =
+      clearConfirmState.armedUntil > now &&
+      (!btn || clearConfirmState.btn === btn) &&
+      (!btn || typeof btn.getAttribute !== "function" || btn.getAttribute("data-confirming") === "1");
+
+    if (!isArmed) {
+      resetClearConfirm();
+      clearConfirmState.btn = btn || null;
+      clearConfirmState.armedUntil = now + CLEAR_CONFIRM_MS;
+      clearConfirmState.clipKey =
+        TM.selection && TM.selection.getState
+          ? String((TM.selection.getState() || {}).clipName || "")
+          : "";
+      if (btn) {
+        clearConfirmState.origText = btn.textContent || "Remove";
+        clearConfirmState.origTitle = btn.title || "";
+        clearConfirmState.origAria =
+          typeof btn.getAttribute === "function"
+            ? btn.getAttribute("aria-label")
+            : null;
+        btn.textContent = "Confirm?";
+        btn.title = "Click again within 4s to remove animation keyframes and effects";
+        if (btn.setAttribute) {
+          btn.setAttribute(
+            "aria-label",
+            "Confirm removing animation keyframes and effects",
+          );
+          btn.setAttribute("data-confirming", "1");
+        }
+        if (btn.classList) btn.classList.add("is-confirming");
+      }
+      clearConfirmState.timer = global.setTimeout(
+        resetClearConfirm,
+        CLEAR_CONFIRM_MS,
+      );
+      showToast(
+        "Click " + (btn ? "Confirm?" : "Remove") + " again within 4s to remove animation.",
+        false,
+      );
+      return;
+    }
+
+    resetClearConfirm();
     TM.host.callHost("tmClearAnimation", {}, function (res) {
       if (res && res.ok) {
         var fxN = (res.effectsRemoved || 0) + (res.effectsCleared || 0);
@@ -367,6 +450,9 @@
       var hdrStatus = el("tm-header-host-status");
       var applyBtn = el("tm-btn-apply");
       var removeAnimBtn = el("tm-btn-remove-anim");
+      if (clearConfirmState.armedUntil > 0 && (!sel.hasSelection || (clearConfirmState.clipKey && clearConfirmState.clipKey !== (sel.clipName || "")))) {
+        resetClearConfirm();
+      }
       if (removeAnimBtn) {
         if (!TM.host.isCEP()) {
           removeAnimBtn.disabled = true;
@@ -458,7 +544,7 @@
             ? batchCnt > 1
               ? "Batch apply animation across all " + batchCnt + " selected timeline items"
               : ""
-            : "Select a clip/layer or open a composition in host";
+            : "Select a text clip first";
         }
       }
 
@@ -536,7 +622,7 @@
     if (applyBtn) applyBtn.textContent = "Apply to Clip";
 
     TM.preview.init();
-    TM.diagnostics.init();
+    TM.diagnostics.init({ onToast: showToast });
     if (TM.updater && typeof TM.updater.init === "function") {
       TM.updater.init({ onToast: showToast });
     }
@@ -681,7 +767,16 @@
         removeAnimBtn.textContent = "Remove";
       }
       removeAnimBtn.addEventListener("click", clearClipKeys);
+      removeAnimBtn.addEventListener("blur", function () {
+        if (clearConfirmState.btn === removeAnimBtn) resetClearConfirm();
+      });
     }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && clearConfirmState.armedUntil > 0) {
+        resetClearConfirm();
+        showToast("Remove cancelled.", false);
+      }
+    });
     if (createBtn) {
       if (hostId === "PPRO") {
         createBtn.disabled = true;
@@ -769,7 +864,9 @@
           ev.key === "ArrowUp" ||
           ev.key === "ArrowDown" ||
           ev.key === "ArrowLeft" ||
-          ev.key === "ArrowRight"
+          ev.key === "ArrowRight" ||
+          ev.key === "Home" ||
+          ev.key === "End"
         ) {
           if (document.body && document.body.classList) {
             document.body.classList.add("tm-using-keyboard");

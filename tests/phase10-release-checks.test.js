@@ -37,7 +37,7 @@ assert(readme.indexOf('24px cutting-room timeline strip') !== -1, 'README must d
 assert(readme.indexOf('Windows beta') !== -1, 'README must accurately state Windows beta status');
 assert(readme.indexOf('text-ui.zip.sha256') !== -1, 'README must document SHA-256 verification');
 assert(readme.indexOf('SFX Studio') !== -1 && readme.indexOf('Restore Previous') !== -1, 'README must document SFX Studio and Restore Previous');
-assert(readme.indexOf('98 animation presets') !== -1, 'README must report 98 animation presets');
+assert(readme.indexOf('108 animation presets') !== -1, 'README must report 108 animation presets');
 
 var testSheetPath = path.join(rootDir, 'docs', 'LIVE_HOST_TEST_SHEET.md');
 assert(fs.existsSync(testSheetPath), 'docs/LIVE_HOST_TEST_SHEET.md must exist');

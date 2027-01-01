@@ -3473,23 +3473,64 @@ function tmApplyWordCaptions(payloadStr) {
       return tmErr('Selected clip Source Text is not writable JSON; supply a bundled .mogrt or choose a standard Essential Graphics text clip.', 'SOURCE_TEXT_UNAVAILABLE');
     }
 
-    // Find one unlocked empty video track above the selected clip (sequential chunks never overlap)
+    // Sort a shallow copy chronologically so overlapping or edited cues stay sequential
+    var orderedChunks = [];
+    var k;
+    for (k = 0; k < chunks.length; k++) {
+      if (!chunks[k]) { continue; }
+      var cSt = Math.max(0, Number(chunks[k].startTime) || 0);
+      var cEn = Math.max(cSt + 0.08, Number(chunks[k].endTime) || (cSt + 0.3));
+      orderedChunks.push({ text: String(chunks[k].text || ''), startTime: cSt, endTime: cEn });
+    }
+    if (orderedChunks.length === 0) {
+      return tmErr('No valid caption cues to apply.', 'INVALID_CHUNKS');
+    }
+    orderedChunks.sort(function (a, b) { return a.startTime - b.startTime; });
+    if (String(data.mode || '') === 'cues') {
+      for (k = 0; k < orderedChunks.length - 1; k++) {
+        if (orderedChunks[k].endTime > orderedChunks[k + 1].startTime) {
+          orderedChunks[k].endTime = Math.max(orderedChunks[k].startTime + 0.05, orderedChunks[k + 1].startTime);
+        }
+      }
+    }
+
+    // Find one unlocked empty video track above the selected clip covering the FULL cue span
     var cap = TM.inspectSplitCapability(orig, seq);
-    var targetTrackIdx = (cap && cap.freeTrackIndices && cap.freeTrackIndices.length > 0)
-      ? cap.freeTrackIndices[0]
-      : -1;
+    var baseStart = orig.start.seconds;
+    var spanStart = baseStart + orderedChunks[0].startTime;
+    var spanEnd = baseStart + orderedChunks[orderedChunks.length - 1].endTime;
+    for (k = 0; k < orderedChunks.length; k++) {
+      if (baseStart + orderedChunks[k].endTime > spanEnd) {
+        spanEnd = baseStart + orderedChunks[k].endTime;
+      }
+    }
+    var targetTrackIdx = -1;
+    var cands = (cap && cap.freeTrackIndices && cap.freeTrackIndices.length > 0) ? cap.freeTrackIndices : [];
+    for (k = 0; k < cands.length; k++) {
+      var ti = cands[k];
+      if (seq.videoTracks[ti] && TM.trackFree(seq.videoTracks[ti], spanStart, spanEnd + 0.05)) {
+        targetTrackIdx = ti;
+        break;
+      }
+    }
     if (targetTrackIdx < 0) {
-      return tmErr('Add one empty unlocked video track above your selected text clip to generate sequential captions.', 'NO_FREE_TRACK');
+      return tmErr('Add one empty unlocked video track above your selected text clip covering the full caption duration.', 'NO_FREE_TRACK');
     }
     var track = seq.videoTracks[targetTrackIdx];
-    var baseStart = orig.start.seconds;
     var created = [];
 
+    function alreadyCreated(candClip) {
+      for (var ai = 0; ai < created.length; ai++) {
+        if (created[ai] === candClip) { return true; }
+      }
+      return false;
+    }
+
     try {
-      for (var i = 0; i < chunks.length; i++) {
-        var ch = chunks[i];
-        var stSec = baseStart + Math.max(0, Number(ch.startTime) || 0);
-        var enSec = baseStart + Math.max((Number(ch.startTime) || 0) + 0.08, Number(ch.endTime) || ((Number(ch.startTime) || 0) + 0.3));
+      for (var i = 0; i < orderedChunks.length; i++) {
+        var ch = orderedChunks[i];
+        var stSec = baseStart + ch.startTime;
+        var enSec = baseStart + Math.max(ch.startTime + 0.05, ch.endTime);
         var newClip = null;
         if (mogrtPath && typeof seq.importMGT === 'function') {
           try {
@@ -3500,9 +3541,9 @@ function tmApplyWordCaptions(payloadStr) {
         }
         if (!newClip) {
           track.overwriteClip(orig.projectItem, stSec);
-          for (var ci = 0; ci < track.clips.numItems; ci++) {
+          for (var ci = track.clips.numItems - 1; ci >= 0; ci--) {
             var cand = track.clips[ci];
-            if (Math.abs(cand.start.seconds - stSec) <= 0.06) {
+            if (!alreadyCreated(cand) && Math.abs(cand.start.seconds - stSec) <= 0.08) {
               newClip = cand;
               break;
             }
@@ -3578,6 +3619,7 @@ function tmApplyWordCaptions(payloadStr) {
 
     return tmOk({
       host: 'PPRO',
+      mode: String(data.mode || 'words'),
       style: style,
       trackIndex: targetTrackIdx,
       chunksCreated: created.length

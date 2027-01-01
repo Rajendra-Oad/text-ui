@@ -217,10 +217,111 @@ var hbSrc = fs.readFileSync(path.join(extDir, 'js', 'core', 'host-bridge.js'), '
 assert(hbSrc.indexOf("tmRestorePrevious: '$._TMN_.restorePrevious'") !== -1);
 assert(hbSrc.indexOf("tmGetMarkers: '$._TMN_.getMarkers'") !== -1);
 
-// 5. Premiere Clear Keys confirm gate exists in panel.js
+// 5. Two-click in-panel Clear Keys confirm gate (no blocking global.confirm)
 var panelSrc = fs.readFileSync(path.join(extDir, 'js', 'panel.js'), 'utf8');
-assert(panelSrc.indexOf('TM.host.getHostId() === "PPRO"') !== -1 && panelSrc.indexOf('global.confirm(') !== -1);
+assert(panelSrc.indexOf('global.confirm(') === -1, 'panel.js must not use blocking global.confirm()');
+assert(panelSrc.indexOf('CLEAR_CONFIRM_MS') !== -1 && panelSrc.indexOf('data-confirming') !== -1 && panelSrc.indexOf('is-confirming') !== -1, 'panel.js must implement two-click in-panel confirm state');
 assert(panelSrc.indexOf('tm-btn-restore-prev') !== -1);
+
+// Behavior check: 1st click arms "Confirm?" without calling host; 2nd click calls tmClearAnimation; Escape cancels
+(function () {
+  var clearCalls = 0;
+  var timers = [];
+  var docListeners = {};
+  var makeBtn = function (text, title) {
+    var attrs = {};
+    var classes = [];
+    var listeners = {};
+    return {
+      tagName: 'BUTTON',
+      textContent: text,
+      title: title,
+      disabled: false,
+      hidden: false,
+      classList: {
+        add: function (c) { if (classes.indexOf(c) === -1) classes.push(c); },
+        remove: function (c) { var i = classes.indexOf(c); if (i !== -1) classes.splice(i, 1); },
+        contains: function (c) { return classes.indexOf(c) !== -1; }
+      },
+      setAttribute: function (k, v) { attrs[k] = String(v); },
+      getAttribute: function (k) { return attrs[k] !== undefined ? attrs[k] : null; },
+      removeAttribute: function (k) { delete attrs[k]; },
+      addEventListener: function (ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+      _trigger: function (ev, arg) { (listeners[ev] || []).forEach(function (fn) { fn(arg || { currentTarget: this }); }, this); }
+    };
+  };
+  var rmBtn = makeBtn('Remove', 'Remove Tyvani effects');
+  var nodes = { 'tm-btn-remove-anim': rmBtn };
+  var fakeDoc = {
+    getElementById: function (id) { return nodes[id] || null; },
+    querySelector: function () { return null; },
+    addEventListener: function (ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); }
+  };
+  var fakeWin = {
+    TM: {
+      host: {
+        getHostId: function () { return 'PPRO'; },
+        isCEP: function () { return true; },
+        callHost: function (fn, args, cb) {
+          if (fn === 'tmClearAnimation') {
+            clearCalls++;
+            if (cb) cb({ ok: true, effectsRemoved: 1, propertiesCleared: 2 });
+          }
+        }
+      },
+      selection: {
+        getState: function () { return { hasSelection: true, clipName: 'Title 1' }; },
+        onChange: function () {}
+      }
+    },
+    document: fakeDoc,
+    setTimeout: function (fn) { timers.push(fn); return timers.length; },
+    clearTimeout: function () {}
+  };
+  // Extract just the clear-confirm functions and test them directly
+  var startIdx = panelSrc.indexOf('var CLEAR_CONFIRM_MS');
+  var endIdx = panelSrc.indexOf('function pullTextFromClip()');
+  assert(startIdx !== -1 && endIdx > startIdx, 'Could not locate clearClipKeys block in panel.js');
+  var fnBody = 'var el = function (id) { return document.getElementById(id); };\n' +
+    'var showToast = function () {};\n' +
+    'var refreshHostState = function () {};\n' +
+    panelSrc.slice(startIdx, endIdx) +
+    '\nreturn { clearClipKeys: clearClipKeys, resetClearConfirm: resetClearConfirm };';
+  var api = (new Function('global', 'document', 'TM', fnBody))(fakeWin, fakeDoc, fakeWin.TM);
+
+  // First click: arms without calling host
+  api.clearClipKeys({ currentTarget: rmBtn });
+  assert.strictEqual(clearCalls, 0, 'First click must NEVER call tmClearAnimation');
+  assert.strictEqual(rmBtn.textContent, 'Confirm?');
+  assert.strictEqual(rmBtn.getAttribute('data-confirming'), '1');
+  assert(rmBtn.classList.contains('is-confirming'));
+
+  // Timeout resets without calling host
+  timers[timers.length - 1]();
+  assert.strictEqual(clearCalls, 0);
+  assert.strictEqual(rmBtn.textContent, 'Remove');
+  assert.strictEqual(rmBtn.getAttribute('data-confirming'), null);
+  assert(!rmBtn.classList.contains('is-confirming'));
+
+  // Two clicks in a row delete once and reset
+  api.clearClipKeys({ currentTarget: rmBtn });
+  assert.strictEqual(clearCalls, 0);
+  api.clearClipKeys({ currentTarget: rmBtn });
+  assert.strictEqual(clearCalls, 1, 'Second click must call tmClearAnimation once');
+  assert.strictEqual(rmBtn.textContent, 'Remove');
+  assert(!rmBtn.classList.contains('is-confirming'));
+
+  // Arming a different button disarms the first and requires a 2nd click on the new button
+  var otherBtn = makeBtn('Remove animation', 'Remove');
+  api.clearClipKeys({ currentTarget: rmBtn });
+  api.clearClipKeys({ currentTarget: otherBtn });
+  assert.strictEqual(clearCalls, 1, 'Switching buttons must not confirm deletion');
+  assert.strictEqual(rmBtn.textContent, 'Remove');
+  assert.strictEqual(otherBtn.textContent, 'Confirm?');
+  api.clearClipKeys({ currentTarget: otherBtn });
+  assert.strictEqual(clearCalls, 2);
+  assert.strictEqual(otherBtn.textContent, 'Remove animation');
+})();
 
 // 6. Preset-linked SFX & independent pitch control
 var sfx = require(path.join(extDir, 'js', 'services', 'sfx-engine.js'));

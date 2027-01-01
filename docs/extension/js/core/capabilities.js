@@ -186,7 +186,7 @@
       if (hostId === 'PPRO') {
         var pproStrategy = options.pproStrategy || (sId === 'full' ? 'whole-graphic' : (options.mogrtFile ? 'mogrt' : 'whole-graphic'));
         var pMode = preset.proceduralMode;
-        var requiresUnitAnim = (pMode === 'typewriter' || pMode === 'reverse-typewriter' || pMode === 'scramble' || pMode === 'wave' || pMode === 'active-word');
+        var requiresUnitAnim = (pMode === 'typewriter' || pMode === 'reverse-typewriter' || pMode === 'scramble' || pMode === 'wave' || pMode === 'active-word' || pMode === 'active-word-box' || pMode === 'count-up');
 
         if (pproStrategy === 'mogrt') {
           if (!options.mogrtFile && !preset.mogrtTemplateId) {
@@ -358,6 +358,12 @@
       }
       if (hostId === 'AEFT' && preset.id === 'kinetic-flash') {
         warnings.push('After Effects animates per-word Opacity, Scale, Blur, Flash Fill Color, and Emphasis via native Text Animators; ADBE Glo2 bloom is layer-level in AE.');
+      }
+      if (hostId === 'AEFT' && preset.id === 'word-highlight-sweep') {
+        warnings.push('After Effects Text Animators apply per-word highlight fill color; a moving rounded pill box behind each word requires a Shape Layer (sourceRectAtTime) or an AE MOGRT.');
+      }
+      if (hostId === 'PPRO' && preset.id === 'line-stack') {
+        warnings.push('Premiere Pro native keyframes animate the whole clip from the left; alternating line-by-line entry requires After Effects or Multi-Clip/MOGRT.');
       }
       if (hostId === 'PPRO' && (preset.id === 'blue-to-white-blur-reveal' || preset.id === 'chatgpt-color-flow')) {
         warnings.push('Premiere Pro executes Y position, Gaussian Blur, and Opacity natively; fill color uses optional Tint approximation or requires an AE MOGRT for per-character fill color.');

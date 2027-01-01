@@ -51,6 +51,7 @@
     ae_applyAnimationPlan: '$._TMN_.ae_applyAnimationPlan',
     ae_build: '$._TMN_.ae_build',
     ae_exportTemplate: '$._TMN_.ae_exportTemplate',
+    ae_buildMorph: '$._TMN_.ae_buildMorph',
     ae_listLibrary: '$._TMN_.ae_listLibrary',
     ae_deleteTemplate: '$._TMN_.ae_deleteTemplate',
     tmProbeP3: '$._TMN_.probeP3',
@@ -190,12 +191,17 @@
         var payload = argObj === undefined ? {} : argObj;
         var script = hostFn + "('" + escapeJsStr(JSON.stringify(payload)) + "')";
         var settled = false;
+        var timeoutMs = HOST_CALL_TIMEOUT;
+        if (fnKey === 'tmApplyWordCaptions' || fnKey === 'tmExecuteMultiClipSplit') {
+          var batchLen = (payload && payload.chunks && payload.chunks.length) ? payload.chunks.length : 0;
+          timeoutMs = Math.max(HOST_CALL_TIMEOUT, 30000 + Math.min(90000, batchLen * 800));
+        }
         var timer = global.setTimeout(function () {
           if (!settled) {
             settled = true;
             cb({ ok: false, message: 'Adobe host call timed out.' });
           }
-        }, HOST_CALL_TIMEOUT);
+        }, timeoutMs);
         evalHost(script, function (raw) {
           if (settled) return;
           settled = true;

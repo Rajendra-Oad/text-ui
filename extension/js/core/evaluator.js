@@ -364,7 +364,7 @@
   }
 
   function applyDirectionAndIntensity(tracks, params, isOutWindow, isLoopWindow) {
-    var mult = Math.max(0.1, Number(params.intensity !== undefined ? params.intensity : 100) / 100);
+    var mult = Math.max(0, Math.min(2, Number(params.intensity !== undefined ? params.intensity : 100) / 100));
     var distOverride = (params.distance !== undefined && params.distance !== '' && isFinite(Number(params.distance))) ? Number(params.distance) : null;
     var scaleOverride = (params.scale !== undefined && params.scale !== '' && isFinite(Number(params.scale))) ? Number(params.scale) : null;
     var rotOverride = (params.rotation !== undefined && params.rotation !== '' && isFinite(Number(params.rotation))) ? Number(params.rotation) : null;
@@ -536,8 +536,17 @@
       return easing.parseSpec('linear');
     }
     var baseEase = overrideEase || (params && params.easing) || (params && params.ease) || (preset && (preset.defaultEasing || preset.ease)) || 'cubicOut';
+    var intensityMult = (params && params.intensity !== undefined && params.intensity !== '' && isFinite(Number(params.intensity)))
+      ? Math.max(0, Math.min(2, Number(params.intensity) / 100))
+      : 1;
+    var rawOvershoot = (params && params.overshoot !== undefined && params.overshoot !== '' && isFinite(Number(params.overshoot)))
+      ? Number(params.overshoot)
+      : undefined;
+    var scaledOvershoot = rawOvershoot !== undefined
+      ? Math.max(0, rawOvershoot * intensityMult)
+      : (intensityMult !== 1 ? Math.max(0, 1.70158 * intensityMult) : undefined);
     var spec = easing.parseSpec(baseEase, {
-      overshoot: params && params.overshoot,
+      overshoot: scaledOvershoot,
       springStrength: params && params.springStrength,
       damping: params && params.damping,
       bezier: params && params.bezier
@@ -1066,6 +1075,31 @@
     return w || null;
   }
 
+  function formatCountUpText(src, progress) {
+    var p = clamp01(progress);
+    return String(src || '').replace(/-?\d[\d,]*(?:\.\d+)?/g, function (match) {
+      var hasComma = match.indexOf(',') !== -1;
+      var dotIdx = match.indexOf('.');
+      var decimals = dotIdx !== -1 ? (match.length - dotIdx - 1) : 0;
+      var target = parseFloat(match.replace(/,/g, ''));
+      if (!isFinite(target)) return match;
+      var val = target * p;
+      var formatted = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
+      if (hasComma) {
+        var parts = formatted.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        formatted = parts.join('.');
+      }
+      return formatted;
+    });
+  }
+
+  function pickContrastInk(hex) {
+    var c = parseHexColor(hex || '#F2B33D');
+    var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+    return lum > 0.58 ? '#111111' : '#FFFFFF';
+  }
+
   function cleanEmphasisToken(raw) {
     return String(raw || '')
       .replace(/^[\s.,!?;:'"()\[\]{}\-\u2014\u2013\u2026]+|[\s.,!?;:'"()\[\]{}\-\u2014\u2013\u2026]+$/g, '')
@@ -1150,7 +1184,10 @@
     var schedules = [];
     var unitDur = baseDur;
     var effectiveStagger = (normScope === 'full') ? 0 : staggerSec;
-    var span = delayReq + (unitCount - 1) * effectiveStagger + unitDur;
+    var holdExtra = (procMode === 'typewriter' && procDefs.cursorHoldSec)
+      ? (hasExplicitHold ? holdGapReq : Number(procDefs.cursorHoldSec))
+      : 0;
+    var span = delayReq + (unitCount - 1) * effectiveStagger + unitDur + holdExtra;
     var outStartOffset = 0;
 
     if (procMode === 'wave') {
@@ -1463,6 +1500,57 @@
         st.color = interpolateColorHex(flashCol, finalCol, 0.55 + e3 * 0.45);
       }
       return st;
+    }
+
+    if (mode === 'count-up') {
+      var cuDur = Math.max(0.05, sched.endSec - sched.startSec);
+      var cuLin = t <= sched.startSec ? 0 : (t >= sched.endSec ? 1 : clamp01((t - sched.startSec) / cuDur));
+      var cuEase = easing && granularPlan.basePlan ? easing.evaluate(granularPlan.basePlan.easeSpec, cuLin) : cuLin;
+      st.displayText = formatCountUpText(tokenObj ? tokenObj.text : '', cuEase);
+      st.opacity = cuLin < 0.25 ? (cuLin / 0.25) * 100 : 100;
+      return st;
+    }
+
+    if (mode === 'active-word-box') {
+      var boxActive = (t >= sched.startSec && t <= sched.endSec);
+      if (boxActive) {
+        var bp = clamp01((t - sched.startSec) / Math.max(0.02, sched.endSec - sched.startSec));
+        var bSc = pp.activeScale ? (100 + Math.sin(bp * Math.PI) * (pp.activeScale - 100)) : 104;
+        st.bgColor = pp.highlightColor || '#F2B33D';
+        st.color = pickContrastInk(st.bgColor);
+        st.scaleX = bSc;
+        st.scaleY = bSc;
+        st.opacity = 100;
+      } else {
+        st.bgColor = 'transparent';
+        st.color = pp.baseColor || '#FFFFFF';
+        st.opacity = pp.inactiveOpacity !== undefined ? pp.inactiveOpacity : 85;
+      }
+      return st;
+    }
+
+    if (mode === 'alternating-slide') {
+      var altWin = (granularPlan.basePlan && granularPlan.basePlan.windows && granularPlan.basePlan.windows[0]) || null;
+      if (altWin) {
+        var altFrac = t <= sched.startSec ? 0 : (t >= sched.endSec ? 1 : clamp01((t - sched.startSec) / Math.max(0.01, sched.endSec - sched.startSec)));
+        var altLocal = altFrac * Math.max(0.01, altWin.endSec - altWin.startSec);
+        var altEval = evaluateWindow({
+          kind: 'in',
+          startSec: 0,
+          endSec: Math.max(0.01, altWin.endSec - altWin.startSec),
+          tracks: altWin.tracks,
+          easeSpec: altWin.easeSpec,
+          channels: altWin.channels,
+          keyframeInterpolation: altWin.keyframeInterpolation,
+          keyframeEase: altWin.keyframeEase
+        }, altLocal);
+        if (sched.unitIndex % 2 === 1) {
+          altEval.posX = -altEval.posX;
+        }
+        altEval.visible = true;
+        altEval.displayText = tokenObj ? tokenObj.text : '';
+        return altEval;
+      }
     }
 
     if (mode === 'active-word') {

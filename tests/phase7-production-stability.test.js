@@ -1027,7 +1027,7 @@ updater.checkForUpdates({
     vm.runInContext(fs.readFileSync(path.join(extDir, rel), 'utf8'), cepSb, { filename: rel });
   });
   assert(cepSb.TM.pluginAdapters && typeof cepSb.TM.pluginAdapters.selectBackend === 'function', 'TM.pluginAdapters must register cleanly in CEP --mixed-context');
-  assert(cepSb.TM.keyframeGen && cepSb.TM.evaluator && cepSb.TM.registry && cepSb.TM.registry.getAll().length === 98, 'All 98 presets & core modules must boot cleanly in CEP --mixed-context (got keyframeGen=' + !!cepSb.TM.keyframeGen + ' eval=' + !!cepSb.TM.evaluator + ' reg=' + (cepSb.TM.registry ? cepSb.TM.registry.getAll().length : 'missing') + ')');
+  assert(cepSb.TM.keyframeGen && cepSb.TM.evaluator && cepSb.TM.registry && cepSb.TM.registry.getAll().length === 108, 'All 108 presets & core modules must boot cleanly in CEP --mixed-context (got keyframeGen=' + !!cepSb.TM.keyframeGen + ' eval=' + !!cepSb.TM.evaluator + ' reg=' + (cepSb.TM.registry ? cepSb.TM.registry.getAll().length : 'missing') + ')');
   var capChkCep = cepSb.TM.capabilities.validatePresetForHost(cepSb.TM.registry.getById('apple-blur'), {}, 'PPRO');
   assert(capChkCep && typeof capChkCep.executable === 'boolean', 'capabilities.validatePresetForHost must work cleanly in CEP --mixed-context');
   console.log('PASS: CEP --mixed-context Load Order & Safe require() Regression (92 presets, 0 errors)');

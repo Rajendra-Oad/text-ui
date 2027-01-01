@@ -21,8 +21,66 @@
     lastDeployVerify: null
   };
 
+  var PATH_KEY_RE = /^(path|filePath|folder|extensionPath|mediaPath|fontPath|sourcePath|installPath|backupPath|userHome|homeDir|cwd|dir)$/i;
+
+  function stripPathsFromString(str) {
+    return String(str)
+      .replace(/file:\/\/[^\s"'<>\r\n,;()]+/gi, '[PATH]')
+      .replace(/\\\\[^\\"'<>\r\n,;()]+\\(?:[^\\"'<>\r\n,;()]+\\)*[^\s"'<>\r\n,;()]+/g, '[PATH]')
+      .replace(/(^|[^A-Za-z0-9])[A-Za-z]:[\\\/](?:[^"'<>\r\n,;()]*?[\\\/])*[^\s"'<>\r\n,;()]+/g, '$1[PATH]')
+      .replace(/(^|[\s"'`(])\/(?:Users|home|Volumes|Library|Applications|tmp|var|opt|etc|mnt|private)\/(?:[^"'<>\r\n,;()]*\/)*[^\s"'<>\r\n,;()]+/g, '$1[PATH]');
+  }
+
+  function stripPaths(val) {
+    if (typeof val === 'string') return stripPathsFromString(val);
+    if (!val || typeof val !== 'object') return val;
+    if (Object.prototype.toString.call(val) === '[object Array]') {
+      var arr = [];
+      for (var i = 0; i < val.length; i++) arr.push(stripPaths(val[i]));
+      return arr;
+    }
+    var out = {};
+    for (var k in val) {
+      if (!Object.prototype.hasOwnProperty.call(val, k)) continue;
+      out[k] = (PATH_KEY_RE.test(k) && typeof val[k] === 'string' && val[k]) ? '[PATH]' : stripPaths(val[k]);
+    }
+    return out;
+  }
+
+  function fallbackExecCopy(text, cb) {
+    var ok = false;
+    try {
+      if (typeof document !== 'undefined' && document.createElement && document.body && typeof document.execCommand === 'function') {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', 'readonly');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = !!document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch (eCp) { ok = false; }
+    if (cb) cb(ok);
+  }
+
+  function copyTextToClipboard(text, cb) {
+    var nav = global.navigator;
+    if (nav && nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+      nav.clipboard.writeText(text).then(function () {
+        if (cb) cb(true);
+      }, function () {
+        fallbackExecCopy(text, cb);
+      });
+      return;
+    }
+    fallbackExecCopy(text, cb);
+  }
+
   TM.diagnostics = {
     getState: function () { return diagState; },
+    stripPaths: stripPaths,
     recordPipelineTrace: function (trace, outcome) {
       diagState.lastPipelineTrace = trace || null;
       diagState.lastApplyOutcome = outcome ? {
@@ -48,12 +106,13 @@
       var plugSum = (TM.pluginDiscovery && TM.pluginDiscovery.getSummary)
         ? TM.pluginDiscovery.getSummary(hostId === 'BROWSER' ? 'PPRO' : hostId)
         : null;
-      return JSON.stringify({
+      var payload = stripPaths({
         generatedAt: new Date().toISOString(),
         buildVersion: TM.BUILD_VERSION,
         hostId: hostId,
         hostConnected: !!sel.connected,
         hostVersion: sel.hostVersion || 'unknown',
+        platform: (global.navigator && global.navigator.platform) ? String(global.navigator.platform) : 'unknown',
         selection: {
           hasSelection: !!sel.hasSelection,
           clipType: sel.clipType || '',
@@ -69,7 +128,36 @@
         lastPipelineTrace: diagState.lastPipelineTrace,
         lastApplyOutcome: diagState.lastApplyOutcome,
         lastDeployVerify: diagState.lastDeployVerify
-      }, null, 2);
+      });
+      return JSON.stringify(payload, null, 2);
+    },
+    formatIssueReport: function () {
+      var jsonStr = TM.diagnostics.exportReport();
+      var data = {};
+      try { data = JSON.parse(jsonStr); } catch (eJ) {}
+      var lines = [
+        '### Tyvani Error Report',
+        '- **Tyvani version:** ' + (data.buildVersion || 'unknown'),
+        '- **Host:** ' + (data.hostId || 'BROWSER') + ' (' + (data.hostVersion || 'unknown') + ', connected: ' + (data.hostConnected ? 'yes' : 'no') + ')',
+        '- **Platform:** ' + (data.platform || 'unknown'),
+        '- **Rollback status:** ' + (data.lastRollbackStatus || 'None'),
+        '- **Last error:** ' + (data.lastError ? String(data.lastError) : 'None'),
+        '',
+        '<details><summary>Diagnostics (file paths removed)</summary>',
+        '',
+        '```json',
+        jsonStr,
+        '```',
+        '</details>'
+      ];
+      return lines.join('\n');
+    },
+    copyIssueReport: function (cb) {
+      var md = TM.diagnostics.formatIssueReport();
+      copyTextToClipboard(md, function (copied) {
+        if (cb) cb({ ok: copied, markdown: md });
+      });
+      return md;
     },
     verifyDeployment: function () {
       var cepManifestVer = null;
@@ -157,7 +245,8 @@
       if (ws) ws.scrollTop = 0;
       if (open) TM.diagnostics.updatePluginSettingsSummary();
     },
-    init: function () {
+    init: function (opts) {
+      var onToast = (opts && typeof opts.onToast === 'function') ? opts.onToast : null;
       var drawer = el('tm-diag-drawer');
       var gearBtn = el('tm-btn-settings');
       var closeBtn = el('tm-btn-settings-close');
@@ -280,8 +369,22 @@
       var exportDiagBtn = el('tm-btn-export-report');
       if (exportDiagBtn) {
         exportDiagBtn.addEventListener('click', function () {
-          var rep = TM.diagnostics.exportReport();
-          TM.diagnostics.log('Exported Diagnostic Report (No PII)', rep);
+          TM.diagnostics.copyIssueReport(function (res) {
+            TM.diagnostics.log('Error Report (File Paths Removed)', res.markdown);
+            var orig = exportDiagBtn.textContent;
+            exportDiagBtn.textContent = res.ok ? 'Copied Report!' : 'Logged Report';
+            if (typeof global.setTimeout === 'function') {
+              global.setTimeout(function () { exportDiagBtn.textContent = orig; }, 2000);
+            }
+            if (onToast) {
+              onToast(
+                res.ok
+                  ? 'Error report copied to clipboard (file paths removed).'
+                  : 'Error report logged below (clipboard unavailable).',
+                !res.ok
+              );
+            }
+          });
         });
       }
 

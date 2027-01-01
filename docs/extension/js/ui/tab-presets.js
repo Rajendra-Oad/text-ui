@@ -276,7 +276,11 @@
         favBtn.className = 'tm-stage-btn';
         favBtn.style.height = '16px';
         favBtn.style.padding = '0 4px';
-        favBtn.textContent = TM.presets.isFavorite(it.id) ? '★' : '☆';
+        var isFavPreset = !!TM.presets.isFavorite(it.id);
+        favBtn.textContent = isFavPreset ? '★' : '☆';
+        favBtn.title = isFavPreset ? 'Remove from favorites' : 'Add to favorites';
+        favBtn.setAttribute('aria-label', (isFavPreset ? 'Remove favorite ' : 'Add favorite ') + it.name);
+        favBtn.setAttribute('aria-pressed', isFavPreset ? 'true' : 'false');
         favBtn.addEventListener('click', function (ev) {
           ev.stopPropagation();
           TM.presets.toggleFavorite(it.id);
@@ -366,8 +370,8 @@
         '</div>' +
         '<div class="tm-presets-io-row">' +
         '  <input id="tm-presets-import-file" type="file" accept=".json,application/json" hidden />' +
-        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-import-btn" title="Import saved presets JSON">Import JSON</button>' +
-        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-export-btn" title="Export saved presets JSON">Export JSON</button>' +
+        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-import-btn" title="Import backup JSON (presets, favorites &amp; settings)">Import JSON</button>' +
+        '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-export-btn" title="Export backup JSON (presets, favorites &amp; settings)">Export JSON</button>' +
         '</div>' +
         '<div class="tm-cat-scroll" id="tm-presets-cats">' + chipsHtml + '</div>' +
         '<div class="tm-note-wrap" id="tm-presets-summary"></div>' +
@@ -396,7 +400,7 @@
               if (callbacks.onToast) {
                 callbacks.onToast(
                   res && res.ok
-                    ? 'Imported ' + res.imported + ' preset(s).'
+                    ? 'Imported ' + res.imported + ' preset(s), ' + (res.favoritesImported || 0) + ' favorite(s), ' + (res.settingsImported || 0) + ' setting(s).'
                     : (res && res.message) || 'Import failed',
                   !(res && res.ok)
                 );
@@ -407,14 +411,9 @@
       }
       if (expBtn) {
         expBtn.addEventListener('click', function () {
-          var savedNow = TM.presets.getExtensionSaved();
-          if (!savedNow.length) {
-            if (callbacks.onToast) callbacks.onToast('No custom saved presets to export yet.', true);
-            return;
-          }
           TM.presets.exportPresetsToFile(function (out) {
             if (callbacks.onToast) {
-              callbacks.onToast('Exported ' + out.count + ' saved preset(s) JSON.');
+              callbacks.onToast('Exported backup: ' + out.count + ' preset(s), ' + (out.favoritesCount || 0) + ' favorite(s), ' + (out.settingsCount || 0) + ' setting(s).');
             }
           });
         });
