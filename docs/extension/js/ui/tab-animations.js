@@ -165,6 +165,8 @@
     ease: "expoOut",
     outEase: "",
     direction: "up",
+    movement: null,
+    moveSide: "in",
     captionTimings: null,
     alignTarget: "frame",
     alignMargin: 0.12,
@@ -696,44 +698,28 @@
     }
   }
 
-  function syncCurveGridUI() {
-    var grid = document.getElementById("tm-curve-grid");
-    if (!grid) return;
-    var norm =
-      TM.easing && TM.easing.normalizeName
-        ? TM.easing.normalizeName(state.ease)
-        : state.ease;
-    var btns = grid.querySelectorAll(".tm-curve-pill");
-    for (var i = 0; i < btns.length; i++) {
-      var pillId = btns[i].getAttribute("data-ease");
-      var matched = pillId === norm;
-      if (!matched) {
-        for (var c = 0; c < CURVE_PILLS.length; c++) {
-          if (
-            CURVE_PILLS[c].id === pillId &&
-            CURVE_PILLS[c].match.indexOf(norm) !== -1
-          ) {
-            matched = true;
-            break;
-          }
-        }
+  function curveIconPathForEase(easeId) {
+    if (!easeId) return "";
+    var norm = (TM.easing && TM.easing.normalizeName) ? TM.easing.normalizeName(easeId) : easeId;
+    for (var i = 0; i < CURVE_PILLS.length; i++) {
+      var cp = CURVE_PILLS[i];
+      if (cp.id === norm || (cp.match && cp.match.indexOf(norm) !== -1)) {
+        return cp.path;
       }
-      btns[i].classList.toggle("active", matched);
-      btns[i].setAttribute("aria-pressed", matched ? "true" : "false");
     }
+    return "M2 11.5C6 11.5 8 2.5 12 2.5";
+  }
+
+  function syncCurveGridUI() {
+    var easeEl = document.getElementById("tm-ctrl-ease");
+    if (easeEl) easeEl.value = state.ease || "expoOut";
+    var outEaseEl = document.getElementById("tm-ctrl-out-ease");
+    if (outEaseEl) outEaseEl.value = state.outEase || "";
   }
 
   function syncOrderSegUI() {
-    var seg = document.getElementById("tm-order-seg");
-    if (!seg) return;
-    var ord = state.order || "forward";
-    var btns = seg.querySelectorAll("button");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle(
-        "active",
-        btns[i].getAttribute("data-order") === ord,
-      );
-    }
+    var ordSel = document.getElementById("tm-ctrl-order-sel");
+    if (ordSel) ordSel.value = state.order || "forward";
   }
 
   function extractBrandStyleFromState() {
@@ -1198,16 +1184,8 @@
   }
 
   function syncKeyframesUI() {
-    var kfSeg = document.getElementById("tm-kf-interp-seg");
-    if (kfSeg && kfSeg.querySelectorAll) {
-      var btns = kfSeg.querySelectorAll("button");
-      for (var i = 0; i < btns.length; i++) {
-        var act = btns[i].getAttribute("data-interp") === state.kfInterpolation;
-        btns[i].classList.toggle("active", act);
-        if (typeof btns[i].setAttribute === "function")
-          btns[i].setAttribute("aria-pressed", act ? "true" : "false");
-      }
-    }
+    var kfSel = document.getElementById("tm-kf-interp-sel");
+    if (kfSel) kfSel.value = state.kfInterpolation || "autoBezier";
     var outEnabled = state.phase === "out" || state.phase === "in-out";
     if (
       TM.inspector &&
@@ -1424,6 +1402,20 @@
     captionTimings: 1,
   };
 
+  function deepCloneVal(v) {
+    if (v === null || typeof v !== "object") return v;
+    if (Object.prototype.toString.call(v) === "[object Array]") {
+      var arr = [];
+      for (var i = 0; i < v.length; i++) arr.push(deepCloneVal(v[i]));
+      return arr;
+    }
+    var out = {};
+    for (var k in v) {
+      if (Object.prototype.hasOwnProperty.call(v, k)) out[k] = deepCloneVal(v[k]);
+    }
+    return out;
+  }
+
   function captureStateSnapshot() {
     var snap = {};
     for (var k in state) {
@@ -1431,8 +1423,7 @@
         Object.prototype.hasOwnProperty.call(state, k) &&
         !TRANSIENT_STATE_KEYS[k]
       ) {
-        var v = state[k];
-        snap[k] = Object.prototype.toString.call(v) === "[object Array]" ? v.slice() : v;
+        snap[k] = deepCloneVal(state[k]);
       }
     }
     return {
@@ -1472,8 +1463,7 @@
     try {
       for (var k in snapData) {
         if (Object.prototype.hasOwnProperty.call(snapData, k)) {
-          var v = snapData[k];
-          state[k] = Object.prototype.toString.call(v) === "[object Array]" ? v.slice() : v;
+          state[k] = deepCloneVal(snapData[k]);
         }
       }
       var activeP = findPreset(state.selectedId);
@@ -1689,6 +1679,127 @@
     return all[0] || null;
   }
 
+  function familyControl() {
+    var f = TM.families && TM.families.getFamilyForPreset ? TM.families.getFamilyForPreset(state.selectedId) : null;
+    return f ? f.controlType : "direction";
+  }
+
+  function renderMovement() {
+    var row = document.getElementById("tm-row-movement");
+    if (!row) return;
+    var sides = state.phase === "in-out" ? ["in", "out"] : [state.phase];
+    var side = sides.indexOf(state.moveSide) < 0 ? sides[0] : state.moveSide;
+    var m = (state.movement && state.movement[side]) ? state.movement[side] : {};
+    var curType = m.type || "none";
+    var curMask = m.mask || "none";
+    var showSpring = curType === "spring";
+    var showDir = curType === "slide" || curType === "spring";
+    var showMaskFeather = curMask !== "none";
+
+    function pick(key, opts, cur) {
+      var h = '<select class="tm-dark-select" data-k="' + key + '" aria-label="Movement ' + key + '">';
+      for (var oi = 0; oi < opts.length; oi++) {
+        var o = opts[oi];
+        var val = typeof o === "object" ? o.v : o;
+        var lbl = typeof o === "object" ? o.l : o;
+        h += '<option value="' + val + '"' + (val === cur ? " selected" : "") + ">" + lbl + "</option>";
+      }
+      return h + "</select>";
+    }
+    function num(key, label, def, step, min, max) {
+      var val = (m[key] === undefined || m[key] === null) ? def : m[key];
+      return '<label class="tm-move-field">' + label +
+        ' <input type="number" data-k="' + key + '" value="' + val + '"' +
+        (step !== undefined ? ' step="' + step + '"' : "") +
+        (min !== undefined ? ' min="' + min + '"' : "") +
+        (max !== undefined ? ' max="' + max + '"' : "") +
+        "></label>";
+    }
+
+    var dirBtns = ["up", "left", "right", "down"].map(function (d, i) {
+      var on = (m.dir || "up") === d;
+      var arrow = ["\u2191", "\u2190", "\u2192", "\u2193"][i];
+      return '<button type="button" class="tm-dir-btn' + (on ? " active" : "") + '" aria-pressed="' + on + '" aria-label="Move ' + d + '" title="Move ' + d + '" data-d="' + d + '">' + arrow + "</button>";
+    }).join("");
+
+    row.innerHTML =
+      '<div class="tm-move-head">' +
+        '<span class="tm-bar-label">Movement</span>' +
+        '<div class="tm-move-head-right">' +
+          (sides.length > 1 ? pick("side", sides, side) : "") +
+          pick("type", [{ v: "none", l: "None" }, { v: "slide", l: "Slide" }, { v: "spring", l: "Spring" }], curType) +
+          '<button type="button" class="tm-btn tm-btn-sm tm-move-reset" data-d="reset" title="Reset movement layer">Reset</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tm-move-grid">' +
+        (showDir ? '<div class="tm-move-dirs" role="group" aria-label="Movement direction">' + dirBtns + "</div>" : "") +
+        (showDir ? num("distance", "Dist", 60, 5, -2000, 2000) : "") +
+        num("duration", "Sec", "", 0.05, 0.05, 10) +
+        (showDir ? pick("ease", ["cubicOut", "cubicInOut", "expoOut", "backOut", "springOut", "springSnappy", "springBouncy", "springSoft", "elasticOut", "bounceOut", "linear"], m.ease || (showSpring ? "springOut" : "cubicOut")) : "") +
+        (showSpring ? num("damping", "Damp", 4.2, 0.2, 1.2, 12) + num("oscillations", "Bounce", 3, 0.5, 1, 8) : "") +
+        num("stagger", "Stag ms", "", 5, 0, 1000) +
+        pick("mask", [
+          { v: "none", l: "No Mask" },
+          { v: "wipe-right", l: "Wipe Right" },
+          { v: "wipe-left", l: "Wipe Left" },
+          { v: "wipe-down", l: "Wipe Down" },
+          { v: "wipe-up", l: "Wipe Up" },
+          { v: "letterbox", l: "Letterbox" },
+          { v: "curtain", l: "Curtain" }
+        ], curMask) +
+        (showMaskFeather ? num("maskFeather", "Feather", 0, 1, 0, 100) : "") +
+        num("scale", "Scale%", 100, 5, 10, 400) +
+        num("rotate", "Rot", 0, 1, -360, 360) +
+        num("blur", "Blur", 0, 1, 0, 200) +
+        '<label class="tm-move-check"><input type="checkbox" data-k="fade"' + (m.fade ? " checked" : "") + "> Fade</label>" +
+      "</div>";
+
+    function setMoveKey(key, value) {
+      // Replace immutably so undo/redo snapshots stay isolated.
+      var all = state.movement ? JSON.parse(JSON.stringify(state.movement)) : {};
+      if (key === "reset") {
+        delete all[side];
+      } else {
+        all[side] = all[side] || {};
+        if (value === "" || value === null || value === undefined) {
+          delete all[side][key];
+        } else {
+          all[side][key] = value;
+        }
+        if (key === "type" && value === "none" && !Object.keys(all[side]).some(function (k) { return k !== "type"; })) {
+          delete all[side];
+        }
+      }
+      state.movement = Object.keys(all).length ? all : null;
+      var p = findPreset(state.selectedId);
+      if (p && TM.preview && TM.preview.playPreset) {
+        TM.preview.playPreset(p, currentParams(), undefined, { resetClock: true });
+      }
+      if (p) syncTimingPreviewAndWarnings(p);
+      recordHistorySnapshot(true);
+      renderMovement();
+    }
+
+    row.onchange = function (e) {
+      var target = e.target;
+      if (!target || !target.getAttribute) return;
+      var k = target.getAttribute("data-k");
+      if (!k) return;
+      if (k === "side") {
+        state.moveSide = target.value;
+        renderMovement();
+        return;
+      }
+      setMoveKey(k, target.type === "checkbox" ? target.checked : target.value);
+    };
+    row.onclick = function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("[data-d]") : null;
+      if (!btn) return;
+      var d = btn.getAttribute("data-d");
+      if (d) setMoveKey(d === "reset" ? "reset" : "dir", d);
+    };
+  }
+
   function currentParams(presetOverride) {
     var normScope =
       state.targeting === "letter" ? "character" : state.targeting || "full";
@@ -1770,6 +1881,7 @@
       rgbSeparation: state.rgbSeparation,
       captionTimings: state.captionTimings,
       maskDirection: state.maskDirection,
+      movement: state.movement ? deepCloneVal(state.movement) : undefined,
       maskBoundaryPct: state.maskBoundaryPct,
       feather: state.feather,
       startColor: state.startColor,
@@ -1787,16 +1899,9 @@
       bezier: state.bezier,
       easing: state.ease,
       outEase: state.outEase || "",
-      direction: (function () {
-        var fm = TM.families;
-        var ff = fm && fm.getFamilyForPreset ? fm.getFamilyForPreset(state.selectedId) : null;
-        if (ff && (ff.controlType === "direction" || ff.controlType === "tilt" || ff.controlType === "spin")) {
-          return state.direction || fm.getAuthoredDirection(state.selectedId) || ff.defaultDirection || "";
-        }
-        return state.motionDirty && state.motionDirty.direction ? state.direction : "";
-      }()),
-      axis: state.axis || undefined,
-      rotDirection: state.rotDirection || undefined,
+      direction: state.motionDirty && state.motionDirty.direction && (familyControl() === "direction" || familyControl() === "tilt") ? state.direction : "",
+      axis: familyControl() === "axis" ? state.axis || undefined : undefined,
+      rotDirection: familyControl() === "spin" ? state.rotDirection || undefined : undefined,
       authoredDirection: (TM.families && TM.families.getAuthoredDirection)
         ? TM.families.getAuthoredDirection(state.selectedId) || undefined
         : undefined,
@@ -2047,8 +2152,15 @@
       }
     }
 
+    // Hide the whole "Box" accordion when its only section is hidden
+    var boxSec = document.getElementById("tm-caption-box-section");
+    var boxGroup = boxSec && boxSec.closest && boxSec.closest("details");
+    if (boxGroup) boxGroup.hidden = boxSec.hidden;
+
     var dirSel = document.getElementById("tm-ctrl-dir");
     if (dirSel) dirSel.hidden = true;
+
+    renderMovement();
 
     // Family Style selector & segmented Direction / Tilt / Spin / Axis controls
     (function syncFamilyControls() {
@@ -2096,7 +2208,9 @@
       if (!dirRow || !dirSeg) return;
 
       var spec = (fm && fam) ? fm.getControlSpec(fam, preset.id) : { type: has.direction ? "direction" : "none", options: ["up", "down", "left", "right"] };
-      if (spec.type === "none") {
+      var travels = [preset.keyframes && preset.keyframes["in"], preset.keyframes && preset.keyframes.out, preset.tracks]
+        .some(function (t) { return !!(t && (t.posX || t.posY)); });
+      if (spec.type === "none" || (spec.type === "direction" && (!travels || state.phase === "loop"))) {
         dirRow.hidden = true;
         return;
       }
@@ -2142,7 +2256,7 @@
       var authoredForPreset = (fm && fm.getAuthoredDirection) ? fm.getAuthoredDirection(preset.id) : null;
       if (dirSeg.getAttribute("data-last-preset") !== preset.id) {
         dirSeg.setAttribute("data-last-preset", preset.id);
-        if (authoredForPreset && (spec.type === "direction" || spec.type === "tilt")) {
+        if (authoredForPreset && !(state.motionDirty && state.motionDirty.direction) && (spec.type === "direction" || spec.type === "tilt")) {
           state.direction = authoredForPreset;
         }
       }
@@ -2150,14 +2264,24 @@
         ? (state.axis || spec.defaultAxis || "y")
         : spec.type === "spin"
           ? (state.rotDirection || "cw")
-          : (state.direction || authoredForPreset || spec.defaultDirection || "up");
+          : ((state.motionDirty && state.motionDirty.direction && state.direction) || authoredForPreset || spec.defaultDirection || "up");
 
+      var isCompass = spec.type === "direction" && btnDefs.length === 4;
+      if (isCompass) btnDefs.push({ val: "reset", txt: "\u2022", title: "Reset direction" });
       var sig = spec.type + ":" + btnDefs.map(function (b) { return b.val; }).join(",");
       if (dirSeg.getAttribute("data-sig") !== sig) {
         dirSeg.setAttribute("data-sig", sig);
+        dirSeg.classList.toggle("tm-compass", isCompass);
+        var turn = { up: 0, right: 90, down: 180, left: 270 };
         var bHtml = "";
         for (var bi = 0; bi < btnDefs.length; bi++) {
-          bHtml += '<button type="button" class="tm-dir-btn" data-dir-val="' + btnDefs[bi].val + '" title="' + escapeHtml(btnDefs[bi].title) + '" aria-label="' + escapeHtml(btnDefs[bi].title) + '">' + btnDefs[bi].txt + "</button>";
+          var d = btnDefs[bi];
+          var face = !isCompass
+            ? d.txt
+            : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              (d.val === "reset" ? '<circle cx="12" cy="12" r="3" fill="currentColor"/>' : '<path transform="rotate(' + turn[d.val] + ' 12 12)" d="m5 12 7-7 7 7M12 19V5"/>') +
+              "</svg>";
+          bHtml += '<button type="button" class="tm-dir-btn" data-dir-val="' + d.val + '" title="' + escapeHtml(d.title) + '" aria-label="' + escapeHtml(d.title) + '">' + face + "</button>";
         }
         dirSeg.innerHTML = bHtml;
         var btns = dirSeg.querySelectorAll("button.tm-dir-btn");
@@ -2167,35 +2291,39 @@
               var val = btnEl.getAttribute("data-dir-val");
               var curFam = TM.families && TM.families.getFamilyForPreset ? TM.families.getFamilyForPreset(state.selectedId) : null;
               var curSpec = (TM.families && curFam) ? TM.families.getControlSpec(curFam, state.selectedId) : { type: "direction" };
+              var isReset = (val === "reset");
+              if (isReset) val = curSpec.defaultDirection || "up";
               if (curSpec.type === "axis") {
                 state.axis = val;
               } else if (curSpec.type === "spin") {
                 state.rotDirection = val;
               } else {
-                state.direction = val;
-                if (!state.motionDirty) state.motionDirty = {};
-                state.motionDirty.direction = true;
-                if (dirSel) dirSel.value = val;
-                // Keep exact authored curve when switching Tilt Left/Right or Slide Up/Down/Left/Right
-                if (curFam && curFam.directionVariantMap && curFam.directionVariantMap[val]) {
-                  var mappedId = curFam.directionVariantMap[val];
-                  var mappedP = TM.registry && TM.registry.getById(mappedId);
-                  if (mappedP && mappedP.id !== state.selectedId) {
-                    state.selectedId = mappedP.id;
-                  }
+                state.motionDirty = state.motionDirty || {};
+                state.motionDirty.direction = !isReset;
+                // Switch only between pure directional aliases; never replace a chosen style (e.g. Slow Rise).
+                var dMap = (curFam && curFam.directionVariantMap) || {};
+                var sIds = (curFam && curFam.styleVariantIds) || [];
+                var isAlias = Object.keys(dMap).some(function (k) { return dMap[k] === state.selectedId; });
+                var nextId = dMap[val];
+                if (isAlias && nextId && !(sIds.indexOf(nextId) !== -1 && sIds.indexOf(state.selectedId) !== -1) && TM.registry && TM.registry.getById(nextId)) {
+                  state.selectedId = nextId;
                 }
+                state.direction = isReset ? ((TM.families && TM.families.getAuthoredDirection(state.selectedId)) || val) : val;
+                if (dirSel) dirSel.value = state.direction;
               }
+              var shown = curSpec.type === "axis" ? state.axis : curSpec.type === "spin" ? state.rotDirection : state.direction;
               var allB = dirSeg.querySelectorAll("button.tm-dir-btn");
               for (var bk = 0; bk < allB.length; bk++) {
-                var act = allB[bk].getAttribute("data-dir-val") === val;
+                var act = allB[bk].getAttribute("data-dir-val") === shown;
                 allB[bk].classList.toggle("active", act);
                 allB[bk].setAttribute("aria-pressed", act ? "true" : "false");
               }
-              if (TM.preview && TM.preview.restart) {
-                TM.preview.restart(TM.registry.getById(state.selectedId) || preset, buildCurrentParams());
-              } else {
-                refreshPreviewOnly();
+              var activeNow = findPreset(state.selectedId);
+              if (activeNow && TM.preview && TM.preview.playPreset) {
+                TM.preview.playPreset(activeNow, currentParams(), undefined, { resetClock: true });
               }
+              if (activeNow) syncTimingPreviewAndWarnings(activeNow);
+              recordHistorySnapshot(true);
             });
           }(btns[bj]));
         }
@@ -3147,7 +3275,10 @@
               preset.keyframes.out)) ||
           preset.tracks ||
           {};
-    state.motionDirty = { distance: false, rotation: false };
+    state.motionDirty = { distance: false, rotation: false, direction: false };
+    state.axis = undefined;
+    state.rotDirection = undefined;
+    state.movement = null;
     state.distance = maxAbsTrack(tr.posY || tr.posX, 48);
     state.rotation = maxAbsTrack(
       tr.rotation,
@@ -3241,6 +3372,13 @@
 
     if (preset.savedConfig) {
       var sc = preset.savedConfig;
+      state.movement = sc.movement ? deepCloneVal(sc.movement) : null;
+      state.axis = sc.axis;
+      state.rotDirection = sc.rotDirection;
+      if (sc.direction) {
+        state.direction = sc.direction;
+        state.motionDirty.direction = true;
+      }
       if (sc.scope)
         state.targeting = sc.scope === "character" ? "letter" : sc.scope;
       if (sc.staggerMs !== undefined) state.stagger = Number(sc.staggerMs);
@@ -4044,6 +4182,7 @@
       '    <div class="tm-settings-card" id="tm-anim-settings-card">' +
       '    <div class="tm-bar-row" id="tm-row-family-style" hidden><span class="tm-bar-label">Style</span><select id="tm-ctrl-family-style" class="tm-dark-select" aria-label="Animation Style"></select></div>' +
       '    <div class="tm-bar-row" id="tm-row-direction"><span class="tm-bar-label" id="tm-lbl-direction">Direction</span><div class="tm-dir-seg" id="tm-dir-seg" role="group" aria-label="Direction"></div><select id="tm-ctrl-dir" class="tm-dark-select tm-sr-only" hidden><option value="up">Up</option><option value="down">Down</option><option value="left">Left</option><option value="right">Right</option></select></div>' +
+      '    <div class="tm-move" id="tm-row-movement"></div>' +
       barSliderRow(
         "tm-row-bounce",
         "Bounce",
@@ -4418,24 +4557,33 @@
         0.05,
         state.holdDuration,
       ) +
-      '    <div class="tm-bar-row" id="tm-row-ease"><span class="tm-bar-label">Curve</span><select id="tm-ctrl-ease" class="tm-dark-select">' +
+      '    <div class="tm-bar-row" id="tm-row-ease"><span class="tm-bar-label">Curve</span><select id="tm-ctrl-ease" class="tm-dark-select" aria-label="Easing curve">' +
       easeHtml +
       "</select></div>" +
-      '    <div class="tm-bar-row" id="tm-row-out-ease" hidden><span class="tm-bar-label">Out Curve</span><select id="tm-ctrl-out-ease" class="tm-dark-select">' +
+      '    <div class="tm-bar-row" id="tm-row-out-ease" hidden><span class="tm-bar-label">Out Curve</span><select id="tm-ctrl-out-ease" class="tm-dark-select" aria-label="Out easing curve">' +
       outEaseHtml +
       "</select></div>" +
+      barSliderRow(
+        "tm-row-speed",
+        "Speed",
+        "tm-ctrl-speed",
+        0.25,
+        3,
+        0.05,
+        state.speed,
+      ) +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
       '  <div class="tm-group-label">KEYFRAMES</div>' +
       '  <div class="tm-settings-card" id="tm-keyframes-card">' +
-      '    <div class="tm-order-wrap">' +
-      '      <span class="tm-order-title">Interpolation</span>' +
-      '      <div class="tm-kf-interp-seg" id="tm-kf-interp-seg" role="group" aria-label="Keyframe Interpolation">' +
-      '        <button type="button" class="active" data-interp="autoBezier">Auto Bezier</button>' +
-      '        <button type="button" data-interp="hold">Hold</button>' +
-      '        <button type="button" data-interp="linear">Linear</button>' +
-      '        <button type="button" data-interp="continuous">Continuous</button>' +
-      "      </div>" +
+      '    <div class="tm-bar-row" id="tm-row-kf-interp">' +
+      '      <span class="tm-bar-label">Interpolation</span>' +
+      '      <select id="tm-kf-interp-sel" class="tm-dark-select" aria-label="Keyframe Interpolation">' +
+      '        <option value="autoBezier">Auto Bezier</option>' +
+      '        <option value="hold">Hold</option>' +
+      '        <option value="linear">Linear</option>' +
+      '        <option value="continuous">Continuous</option>' +
+      "      </select>" +
       "    </div>" +
       '    <div class="tm-io-pair-grid">' +
       barSliderRow(
@@ -4468,22 +4616,6 @@
       ) +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Curve</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
-      '  <div class="tm-settings-card" id="tm-core-card">' +
-      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
-      curvePillsHtml +
-      "</div>" +
-      barSliderRow(
-        "tm-row-speed",
-        "Speed",
-        "tm-ctrl-speed",
-        0.25,
-        3,
-        0.05,
-        state.speed,
-      ) +
-      "  </div>" +
-      "  </div></details>" +
       '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-order-card">' +
       barSliderRow(
@@ -4504,15 +4636,15 @@
         0.01,
         (state.clipStaggerMs || 0) / 1000,
       ) +
-      '    <div class="tm-order-wrap" id="tm-row-order">' +
-      '      <span class="tm-order-title">Order</span>' +
-      '      <div class="tm-order-seg" id="tm-order-seg" role="group" aria-label="Stagger order">' +
-      '        <button type="button" class="active" data-order="forward">First</button>' +
-      '        <button type="button" data-order="reverse">Last</button>' +
-      '        <button type="button" data-order="center-out">Center</button>' +
-      '        <button type="button" data-order="outside-in">Edges</button>' +
-      '        <button type="button" data-order="random">Random</button>' +
-      "      </div>" +
+      '    <div class="tm-bar-row" id="tm-row-order">' +
+      '      <span class="tm-bar-label">Order</span>' +
+      '      <select id="tm-ctrl-order-sel" class="tm-dark-select" aria-label="Stagger order">' +
+      '        <option value="forward">First</option>' +
+      '        <option value="reverse">Last</option>' +
+      '        <option value="center-out">Center</option>' +
+      '        <option value="outside-in">Edges</option>' +
+      '        <option value="random">Random</option>' +
+      "      </select>" +
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
@@ -5222,6 +5354,23 @@
         );
         btn.setAttribute("data-val", opt.value);
         if (opt.disabled) btn.disabled = true;
+        if ((sel.id === "tm-ctrl-ease" || sel.id === "tm-ctrl-out-ease") && opt.value) {
+          var cSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          cSvg.setAttribute("class", "tm-cselect-curve-icon");
+          cSvg.setAttribute("width", "14");
+          cSvg.setAttribute("height", "14");
+          cSvg.setAttribute("viewBox", "0 0 14 14");
+          cSvg.setAttribute("fill", "none");
+          cSvg.setAttribute("stroke", "currentColor");
+          cSvg.setAttribute("stroke-width", "1.4");
+          cSvg.setAttribute("stroke-linecap", "round");
+          cSvg.setAttribute("stroke-linejoin", "round");
+          cSvg.setAttribute("aria-hidden", "true");
+          var cPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          cPath.setAttribute("d", curveIconPathForEase(opt.value));
+          cSvg.appendChild(cPath);
+          btn.appendChild(cSvg);
+        }
         var lbl = document.createElement("span");
         lbl.textContent = optText;
         btn.appendChild(lbl);
@@ -5870,16 +6019,15 @@
         });
       }
 
-      var orderSeg = document.getElementById("tm-order-seg");
-      if (orderSeg) {
-        orderSeg.addEventListener("click", function (ev) {
-          var btn = ev.target.closest ? ev.target.closest("button") : null;
-          if (!btn) return;
-          state.order = btn.getAttribute("data-order") || "forward";
+      var orderSel = document.getElementById("tm-ctrl-order-sel");
+      if (orderSel) {
+        orderSel.addEventListener("change", function () {
+          state.order = orderSel.value || "forward";
           var ordDrop = document.getElementById("tm-ctrl-order");
           if (ordDrop) ordDrop.value = state.order;
           syncOrderSegUI();
           updateStage();
+          recordHistorySnapshot(true);
         });
       }
 
@@ -6480,14 +6628,13 @@
         },
       });
 
-      var kfInterpSeg = document.getElementById("tm-kf-interp-seg");
-      if (kfInterpSeg) {
-        kfInterpSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b) return;
-          state.kfInterpolation = b.getAttribute("data-interp") || "autoBezier";
+      var kfInterpSel = document.getElementById("tm-kf-interp-sel");
+      if (kfInterpSel) {
+        kfInterpSel.addEventListener("change", function () {
+          state.kfInterpolation = kfInterpSel.value || "autoBezier";
           syncKeyframesUI();
           scheduleStageUpdate();
+          recordHistorySnapshot(true);
         });
       }
 
@@ -7450,6 +7597,10 @@
         controls: base.controls,
         savedConfig: {
           phase: cfg.phase,
+          movement: cfg.movement ? deepCloneVal(cfg.movement) : undefined,
+          direction: cfg.direction,
+          axis: cfg.axis,
+          rotDirection: cfg.rotDirection,
           scope: cfg.scope,
           duration: cfg.duration,
           holdDuration: cfg.holdDuration,

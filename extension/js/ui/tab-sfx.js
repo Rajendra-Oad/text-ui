@@ -12,6 +12,28 @@
   var activeSourceNode = null;
   var filesLoadedOnce = false;
   var dragSide = null;
+  var openMenuEl = null;
+  var openMenuTrigger = null;
+  var openMenuCleanup = null;
+  var advOpen = false;
+  var TRIGGER_OPTIONS = [
+    { value: "once", label: "Once" },
+    { value: "word", label: "Word" },
+    { value: "letter", label: "Letter" },
+    { value: "markers", label: "Markers" }
+  ];
+  var ANCHOR_OPTIONS = [
+    { value: "playhead", label: "Playhead" },
+    { value: "clipStart", label: "Clip start" }
+  ];
+  var CHEVRON_SVG =
+    '<svg class="tm-dd-chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">' +
+    '<path d="M2.25 3.75L5 6.5L7.75 3.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    "</svg>";
+  var CHECK_SVG =
+    '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    "</svg>";
 
   var state = {
     sourceType: "synth", // synth | file
@@ -262,6 +284,231 @@
     setTxt("tm-sfx-dur-meta", formatMs(effDur));
   }
 
+  function findOptionLabel(opts, val, fallback) {
+    for (var i = 0; i < opts.length; i++) {
+      if (opts[i].value === val) return opts[i].label;
+    }
+    return fallback || val;
+  }
+
+  function closeSfxMenu(restoreFocus) {
+    if (openMenuCleanup) {
+      openMenuCleanup();
+      openMenuCleanup = null;
+    }
+    var trig = openMenuTrigger;
+    var menu = openMenuEl;
+    openMenuTrigger = null;
+    openMenuEl = null;
+    if (trig) {
+      trig.classList.remove("is-open");
+      trig.setAttribute("aria-expanded", "false");
+      if (restoreFocus && typeof trig.focus === "function") {
+        try { trig.focus(); } catch (eF) {}
+      }
+    }
+    if (menu && menu.parentNode) {
+      menu.parentNode.removeChild(menu);
+    }
+  }
+
+  function openSfxMenu(triggerEl, menuId, groups, selectedValue, onSelect) {
+    if (!triggerEl || typeof document === "undefined" || !document.body) return;
+    if (openMenuTrigger === triggerEl) {
+      closeSfxMenu(true);
+      return;
+    }
+    closeSfxMenu(false);
+
+    var menu = document.createElement("div");
+    menu.id = menuId;
+    menu.className = "tm-cselect-menu tm-sfx-cselect-menu";
+    menu.setAttribute("role", "listbox");
+
+    var optButtons = [];
+    for (var g = 0; g < groups.length; g++) {
+      var grp = groups[g];
+      if (grp.heading) {
+        var hdr = document.createElement("div");
+        hdr.className = "tm-sfx-dd-group";
+        hdr.setAttribute("role", "presentation");
+        hdr.textContent = grp.heading;
+        menu.appendChild(hdr);
+      }
+      if (!grp.items || !grp.items.length) {
+        if (grp.emptyText) {
+          var emp = document.createElement("div");
+          emp.className = "tm-sfx-dd-empty";
+          emp.setAttribute("role", "presentation");
+          emp.textContent = grp.emptyText;
+          menu.appendChild(emp);
+        }
+        continue;
+      }
+      for (var i = 0; i < grp.items.length; i++) {
+        (function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var isSel = item.value === selectedValue;
+          btn.className = "tm-cselect-opt" + (isSel ? " selected" : "");
+          btn.setAttribute("role", "option");
+          btn.setAttribute("aria-selected", isSel ? "true" : "false");
+          if (item.title || item.label) btn.title = item.title || item.label;
+          btn.innerHTML = "<span>" + escapeHtml(item.label) + "</span>" + (isSel ? CHECK_SVG : "");
+          btn.addEventListener("click", function () {
+            closeSfxMenu(true);
+            onSelect(item);
+          });
+          menu.appendChild(btn);
+          optButtons.push(btn);
+        })(grp.items[i]);
+      }
+    }
+
+    document.body.appendChild(menu);
+    var rect = triggerEl.getBoundingClientRect();
+    var vw = global.innerWidth || document.documentElement.clientWidth || 420;
+    var vh = global.innerHeight || document.documentElement.clientHeight || 640;
+    var desiredW = Math.max(rect.width, Math.min(vw - 12, menuId === "tm-sfx-sound-menu" ? Math.max(rect.width, 220) : rect.width));
+    var left = Math.max(6, Math.min(rect.left, vw - desiredW - 6));
+    menu.style.width = Math.round(desiredW) + "px";
+    menu.style.left = Math.round(left) + "px";
+
+    var spaceBelow = vh - rect.bottom - 8;
+    var estH = Math.min(224, menu.scrollHeight || 160);
+    if (spaceBelow < estH && rect.top > spaceBelow) {
+      menu.classList.add("open-above");
+      menu.style.top = Math.max(6, Math.round(rect.top - Math.min(estH, rect.top - 8) - 4)) + "px";
+      menu.style.maxHeight = Math.max(88, Math.round(rect.top - 12)) + "px";
+    } else {
+      menu.style.top = Math.round(rect.bottom + 4) + "px";
+      menu.style.maxHeight = Math.max(88, Math.min(224, Math.round(spaceBelow))) + "px";
+    }
+
+    triggerEl.classList.add("is-open");
+    triggerEl.setAttribute("aria-expanded", "true");
+    openMenuEl = menu;
+    openMenuTrigger = triggerEl;
+
+    var onDocDown = function (ev) {
+      if (!menu.contains(ev.target) && !triggerEl.contains(ev.target)) {
+        closeSfxMenu(false);
+      }
+    };
+    var onDocKey = function (ev) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeSfxMenu(true);
+        return;
+      }
+      if (!optButtons.length) return;
+      var curIdx = optButtons.indexOf(document.activeElement);
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        var next = curIdx < 0 ? 0 : (curIdx + 1) % optButtons.length;
+        optButtons[next].focus();
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        var prev = curIdx <= 0 ? optButtons.length - 1 : curIdx - 1;
+        optButtons[prev].focus();
+      } else if (ev.key === "Home") {
+        ev.preventDefault();
+        optButtons[0].focus();
+      } else if (ev.key === "End") {
+        ev.preventDefault();
+        optButtons[optButtons.length - 1].focus();
+      }
+    };
+    var onWinResize = function () { closeSfxMenu(false); };
+    document.addEventListener("mousedown", onDocDown, true);
+    document.addEventListener("keydown", onDocKey, true);
+    global.addEventListener("resize", onWinResize);
+    openMenuCleanup = function () {
+      document.removeEventListener("mousedown", onDocDown, true);
+      document.removeEventListener("keydown", onDocKey, true);
+      global.removeEventListener("resize", onWinResize);
+    };
+
+    if (typeof global.requestAnimationFrame === "function") {
+      global.requestAnimationFrame(function () {
+        if (openMenuEl === menu) menu.classList.add("open");
+      });
+    } else {
+      menu.classList.add("open");
+    }
+    var selBtn = menu.querySelector(".tm-cselect-opt.selected") || optButtons[0];
+    if (selBtn && typeof selBtn.focus === "function") {
+      try { selBtn.focus({ preventScroll: true }); } catch (eSf) {}
+    }
+  }
+
+  function getSoundTriggerMeta() {
+    if (state.sourceType === "file") {
+      var full = state.sourceKey || state.sourceName || "Imported file";
+      return { value: "file:" + (state.sourcePath || full), label: state.sourceName || full, title: full };
+    }
+    var lbl = (TM.sfx && TM.sfx.SYNTH[state.sourceKey] && TM.sfx.SYNTH[state.sourceKey].label) || state.sourceName || state.sourceKey;
+    return { value: "synth:" + state.sourceKey, label: lbl, title: lbl };
+  }
+
+  function buildSoundGroups() {
+    var builtinItems = BUILTIN_ORDER.map(function (key) {
+      var lbl = (TM.sfx && TM.sfx.SYNTH[key] && TM.sfx.SYNTH[key].label) || key;
+      return { value: "synth:" + key, kind: "synth", key: key, label: lbl, title: lbl };
+    });
+    var fileItems = (state.userFiles || []).map(function (fileObj) {
+      var fileName = fileObj.name || String(fileObj);
+      var filePath = fileObj.path || fileName;
+      var display = fileName.replace(/\.(wav|mp3|m4a|aif|aiff)$/i, "");
+      return {
+        value: "file:" + filePath,
+        kind: "file",
+        key: fileName,
+        path: filePath,
+        label: display,
+        title: fileName,
+        buffer: fileObj._buffer || null
+      };
+    });
+    return [
+      { heading: "Built-in", items: builtinItems },
+      {
+        heading: "My files",
+        items: fileItems,
+        emptyText: "No imported files yet."
+      }
+    ];
+  }
+
+  function syncDropdownLabels() {
+    if (!mountedRoot) return;
+    var sTrig = mountedRoot.querySelector("#tm-sfx-sound-trigger");
+    if (sTrig) {
+      var meta = getSoundTriggerMeta();
+      var sv = sTrig.querySelector(".tm-dd-val");
+      if (sv) sv.textContent = meta.label;
+      sTrig.title = meta.title;
+      sTrig.setAttribute("aria-label", "Sound: " + meta.title);
+    }
+    var tTrig = mountedRoot.querySelector("#tm-sfx-trigger-trigger");
+    if (tTrig) {
+      var tLbl = findOptionLabel(TRIGGER_OPTIONS, state.trigger, "Once");
+      var tv = tTrig.querySelector(".tm-dd-val");
+      if (tv) tv.textContent = tLbl;
+      tTrig.title = "Trigger: " + tLbl;
+      tTrig.setAttribute("aria-label", "Trigger: " + tLbl);
+    }
+    var aTrig = mountedRoot.querySelector("#tm-sfx-anchor-trigger");
+    if (aTrig) {
+      var aLbl = findOptionLabel(ANCHOR_OPTIONS, state.anchor, "Playhead");
+      var av = aTrig.querySelector(".tm-dd-val");
+      if (av) av.textContent = aLbl;
+      aTrig.title = "Timing: " + aLbl;
+      aTrig.setAttribute("aria-label", "Timing: " + aLbl);
+    }
+  }
+
   function syncControlsFromState() {
     if (!mountedRoot) return;
     var p = state.params;
@@ -286,23 +533,7 @@
     var linkEl = mountedRoot.querySelector("#tm-sfx-link-preset");
     if (linkEl) linkEl.checked = !!state.linkPreset;
 
-    var trigBtns = mountedRoot.querySelectorAll("[data-sfx-trigger]");
-    for (var i = 0; i < trigBtns.length; i++) {
-      var active = trigBtns[i].getAttribute("data-sfx-trigger") === state.trigger;
-      trigBtns[i].classList.toggle("active", active);
-      trigBtns[i].setAttribute("aria-pressed", active ? "true" : "false");
-    }
-    var ancBtns = mountedRoot.querySelectorAll("[data-sfx-anchor]");
-    for (var j = 0; j < ancBtns.length; j++) {
-      var aAct = ancBtns[j].getAttribute("data-sfx-anchor") === state.anchor;
-      ancBtns[j].classList.toggle("active", aAct);
-      ancBtns[j].setAttribute("aria-pressed", aAct ? "true" : "false");
-    }
-    var chipBtns = mountedRoot.querySelectorAll("[data-sfx-synth]");
-    for (var c = 0; c < chipBtns.length; c++) {
-      var cAct = state.sourceType === "synth" && chipBtns[c].getAttribute("data-sfx-synth") === state.sourceKey;
-      chipBtns[c].classList.toggle("active", cAct);
-    }
+    syncDropdownLabels();
     updateValueLabels();
     drawWaveform();
   }
@@ -363,10 +594,13 @@
     list.forEach(function (preset, idx) {
       var row = document.createElement("div");
       row.className = "tm-sfx-saved-item";
+      var name = preset.name || "Sound " + (idx + 1);
       var loadBtn = document.createElement("button");
       loadBtn.type = "button";
-      loadBtn.className = "tm-btn tm-btn-sm";
-      loadBtn.textContent = preset.name || "Sound " + (idx + 1);
+      loadBtn.className = "tm-btn tm-btn-sm tm-sfx-saved-load";
+      loadBtn.textContent = name;
+      loadBtn.title = name;
+      loadBtn.setAttribute("aria-label", "Load sound preset " + name);
       loadBtn.addEventListener("click", function () {
         if (preset.source && TM.sfx && TM.sfx.SYNTH[preset.source]) {
           state.sourceType = "synth";
@@ -386,8 +620,8 @@
       delBtn.type = "button";
       delBtn.className = "tm-btn tm-btn-sm tm-sfx-del-btn";
       delBtn.textContent = "×";
-      delBtn.title = "Delete sound preset";
-      delBtn.setAttribute("aria-label", "Delete sound preset " + (preset.name || idx + 1));
+      delBtn.title = "Delete " + name;
+      delBtn.setAttribute("aria-label", "Delete sound preset " + name);
       delBtn.addEventListener("click", function () {
         var next = loadSavedPresets();
         next.splice(idx, 1);
@@ -401,43 +635,22 @@
   }
 
   function renderUserFiles() {
-    var box = mountedRoot ? mountedRoot.querySelector("#tm-sfx-list") : document.getElementById("tm-sfx-list");
-    if (!box) return;
-    if (!state.userFiles || !state.userFiles.length) {
-      box.innerHTML = '<span class="tm-row-meta">No custom SFX files found in Documents/TextMotion/SFX.</span>';
-      return;
-    }
-    box.innerHTML = "";
-    state.userFiles.forEach(function (fileObj) {
-      var fileName = fileObj.name || String(fileObj);
-      var filePath = fileObj.path || fileName;
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "tm-btn tm-btn-sm" + (state.sourceType === "file" && state.sourcePath === filePath ? " active" : "");
-      b.textContent = fileName.replace(/\.(wav|mp3|m4a|aif|aiff)$/i, "");
-      b.addEventListener("click", function () {
-        loadCustomFilePath(filePath, fileName);
-      });
-      box.appendChild(b);
-    });
+    syncDropdownLabels();
   }
 
   function refreshFiles() {
-    var box = mountedRoot ? mountedRoot.querySelector("#tm-sfx-list") : document.getElementById("tm-sfx-list");
     if (!TM.host || typeof TM.host.callHost !== "function") {
-      if (box) box.innerHTML = '<span class="tm-row-meta">Open in Premiere / AE to list Documents/TextMotion/SFX.</span>';
+      syncDropdownLabels();
       return;
     }
     TM.host.callHost("tmListSFX", {}, function (res) {
       if (!res || !res.ok || !res.files || !res.files.length) {
         state.userFiles = [];
-        if (box) {
-          box.innerHTML = '<span class="tm-row-meta">' + escapeHtml((res && res.message) || "No SFX found in Documents/TextMotion/SFX.") + "</span>";
-        }
+        syncDropdownLabels();
         return;
       }
       state.userFiles = res.files;
-      renderUserFiles();
+      syncDropdownLabels();
     });
   }
 
@@ -472,8 +685,19 @@
         state.sourceType = "file";
         state.sourceKey = file.name;
         state.sourceName = file.name.replace(/\.(wav|mp3|m4a|aif|aiff)$/i, "");
-        state.sourcePath = "";
+        state.sourcePath = file.name;
         state.source = buf;
+        var exists = false;
+        for (var fi = 0; fi < state.userFiles.length; fi++) {
+          if ((state.userFiles[fi].path || state.userFiles[fi].name) === file.name) {
+            state.userFiles[fi]._buffer = buf;
+            exists = true;
+            break;
+          }
+        }
+        if (!exists) {
+          state.userFiles.push({ name: file.name, path: file.name, _buffer: buf });
+        }
         state.params.trimStart = 0;
         state.params.trimEnd = 0;
         syncControlsFromState();
@@ -533,77 +757,96 @@
   }
 
   function buildHTML() {
-    var chips = BUILTIN_ORDER.map(function (key) {
-      var lbl = (TM.sfx && TM.sfx.SYNTH[key] && TM.sfx.SYNTH[key].label) || key;
-      return '<button type="button" class="tm-btn tm-btn-sm tm-sfx-chip" data-sfx-synth="' + key + '">' + lbl + "</button>";
-    }).join("");
+    var soundMeta = getSoundTriggerMeta();
+    var trigLbl = findOptionLabel(TRIGGER_OPTIONS, state.trigger, "Once");
+    var anchorLbl = findOptionLabel(ANCHOR_OPTIONS, state.anchor, "Playhead");
 
     return (
       '<div class="tm-sfx-studio">' +
-      '  <div class="tm-sfx-head">' +
-      '    <span class="tm-sfx-section-lbl">SOUND</span>' +
-      '    <span class="tm-row-meta" id="tm-sfx-dur-meta">0ms</span>' +
-      "  </div>" +
-      '  <div class="tm-chip-row tm-sfx-chips">' +
-           chips +
-      '    <button type="button" class="tm-btn tm-btn-sm tm-sfx-chip" id="tm-sfx-browse-btn">+ My file</button>' +
-      '    <input type="file" id="tm-sfx-file-input" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" hidden />' +
-      "  </div>" +
-      '  <div class="tm-chip-row" id="tm-sfx-list"><span class="tm-row-meta">Expand in Premiere / AE to list SFX files.</span></div>' +
-      '  <div class="tm-sfx-wave-wrap">' +
-      '    <canvas id="tm-sfx-wave" class="tm-sfx-wave" width="316" height="50" title="Drag left or right edge to trim"></canvas>' +
-      "  </div>" +
-      '  <div class="tm-sfx-transport">' +
-      '    <button type="button" class="tm-btn tm-btn-sm" id="tm-sfx-play-btn">&#9654; Play</button>' +
-      '    <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-play-anim" checked /> <span>Play with animation</span></label>' +
-      "  </div>" +
-      '  <div class="tm-sfx-controls">' +
-           sliderRow("tm-sfx-gain", "Volume", -24, 6, 0.5, state.params.gainDb, "tm-sfx-val-gain") +
-           sliderRow("tm-sfx-pan", "Pan", -1, 1, 0.05, state.params.pan, "tm-sfx-val-pan") +
-           sliderRow("tm-sfx-speed", "Speed", 0.5, 2, 0.05, state.params.speed, "tm-sfx-val-speed") +
-           sliderRow("tm-sfx-pitch", "Pitch", -12, 12, 1, Math.round(Number(state.params.pitchSemitones) || 0), "tm-sfx-val-pitch") +
-           sliderRow("tm-sfx-fadein", "Fade in", 0, 0.5, 0.005, state.params.fadeIn, "tm-sfx-val-fadein") +
-           sliderRow("tm-sfx-fadeout", "Fade out", 0, 1, 0.01, state.params.fadeOut, "tm-sfx-val-fadeout") +
-           sliderRow("tm-sfx-hp", "Low cut", 20, 4000, 10, state.params.highPass, "tm-sfx-val-hp") +
-           sliderRow("tm-sfx-lp", "High cut", 500, 20000, 100, state.params.lowPass, "tm-sfx-val-lp") +
-           sliderRow("tm-sfx-reverb", "Reverb", 0, 100, 1, Math.round(state.params.reverb * 100), "tm-sfx-val-reverb") +
-      '    <div class="tm-sfx-row tm-sfx-row-tight tm-sfx-toggles-row">' +
-      '      <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-reverse" /> <span>Reverse</span></label>' +
-      '      <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-link-preset" /> <span>Link sound to preset</span></label>' +
+      '  <div class="tm-settings-card tm-sfx-card">' +
+      '    <div class="tm-sfx-sound-row">' +
+      '      <button type="button" class="tm-dd-trigger tm-sfx-dd-trigger" id="tm-sfx-sound-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="tm-sfx-sound-menu" title="' + escapeHtml(soundMeta.title) + '">' +
+      '        <span class="tm-dd-val">' + escapeHtml(soundMeta.label) + "</span>" +
+               CHEVRON_SVG +
+      "      </button>" +
+      '      <button type="button" class="tm-btn tm-sfx-import-file-btn" id="tm-sfx-browse-btn" title="Import audio file" aria-label="Import audio file">Import</button>' +
+      '      <input type="file" id="tm-sfx-file-input" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" hidden />' +
       "    </div>" +
-      '    <div class="tm-sfx-row">' +
-      '      <span class="tm-sfx-lbl">Trigger</span>' +
-      '      <div class="tm-seg tm-seg-compact tm-sfx-seg">' +
-      '        <button type="button" data-sfx-trigger="once" class="active">Once</button>' +
-      '        <button type="button" data-sfx-trigger="word">Word</button>' +
-      '        <button type="button" data-sfx-trigger="letter">Letter</button>' +
-      '        <button type="button" data-sfx-trigger="markers">Markers</button>' +
+      '    <div class="tm-sfx-wave-wrap">' +
+      '      <div class="tm-sfx-wave-hd">' +
+      '        <span class="tm-sfx-wave-title">Waveform</span>' +
+      '        <span class="tm-sfx-dur-badge" id="tm-sfx-dur-meta">0ms</span>' +
+      "      </div>" +
+      '      <canvas id="tm-sfx-wave" class="tm-sfx-wave" width="316" height="50" title="Drag left or right edge to trim" aria-label="Sound waveform trim preview"></canvas>' +
+      "    </div>" +
+      '    <div class="tm-sfx-transport">' +
+      '      <button type="button" class="tm-btn tm-sfx-play-btn" id="tm-sfx-play-btn" aria-label="Preview sound" title="Preview sound">&#9654; Preview</button>' +
+      '      <label class="tm-sfx-check" title="Play sound synchronized with animation preview"><input type="checkbox" id="tm-sfx-play-anim" checked aria-label="Play sound with animation preview" /> <span>Sync animation</span></label>' +
+      "    </div>" +
+      "  </div>" +
+      '  <div class="tm-settings-card tm-sfx-card">' +
+      '    <div class="tm-sfx-controls">' +
+             sliderRow("tm-sfx-gain", "Volume", -24, 6, 0.5, state.params.gainDb, "tm-sfx-val-gain") +
+             sliderRow("tm-sfx-pan", "Pan", -1, 1, 0.05, state.params.pan, "tm-sfx-val-pan") +
+             sliderRow("tm-sfx-speed", "Speed", 0.5, 2, 0.05, state.params.speed, "tm-sfx-val-speed") +
+             sliderRow("tm-sfx-pitch", "Pitch", -12, 12, 1, Math.round(Number(state.params.pitchSemitones) || 0), "tm-sfx-val-pitch") +
+      "    </div>" +
+      "  </div>" +
+      '  <div class="tm-toggle-card' + (advOpen ? " open" : "") + '" id="tm-sfx-advanced-card">' +
+      '    <div class="tm-toggle-card-hd">' +
+      '      <button type="button" class="tm-toggle-card-trigger" id="tm-sfx-advanced-toggle" aria-expanded="' + (advOpen ? "true" : "false") + '" aria-controls="tm-sfx-advanced-body">' +
+      '        <span>Advanced</span>' +
+      '        <span class="tm-toggle-card-right"><span class="tm-row-meta">Fades · EQ · Reverb</span><span class="tm-chevron-glyph" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 3l3 3-3 3"/></svg></span></span>' +
+      "      </button>" +
+      "    </div>" +
+      '    <div class="tm-toggle-card-body tm-sfx-controls" id="tm-sfx-advanced-body"' + (advOpen ? "" : " hidden") + ">" +
+             sliderRow("tm-sfx-fadein", "Fade in", 0, 0.5, 0.005, state.params.fadeIn, "tm-sfx-val-fadein") +
+             sliderRow("tm-sfx-fadeout", "Fade out", 0, 1, 0.01, state.params.fadeOut, "tm-sfx-val-fadeout") +
+             sliderRow("tm-sfx-hp", "Low cut", 20, 4000, 10, state.params.highPass, "tm-sfx-val-hp") +
+             sliderRow("tm-sfx-lp", "High cut", 500, 20000, 100, state.params.lowPass, "tm-sfx-val-lp") +
+             sliderRow("tm-sfx-reverb", "Reverb", 0, 100, 1, Math.round(state.params.reverb * 100), "tm-sfx-val-reverb") +
+      '      <div class="tm-sfx-toggles-row">' +
+      '        <label class="tm-sfx-check"><input type="checkbox" id="tm-sfx-reverse" /> <span>Reverse</span></label>' +
       "      </div>" +
       "    </div>" +
-      '    <div class="tm-sfx-row">' +
-      '      <span class="tm-sfx-lbl">Timing</span>' +
-      '      <div class="tm-seg tm-seg-compact tm-sfx-seg">' +
-      '        <button type="button" data-sfx-anchor="playhead" class="active">Playhead</button>' +
-      '        <button type="button" data-sfx-anchor="clipStart">Clip start</button>' +
+      "  </div>" +
+      '  <div class="tm-settings-card tm-sfx-card">' +
+      '    <div class="tm-sfx-controls">' +
+      '      <div class="tm-bar-row tm-sfx-dd-row">' +
+      '        <label class="tm-bar-label" for="tm-sfx-trigger-trigger">Trigger</label>' +
+      '        <button type="button" class="tm-dd-trigger tm-sfx-dd-trigger tm-sfx-dd-span" id="tm-sfx-trigger-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="tm-sfx-trigger-menu" title="Trigger: ' + escapeHtml(trigLbl) + '">' +
+      '          <span class="tm-dd-val">' + escapeHtml(trigLbl) + "</span>" +
+                 CHEVRON_SVG +
+      "        </button>" +
+      "      </div>" +
+      '      <div class="tm-bar-row tm-sfx-dd-row">' +
+      '        <label class="tm-bar-label" for="tm-sfx-anchor-trigger">Timing</label>' +
+      '        <button type="button" class="tm-dd-trigger tm-sfx-dd-trigger tm-sfx-dd-span" id="tm-sfx-anchor-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="tm-sfx-anchor-menu" title="Timing: ' + escapeHtml(anchorLbl) + '">' +
+      '          <span class="tm-dd-val">' + escapeHtml(anchorLbl) + "</span>" +
+                 CHEVRON_SVG +
+      "        </button>" +
+      "      </div>" +
+             sliderRow("tm-sfx-offset", "Offset", -2, 2, 0.05, state.offset, "tm-sfx-val-offset") +
+      '      <div class="tm-sfx-toggles-row tm-sfx-link-row">' +
+      '        <label class="tm-sfx-check" title="Automatically switch sound when selecting a linked animation preset"><input type="checkbox" id="tm-sfx-link-preset" aria-label="Link sound to selected animation preset" /> <span>Link to preset</span></label>' +
       "      </div>" +
       "    </div>" +
-           sliderRow("tm-sfx-offset", "Offset", -2, 2, 0.05, state.offset, "tm-sfx-val-offset") +
       "  </div>" +
       '  <div class="tm-sfx-actions">' +
-      '    <button type="button" class="tm-btn tm-btn-sm" id="tm-sfx-reset-btn">Reset</button>' +
-      '    <button type="button" class="tm-btn tm-btn-sm" id="tm-sfx-save-preset-btn">Save preset</button>' +
-      '    <button type="button" class="tm-btn tm-btn-sm primary tm-sfx-add-btn" id="tm-sfx-add-btn">Add sound</button>' +
+      '    <button type="button" class="tm-btn tm-sfx-act-btn" id="tm-sfx-reset-btn">Reset</button>' +
+      '    <button type="button" class="tm-btn tm-sfx-act-btn" id="tm-sfx-save-preset-btn" aria-label="Save sound preset">Save</button>' +
+      '    <button type="button" class="tm-btn primary tm-sfx-add-btn" id="tm-sfx-add-btn">Add sound</button>' +
       "  </div>" +
-      '  <div class="tm-sfx-presets-bar">' +
+      '  <div class="tm-settings-card tm-sfx-card tm-sfx-presets-bar">' +
       '    <div class="tm-sfx-head">' +
-      '      <span class="tm-row-meta">Saved presets</span>' +
+      '      <span class="tm-sfx-section-lbl">Saved presets</span>' +
       '      <div class="tm-sfx-preset-io">' +
-      '        <button type="button" class="tm-btn tm-btn-sm" id="tm-sfx-export-btn">Export</button>' +
-      '        <button type="button" class="tm-btn tm-btn-sm" id="tm-sfx-import-btn">Import</button>' +
+      '        <button type="button" class="tm-btn tm-sfx-io-btn" id="tm-sfx-export-btn">Export</button>' +
+      '        <button type="button" class="tm-btn tm-sfx-io-btn" id="tm-sfx-import-btn">Import</button>' +
       '        <input type="file" id="tm-sfx-import-input" accept="application/json,.json" hidden />' +
       "      </div>" +
       "    </div>" +
-      '    <div class="tm-chip-row" id="tm-sfx-saved-list"></div>' +
+      '    <div class="tm-sfx-saved-list" id="tm-sfx-saved-list"></div>' +
       "  </div>" +
       "</div>"
     );
@@ -611,23 +854,49 @@
 
   function bindEvents() {
     if (!mountedRoot) return;
-    var synthBtns = mountedRoot.querySelectorAll("[data-sfx-synth]");
-    for (var i = 0; i < synthBtns.length; i++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          var key = btn.getAttribute("data-sfx-synth");
-          state.sourceType = "synth";
-          state.sourceKey = key;
-          state.sourceName = (TM.sfx && TM.sfx.SYNTH[key] && TM.sfx.SYNTH[key].label) || key;
-          state.source = key;
-          state.sourcePath = "";
-          state.params.trimStart = 0;
-          state.params.trimEnd = 0;
-          syncControlsFromState();
-          renderUserFiles();
-          audition(state.playWithAnim);
+    var soundTrig = mountedRoot.querySelector("#tm-sfx-sound-trigger");
+    if (soundTrig) {
+      soundTrig.addEventListener("click", function () {
+        var curVal = getSoundTriggerMeta().value;
+        openSfxMenu(soundTrig, "tm-sfx-sound-menu", buildSoundGroups(), curVal, function (item) {
+          if (item.kind === "synth") {
+            state.sourceType = "synth";
+            state.sourceKey = item.key;
+            state.sourceName = item.label;
+            state.source = item.key;
+            state.sourcePath = "";
+            state.params.trimStart = 0;
+            state.params.trimEnd = 0;
+            syncControlsFromState();
+            audition(state.playWithAnim);
+          } else if (item.buffer) {
+            state.sourceType = "file";
+            state.sourceKey = item.key;
+            state.sourceName = item.label;
+            state.sourcePath = item.path || item.key;
+            state.source = item.buffer;
+            state.params.trimStart = 0;
+            state.params.trimEnd = 0;
+            syncControlsFromState();
+            audition(state.playWithAnim);
+          } else {
+            loadCustomFilePath(item.path, item.key);
+          }
         });
-      })(synthBtns[i]);
+      });
+    }
+
+    var advCard = mountedRoot.querySelector("#tm-sfx-advanced-card");
+    var advToggle = mountedRoot.querySelector("#tm-sfx-advanced-toggle");
+    var advBody = mountedRoot.querySelector("#tm-sfx-advanced-body");
+    if (advToggle && advBody && advCard) {
+      advToggle.addEventListener("click", function () {
+        advOpen = !advOpen;
+        advBody.hidden = !advOpen;
+        advToggle.setAttribute("aria-expanded", advOpen ? "true" : "false");
+        advCard.classList.toggle("open", advOpen);
+        if (advOpen) updateValueLabels();
+      });
     }
 
     var browseBtn = mountedRoot.querySelector("#tm-sfx-browse-btn");
@@ -698,11 +967,12 @@
       });
     }
 
-    var trigBtns = mountedRoot.querySelectorAll("[data-sfx-trigger]");
-    for (var ti = 0; ti < trigBtns.length; ti++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          state.trigger = btn.getAttribute("data-sfx-trigger") || "once";
+    var trigSel = mountedRoot.querySelector("#tm-sfx-trigger-trigger");
+    if (trigSel) {
+      trigSel.addEventListener("click", function () {
+        var opts = TRIGGER_OPTIONS.map(function (o) { return { value: o.value, label: o.label, title: o.label }; });
+        openSfxMenu(trigSel, "tm-sfx-trigger-menu", [{ items: opts }], state.trigger, function (item) {
+          state.trigger = item.value || "once";
           syncControlsFromState();
           if (state.trigger === "markers") {
             syncMarkersThen(function (ok) {
@@ -712,16 +982,17 @@
             audition(state.playWithAnim);
           }
         });
-      })(trigBtns[ti]);
+      });
     }
-    var ancBtns = mountedRoot.querySelectorAll("[data-sfx-anchor]");
-    for (var ai = 0; ai < ancBtns.length; ai++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          state.anchor = btn.getAttribute("data-sfx-anchor") || "playhead";
+    var ancSel = mountedRoot.querySelector("#tm-sfx-anchor-trigger");
+    if (ancSel) {
+      ancSel.addEventListener("click", function () {
+        var opts = ANCHOR_OPTIONS.map(function (o) { return { value: o.value, label: o.label, title: o.label }; });
+        openSfxMenu(ancSel, "tm-sfx-anchor-menu", [{ items: opts }], state.anchor, function (item) {
+          state.anchor = item.value || "playhead";
           syncControlsFromState();
         });
-      })(ancBtns[ai]);
+      });
     }
 
     // Waveform drag-to-trim
@@ -853,6 +1124,7 @@
   TM.ui.sfx = {
     mount: function (container, callbacks) {
       if (!container) return;
+      closeSfxMenu(false);
       mountedRoot = container;
       callbacksRef = callbacks || callbacksRef || {};
       mountedRoot.innerHTML = buildHTML();

@@ -347,7 +347,7 @@ assert(zeroCrossings(shiftedUp) > zeroCrossings(tone) * 1.5, 'Pitch +12st must s
 var tabSfxSrc = fs.readFileSync(path.join(extDir, 'js', 'ui', 'tab-sfx.js'), 'utf8');
 assert(tabSfxSrc.indexOf('tm-sfx-pitch') !== -1);
 assert(tabSfxSrc.indexOf('tm-sfx-link-preset') !== -1);
-assert(tabSfxSrc.indexOf('data-sfx-trigger="markers"') !== -1);
+assert(tabSfxSrc.indexOf('tm-sfx-trigger-trigger') !== -1 && tabSfxSrc.indexOf('value: "markers"') !== -1);
 
 console.log('PASS: PPRO snapshot/restore, clip stagger, markers');
 console.log('PASS: AE alignClips (frame/distribute/reset), markers, clip stagger, capabilities');
