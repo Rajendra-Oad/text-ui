@@ -383,7 +383,10 @@
     var rgbSepOverride = (params.rgbSeparation !== undefined && params.rgbSeparation !== '' && isFinite(Number(params.rgbSeparation))) ? Math.max(0, Number(params.rgbSeparation)) : null;
     var opacityCap = (params.opacity !== undefined && params.opacity !== '' && isFinite(Number(params.opacity))) ? Math.max(0, Math.min(100, Number(params.opacity))) : null;
 
-    var dir = params.direction || 'up';
+    var hasExplicitDir = (params.direction !== undefined && params.direction !== null && params.direction !== '');
+    var dir = hasExplicitDir ? String(params.direction) : '';
+    var authoredDir = params.authoredDirection || null;
+    var axisOverride = (params.axis === 'x' || params.axis === 'y') ? params.axis : null;
     var maskDir = params.maskDirection || 'center';
 
     var out = {}, k, arr, i, pt, val;
@@ -456,10 +459,12 @@
         } else if (k === 'dirBlurAngle') {
           if (angleOverride !== null) {
             val = angleOverride;
-          } else if (dir === 'left' || dir === 'right') {
-            val = 90;
-          } else if (dir === 'up' || dir === 'down') {
-            val = 0;
+          } else if (hasExplicitDir) {
+            if (dir === 'left' || dir === 'right') {
+              val = 90;
+            } else if (dir === 'up' || dir === 'down') {
+              val = 0;
+            }
           }
         } else if (k === 'cropFeather' || k === 'wipeFeather' || k === 'maskFeather') {
           if (featherOverride !== null) {
@@ -490,22 +495,64 @@
       out[k] = arr;
     }
 
-    // Spatial direction override for directional position presets (Whip Swipe, Slow Rise, Mask Slide Up)
-    if (dir === 'left' && out.posY && !out.posX) {
-      out.posX = out.posY;
-      delete out.posY;
-    } else if (dir === 'right' && out.posY && !out.posX) {
-      out.posX = out.posY.map(function (p) { return { t: p.t, v: -p.v }; });
-      delete out.posY;
-    } else if (dir === 'right' && out.posX && !out.posY) {
-      // Invert default left->rest sweep when direction='right'
-      var maxAbsX = 0;
-      for (var ix = 0; ix < out.posX.length; ix++) maxAbsX = Math.max(maxAbsX, Math.abs(out.posX[ix].v));
-      if (maxAbsX > 0 && out.posX[0].v < 0) {
-        out.posX = out.posX.map(function (p) { return { t: p.t, v: -p.v }; });
+    // Exact screen-space direction travel math:
+    //   up: (0,-1), down: (0,+1), left: (-1,0), right: (+1,0)
+    //   In:  start = -d * L, end = (0,0)
+    //   Out: start = (0,0),  end = +d * L
+    var DIR_VEC = {
+      up:    { x: 0, y: -1 },
+      down:  { x: 0, y:  1 },
+      left:  { x: -1, y: 0 },
+      right: { x:  1, y: 0 }
+    };
+
+    if (isLoopWindow && axisOverride) {
+      if (axisOverride === 'x' && out.posY && !out.posX) {
+        out.posX = out.posY;
+        delete out.posY;
+      } else if (axisOverride === 'y' && out.posX && !out.posY) {
+        out.posY = out.posX;
+        delete out.posX;
       }
-    } else if (dir === 'down' && out.posY) {
-      out.posY = out.posY.map(function (p) { return { t: p.t, v: -p.v }; });
+    } else if (!isLoopWindow && hasExplicitDir && DIR_VEC[dir]) {
+      var hasOnlyY = !!(out.posY && !out.posX);
+      var hasOnlyX = !!(out.posX && !out.posY);
+      if (hasOnlyY || hasOnlyX) {
+        var srcArr = hasOnlyY ? out.posY : out.posX;
+        var inferredAuthored = authoredDir;
+        if (!inferredAuthored || !DIR_VEC[inferredAuthored]) {
+          var refPt = isOutWindow ? srcArr[srcArr.length - 1] : srcArr[0];
+          var refVal = refPt ? refPt.v : 0;
+          if (hasOnlyY) {
+            inferredAuthored = isOutWindow ? (refVal <= 0 ? 'up' : 'down') : (refVal >= 0 ? 'up' : 'down');
+          } else {
+            inferredAuthored = isOutWindow ? (refVal >= 0 ? 'right' : 'left') : (refVal <= 0 ? 'right' : 'left');
+          }
+        }
+        if (dir !== inferredAuthored) {
+          var aVec = DIR_VEC[inferredAuthored];
+          var tVec = DIR_VEC[dir];
+          var aComp = hasOnlyY ? aVec.y : aVec.x;
+          var transformed = srcArr.map(function (p) {
+            // Signed progress displacement along authored vector (positive = expected direction).
+            var s = isOutWindow ? (p.v * aComp) : -(p.v * aComp);
+            var nv = isOutWindow ? (s * (tVec.x !== 0 ? tVec.x : tVec.y)) : (-s * (tVec.x !== 0 ? tVec.x : tVec.y));
+            return { t: p.t, v: Number(nv.toFixed(4)) };
+          });
+          if (tVec.x !== 0) {
+            out.posX = transformed;
+            delete out.posY;
+          } else {
+            out.posY = transformed;
+            delete out.posX;
+          }
+        }
+      }
+    }
+
+    // Rotation mirroring for explicit spin/tilt direction
+    if (params.rotDirection === 'ccw' && out.rotation) {
+      out.rotation = out.rotation.map(function (p) { return { t: p.t, v: Number((-p.v).toFixed(4)) }; });
     }
 
     // Mask origin / direction handling for Letterbox Wipe & Curtain Reveal
@@ -639,13 +686,33 @@
     var loopTracksRaw = (loopSourcePreset && loopSourcePreset.keyframes && loopSourcePreset.keyframes.loop && Object.keys(loopSourcePreset.keyframes.loop).length)
       ? loopSourcePreset.keyframes.loop
       : ((loopSourcePreset && loopSourcePreset.tracks) || inTracksRaw);
-    var outRawSrc = (outSourcePreset && outSourcePreset.keyframes && outSourcePreset.keyframes.out && Object.keys(outSourcePreset.keyframes.out).length)
+    var hasAuthoredOut = !!(outSourcePreset && outSourcePreset.keyframes && outSourcePreset.keyframes.out && Object.keys(outSourcePreset.keyframes.out).length);
+    var outRawSrc = hasAuthoredOut
       ? outSourcePreset.keyframes.out
       : mirrorOutTracks((outSourcePreset && outSourcePreset.keyframes && outSourcePreset.keyframes['in']) || (outSourcePreset && outSourcePreset.tracks) || inTracksRaw);
 
-    var inTracks = applyDirectionAndIntensity(inTracksRaw, params, false, false);
-    var loopTracks = applyDirectionAndIntensity(loopTracksRaw, params, false, true);
-    var outTracks = applyDirectionAndIntensity(outRawSrc, params, true, false);
+    var famMod = TM.families || safeReq('./animation-families.js');
+    var inParams = params;
+    var outParams = params;
+    if (famMod && typeof famMod.getAuthoredDirection === 'function') {
+      var inAuthDir = params.authoredDirection || (preset && preset.id ? famMod.getAuthoredDirection(preset.id) : null);
+      // Only reuse the preset's authored direction for Out when Out was explicitly authored.
+      // When Out is mirrored from In via mirrorOutTracks, let applyDirectionAndIntensity infer
+      // the actual mirrored travel direction from outRawSrc!
+      var outAuthDir = params.outAuthoredDirection || (hasAuthoredOut && outSourcePreset && outSourcePreset.id ? famMod.getAuthoredDirection(outSourcePreset.id) : null);
+      if (inAuthDir && params.authoredDirection !== inAuthDir) {
+        inParams = Object.assign({}, params, { authoredDirection: inAuthDir });
+      }
+      if (outAuthDir && params.authoredDirection !== outAuthDir) {
+        outParams = Object.assign({}, params, { authoredDirection: outAuthDir });
+      } else if (!hasAuthoredOut && params.authoredDirection) {
+        outParams = Object.assign({}, params, { authoredDirection: null });
+      }
+    }
+
+    var inTracks = applyDirectionAndIntensity(inTracksRaw, inParams, false, false);
+    var loopTracks = applyDirectionAndIntensity(loopTracksRaw, inParams, false, true);
+    var outTracks = applyDirectionAndIntensity(outRawSrc, outParams, true, false);
     var outEaseOverride = (params.outEase || params.outEasing) || null;
     var easeSpec = resolveEaseSpec(preset, params, null);
     var outEaseSpec = resolveEaseSpec(outSourcePreset, params, outEaseOverride);
