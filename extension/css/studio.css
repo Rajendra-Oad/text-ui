@@ -70,7 +70,7 @@
     --font-subtitle: 11px;
     --font-body: 11px;
     --font-label: 11px;
-    --font-caption: 10.5px;
+    --font-caption: 11px;
 
     /* Consistent Spacing Scale (Compact desktop default: 6-8px panel padding, 24px controls) */
     --space-1: 4px;
@@ -857,7 +857,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-stage-time {
     flex: 0 0 4.5ch;
     text-align: right;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
@@ -941,7 +941,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     background: var(--accent);
 }
 .tm-resizer-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
@@ -1182,7 +1182,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     min-width: 48px;
 }
 .tm-dd-ext-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1;
     color: var(--text-muted);
@@ -1886,7 +1886,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: 2px 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.1;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -1910,7 +1910,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     padding: 2px 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.1;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -4821,7 +4821,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -5169,7 +5169,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     border-radius: 4px;
     background: var(--accent-surface);
     color: var(--accent);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
