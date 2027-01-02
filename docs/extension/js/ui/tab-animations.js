@@ -949,6 +949,7 @@
   var isApplying = false;
   var progressiveRenderEnabled = false;
   var renderBatchToken = 0;
+  var pendingFocusPresetId = null;
   var renderBatchRaf = null;
   var lastSyncedSampleText = null;
   var GALLERY_FIRST_BATCH = 16;
@@ -2796,7 +2797,7 @@
 
       var card = document.createElement("div");
       card.setAttribute("role", "button");
-      card.setAttribute("tabindex", "0");
+      card.setAttribute("tabindex", isActive ? "0" : "-1");
       var isUnavail = hostId !== "BROWSER" && !cap.executable;
       card.className =
         "tm-anim-card" +
@@ -2884,6 +2885,7 @@
         delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "tm-card-del";
+        delBtn.setAttribute("tabindex", "-1");
         delBtn.title = "Delete saved preset";
         delBtn.setAttribute("aria-label", "Delete saved preset " + p.name);
         delBtn.innerHTML = "&times;";
@@ -2893,6 +2895,7 @@
       var favBtn = document.createElement("button");
       favBtn.type = "button";
       favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
+      favBtn.setAttribute("tabindex", "-1");
       favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
       favBtn.setAttribute("aria-label", "Favorite " + p.name);
       favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
@@ -2954,7 +2957,20 @@
         });
         cardEl.addEventListener("keydown", function (ev) {
           if (ev.target !== cardEl) return;
+          var tgTag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : "";
+          if (tgTag === "INPUT" || tgTag === "TEXTAREA" || tgTag === "SELECT" || (ev.target && ev.target.isContentEditable)) return;
           var key = ev.key;
+          if ((key === "f" || key === "F") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+            ev.preventDefault();
+            var fgEl = document.getElementById("tm-anim-grid");
+            var fPrevTop = fgEl && typeof fgEl.scrollTop === "number" ? fgEl.scrollTop : 0;
+            var fId = preset.id;
+            TM.presets.toggleFavorite(fId);
+            pendingFocusPresetId = fId;
+            renderCards();
+            if (fgEl && typeof fgEl.scrollTop === "number") fgEl.scrollTop = fPrevTop;
+            return;
+          }
           if (key === "Enter") {
             ev.preventDefault();
             if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
@@ -3018,6 +3034,9 @@
             else if (key === "End") nextIdx = cards.length - 1;
             var targetCard = cards[nextIdx];
             if (targetCard && targetCard !== cardEl) {
+              for (var ti = 0; ti < cards.length; ti++) {
+                cards[ti].setAttribute("tabindex", cards[ti] === targetCard ? "0" : "-1");
+              }
               if (typeof targetCard.focus === "function") targetCard.focus();
               var nextPreset = findPreset(targetCard.getAttribute("data-id"));
               if (nextPreset) {
@@ -3071,13 +3090,43 @@
       return;
     }
 
+    function applyRovingTabAndPendingFocus() {
+      if (!grid || !grid.children) return;
+      var gCards = [];
+      var activeC = null;
+      var zeroC = null;
+      var focusC = null;
+      for (var gi = 0; gi < grid.children.length; gi++) {
+        var gc = grid.children[gi];
+        var gid = gc && gc.getAttribute ? gc.getAttribute("data-id") : null;
+        if (!gid) continue;
+        gCards.push(gc);
+        if (gc.classList && gc.classList.contains("active")) activeC = gc;
+        if (gc.getAttribute("tabindex") === "0") zeroC = gc;
+        if (pendingFocusPresetId && gid === pendingFocusPresetId) focusC = gc;
+      }
+      if (!gCards.length) return;
+      var tabStop = focusC || activeC || zeroC || gCards[0];
+      for (var gj = 0; gj < gCards.length; gj++) {
+        gCards[gj].setAttribute("tabindex", gCards[gj] === tabStop ? "0" : "-1");
+      }
+      if (focusC) {
+        pendingFocusPresetId = null;
+        if (typeof focusC.focus === "function") {
+          try { focusC.focus(); } catch (eFf) {}
+        }
+      }
+    }
+
     if (progressiveRenderEnabled && matched.length > GALLERY_FIRST_BATCH) {
       appendBatch(GALLERY_FIRST_BATCH);
+      applyRovingTabAndPendingFocus();
       animPerfMark("tm:gallery-first-batch");
       var pumpRemaining = function () {
         renderBatchRaf = null;
         if (myToken !== renderBatchToken) return;
         appendBatch(GALLERY_CHUNK_SIZE);
+        applyRovingTabAndPendingFocus();
         if (cursor < matched.length) {
           if (typeof global.requestAnimationFrame === "function") {
             renderBatchRaf = global.requestAnimationFrame(pumpRemaining);
@@ -3095,6 +3144,7 @@
       }
     } else {
       appendBatch(matched.length);
+      applyRovingTabAndPendingFocus();
       animPerfMark("tm:gallery-first-batch");
       animPerfMark("tm:gallery-complete");
     }
@@ -3114,8 +3164,20 @@
         card.getAttribute("data-id") === preset.id
       );
       if (card.classList) card.classList.toggle("active", match);
+      if (card && card.setAttribute && card.getAttribute && card.getAttribute("data-id")) {
+        card.setAttribute("tabindex", match ? "0" : "-1");
+      }
       if (match) {
         found = true;
+      }
+    }
+    if (!found) {
+      for (var k = 0; k < grid.children.length; k++) {
+        var first = grid.children[k];
+        if (first && first.getAttribute && first.getAttribute("data-id")) {
+          first.setAttribute("tabindex", "0");
+          break;
+        }
       }
     }
     return found;
