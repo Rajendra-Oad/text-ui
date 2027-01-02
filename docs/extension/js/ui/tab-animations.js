@@ -1706,14 +1706,38 @@
       }
       return h + "</select>";
     }
-    function num(key, label, def, step, min, max) {
-      var val = (m[key] === undefined || m[key] === null) ? def : m[key];
+    var sliderConfigs = [];
+    function sliderRow(key, label, def, step, min, max, unit, decimals) {
+      var raw = (m[key] === undefined || m[key] === null || m[key] === "") ? def : m[key];
+      var val = Number(raw);
+      if (!isFinite(val)) val = Number(min) || 0;
+      var id = "tm-move-" + key;
+      sliderConfigs.push({
+        key: key,
+        id: id,
+        label: label,
+        min: min,
+        max: max,
+        step: step,
+        value: val,
+        unit: unit || "",
+        decimals: decimals || 0,
+      });
+      if (TM.inspector && TM.inspector.buildBarSliderHTML) {
+        return TM.inspector.buildBarSliderHTML({
+          rowId: id + "-row",
+          id: id,
+          label: label,
+          min: min,
+          max: max,
+          step: step,
+          value: val,
+          unit: unit || "",
+          decimals: decimals || 0,
+        });
+      }
       return '<label class="tm-move-field">' + label +
-        ' <input type="number" data-k="' + key + '" value="' + val + '"' +
-        (step !== undefined ? ' step="' + step + '"' : "") +
-        (min !== undefined ? ' min="' + min + '"' : "") +
-        (max !== undefined ? ' max="' + max + '"' : "") +
-        "></label>";
+        ' <input type="number" data-k="' + key + '" value="' + val + '"></label>';
     }
 
     var dirBtns = ["up", "left", "right", "down"].map(function (d, i) {
@@ -1721,6 +1745,9 @@
       var arrow = ["\u2191", "\u2190", "\u2192", "\u2193"][i];
       return '<button type="button" class="tm-dir-btn' + (on ? " active" : "") + '" aria-pressed="' + on + '" aria-label="Move ' + d + '" title="Move ' + d + '" data-d="' + d + '">' + arrow + "</button>";
     }).join("");
+
+    var autoDur = isFinite(Number(state.duration)) && Number(state.duration) > 0 ? Number(state.duration) : 0.6;
+    var autoStag = isFinite(Number(state.staggerMs)) && Number(state.staggerMs) >= 0 ? Number(state.staggerMs) : 0;
 
     row.innerHTML =
       '<div class="tm-move-head">' +
@@ -1731,13 +1758,13 @@
           '<button type="button" class="tm-btn tm-btn-sm tm-move-reset" data-d="reset" title="Reset movement layer">Reset</button>' +
         '</div>' +
       '</div>' +
+      (showDir
+        ? '<div class="tm-move-grid">' +
+            '<div class="tm-move-dirs" role="group" aria-label="Movement direction">' + dirBtns + "</div>" +
+            pick("ease", ["cubicOut", "cubicInOut", "expoOut", "backOut", "springOut", "springSnappy", "springBouncy", "springSoft", "elasticOut", "bounceOut", "linear"], m.ease || (showSpring ? "springOut" : "cubicOut")) +
+          "</div>"
+        : "") +
       '<div class="tm-move-grid">' +
-        (showDir ? '<div class="tm-move-dirs" role="group" aria-label="Movement direction">' + dirBtns + "</div>" : "") +
-        (showDir ? num("distance", "Dist", 60, 5, -2000, 2000) : "") +
-        num("duration", "Sec", "", 0.05, 0.05, 10) +
-        (showDir ? pick("ease", ["cubicOut", "cubicInOut", "expoOut", "backOut", "springOut", "springSnappy", "springBouncy", "springSoft", "elasticOut", "bounceOut", "linear"], m.ease || (showSpring ? "springOut" : "cubicOut")) : "") +
-        (showSpring ? num("damping", "Damp", 4.2, 0.2, 1.2, 12) + num("oscillations", "Bounce", 3, 0.5, 1, 8) : "") +
-        num("stagger", "Stag ms", "", 5, 0, 1000) +
         pick("mask", [
           { v: "none", l: "No Mask" },
           { v: "wipe-right", l: "Wipe Right" },
@@ -1747,14 +1774,20 @@
           { v: "letterbox", l: "Letterbox" },
           { v: "curtain", l: "Curtain" }
         ], curMask) +
-        (showMaskFeather ? num("maskFeather", "Feather", 0, 1, 0, 100) : "") +
-        num("scale", "Scale%", 100, 5, 10, 400) +
-        num("rotate", "Rot", 0, 1, -360, 360) +
-        num("blur", "Blur", 0, 1, 0, 200) +
         '<label class="tm-move-check"><input type="checkbox" data-k="fade"' + (m.fade ? " checked" : "") + "> Fade</label>" +
+      "</div>" +
+      '<div class="tm-bar-group tm-move-sliders">' +
+        (showDir ? sliderRow("distance", "Dist", 60, 5, -1000, 1000, "px", 0) : "") +
+        sliderRow("duration", "Sec", autoDur, 0.05, 0.05, 10, "s", 2) +
+        (showSpring ? sliderRow("damping", "Damp", 4.2, 0.2, 1.2, 12, "", 1) + sliderRow("oscillations", "Bounce", 3, 0.5, 1, 8, "", 1) : "") +
+        sliderRow("stagger", "Stag", autoStag, 5, 0, 1000, "ms", 0) +
+        (showMaskFeather ? sliderRow("maskFeather", "Feather", 0, 1, 0, 100, "%", 0) : "") +
+        sliderRow("scale", "Scale", 100, 5, 10, 400, "%", 0) +
+        sliderRow("rotate", "Rotate", 0, 1, -360, 360, "\u00B0", 0) +
+        sliderRow("blur", "Blur", 0, 1, 0, 200, "px", 0) +
       "</div>";
 
-    function setMoveKey(key, value) {
+    function setMoveKey(key, value, skipRender) {
       // Replace immutably so undo/redo snapshots stay isolated.
       var all = state.movement ? JSON.parse(JSON.stringify(state.movement)) : {};
       if (key === "reset") {
@@ -1773,11 +1806,38 @@
       state.movement = Object.keys(all).length ? all : null;
       var p = findPreset(state.selectedId);
       if (p && TM.preview && TM.preview.playPreset) {
-        TM.preview.playPreset(p, currentParams(), undefined, { resetClock: true });
+        TM.preview.playPreset(p, currentParams(), undefined, { resetClock: !skipRender });
       }
       if (p) syncTimingPreviewAndWarnings(p);
-      recordHistorySnapshot(true);
-      renderMovement();
+      if (!skipRender) {
+        recordHistorySnapshot(true);
+        renderMovement();
+      }
+    }
+
+    if (TM.inspector && TM.inspector.bindBarSlider) {
+      sliderConfigs.forEach(function (cfg) {
+        TM.inspector.bindBarSlider({
+          id: cfg.id,
+          unit: cfg.unit,
+          decimals: cfg.decimals,
+          onChange: function (val) {
+            setMoveKey(cfg.key, val, true);
+          },
+        });
+        var rangeEl = document.getElementById(cfg.id);
+        if (rangeEl) {
+          rangeEl.addEventListener("change", function () {
+            recordHistorySnapshot(true);
+          });
+        }
+        var rdEl = document.getElementById(cfg.id + "-readout");
+        if (rdEl) {
+          rdEl.addEventListener("change", function () {
+            recordHistorySnapshot(true);
+          });
+        }
+      });
     }
 
     row.onchange = function (e) {
@@ -4172,7 +4232,7 @@
       "  </div>" +
       '  <div class="tm-customize-scroll" id="tm-customize-scroll">' +
       '  <div class="tm-cust-pane" id="tm-cust-pane-motion">' +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Preset</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Preset</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-inspector-preset-meta">' +
       '    <span class="tm-preset-heading" id="tm-selected-title">Soft Blur</span>' +
       '    <div class="tm-controls-badges"><span id="tm-exec-indicator" class="tm-status-badge disk" hidden>Preview</span></div>' +
@@ -4528,7 +4588,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Timing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Timing</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-timing-card">' +
       barSliderRow(
         "tm-row-dur",
@@ -4616,7 +4676,7 @@
       ) +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-order-card">' +
       barSliderRow(
         "tm-row-stagger",
@@ -4648,7 +4708,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-wiggle-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-wiggle-expand" aria-expanded="false">' +
@@ -4761,7 +4821,7 @@
       "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-style" hidden>' +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Brand Styles</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Brand Styles</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-brand-styles-card">' +
       '    <div class="tm-brand-style-row">' +
       '      <select id="tm-brand-style-select" class="tm-dark-select" aria-label="Saved brand styles"><option value="">Saved brand styles (0)</option></select>' +
@@ -4774,7 +4834,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Font</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Font</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-text-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-font-family">' +
       '      <span class="tm-bar-label">Font</span>' +
@@ -4832,7 +4892,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colors</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Colors</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-colours-card">' +
       '    <div class="tm-bar-row" id="tm-row-text-color" title="' +
       textColorTitle +
@@ -4860,7 +4920,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Stroke and shadow</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Stroke and shadow</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-stroke-card">' +
       '    <div class="tm-toggle-card-hd">' +
       '      <button type="button" class="tm-toggle-card-trigger" id="tm-stroke-expand" aria-expanded="false">' +
@@ -4944,7 +5004,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Highlight</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Highlight</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-word-hl-style-card">' +
       '    <div class="tm-bar-row" id="tm-row-word-hl" title="' +
       hlTitle +
@@ -4966,7 +5026,7 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Box</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Box</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div id="tm-caption-box-section">' +
       '    <div class="tm-settings-card" id="tm-caption-box-card">' +
       '      <div class="tm-bar-row" id="tm-row-box-color">' +
@@ -5003,7 +5063,7 @@
       "  </div></details>" +
       "  </div>" +
       '  <div class="tm-cust-pane" id="tm-cust-pane-layout" hidden>' +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Position grid</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Position grid</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-layout-card">' +
       '      <div class="tm-pos-grid-wrap">' +
       '        <span class="tm-order-title">Anchor Snap</span>' +
@@ -5047,7 +5107,7 @@
       '    <div class="tm-note-wrap" id="tm-layout-sync-note">Keeps existing timeline clip position until Anchor Snap or Pos X/Y is adjusted.</div>' +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Alignment</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Alignment</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-align-card">' +
       '      <div class="tm-align-col">' +
       '        <div class="tm-align-seg" id="tm-text-align-seg" role="group" aria-label="Text Alignment">' +
@@ -5067,7 +5127,7 @@
       "      </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Spacing</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Spacing</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-spacing-card">' +
       barSliderRow(
         "tm-row-line-height",
@@ -5106,7 +5166,7 @@
       ) +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Wrap and safe margin</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Wrap and safe margin</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-caption-wrap-card">' +
       barSliderRow(
         "tm-row-max-words",
