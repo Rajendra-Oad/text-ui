@@ -583,6 +583,19 @@
     for (var s = 0; s < segIds.length; s++) {
       var seg = document.getElementById(segIds[s]);
       if (!seg) continue;
+      if (seg.tagName === "SELECT") {
+        var spdVal = Number(state.speed) || 1;
+        var nearest = "1";
+        var bestDiff = 999;
+        var opts = seg.options || [];
+        for (var o = 0; o < opts.length; o++) {
+          var ov = Number(opts[o].value);
+          var df = Math.abs(spdVal - ov);
+          if (df < bestDiff) { bestDiff = df; nearest = opts[o].value; }
+        }
+        seg.value = nearest;
+        continue;
+      }
       var btns = seg.querySelectorAll("button");
       for (var i = 0; i < btns.length; i++) {
         var sp = Number(btns[i].getAttribute("data-speed"));
@@ -1325,6 +1338,14 @@
       state.targeting = "full";
       return;
     }
+    if (seg.tagName === "SELECT") {
+      var curT = state.targeting === "character" ? "letter" : (state.targeting || "full");
+      if (curT !== "letter" && curT !== "word" && curT !== "line" && curT !== "full") {
+        curT = "full";
+      }
+      seg.value = curT;
+      return;
+    }
     var btns = seg.querySelectorAll("button");
     var txt = sampleText || getPreviewSampleText();
     if (
@@ -1813,29 +1834,43 @@
 
     var phaseSeg = document.getElementById("tm-phase-seg");
     if (phaseSeg) {
-      var btns = phaseSeg.querySelectorAll("button");
-      for (var b = 0; b < btns.length; b++) {
-        var ph = btns[b].getAttribute("data-phase");
-        var ok = ph === "loop" ? true : supportedPhases.indexOf(ph) !== -1;
-        btns[b].disabled = !ok;
-        btns[b].classList.toggle("active", ph === state.phase);
-        if (ph === "in-out") btns[b].title = "In & Out";
-        else if (ph === "loop" && supportedPhases.indexOf("loop") === -1) {
-          btns[b].title = "Repeat animation continuously";
-        } else {
-          btns[b].removeAttribute("title");
+      if (phaseSeg.tagName === "SELECT") {
+        var pOpts = phaseSeg.options || [];
+        for (var po = 0; po < pOpts.length; po++) {
+          var pVal = pOpts[po].value;
+          pOpts[po].disabled = pVal === "loop" ? false : supportedPhases.indexOf(pVal) === -1;
+        }
+        phaseSeg.value = state.phase || "in";
+      } else {
+        var btns = phaseSeg.querySelectorAll("button");
+        for (var b = 0; b < btns.length; b++) {
+          var ph = btns[b].getAttribute("data-phase");
+          var ok = ph === "loop" ? true : supportedPhases.indexOf(ph) !== -1;
+          btns[b].disabled = !ok;
+          btns[b].classList.toggle("active", ph === state.phase);
+          if (ph === "in-out") btns[b].title = "In & Out";
+          else if (ph === "loop" && supportedPhases.indexOf("loop") === -1) {
+            btns[b].title = "Repeat animation continuously";
+          } else {
+            btns[b].removeAttribute("title");
+          }
         }
       }
     }
 
     var tgtSeg = document.getElementById("tm-target-seg");
     if (tgtSeg) {
-      var tBtns = tgtSeg.querySelectorAll("button");
-      for (var t = 0; t < tBtns.length; t++) {
-        tBtns[t].classList.toggle(
-          "active",
-          tBtns[t].getAttribute("data-target") === state.targeting,
-        );
+      if (tgtSeg.tagName === "SELECT") {
+        var tv = state.targeting === "character" ? "letter" : (state.targeting || "full");
+        if (tv === "letter" || tv === "word" || tv === "line" || tv === "full") tgtSeg.value = tv;
+      } else {
+        var tBtns = tgtSeg.querySelectorAll("button");
+        for (var t = 0; t < tBtns.length; t++) {
+          tBtns[t].classList.toggle(
+            "active",
+            tBtns[t].getAttribute("data-target") === state.targeting,
+          );
+        }
       }
       syncUnitSegUI();
     }
@@ -3383,22 +3418,23 @@
       "" +
       '<div id="tm-gallery-view" class="tm-gallery-view">' +
       '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
-      '    <div class="tm-seg tm-seg-compact tm-seg-unit" id="tm-target-seg" aria-label="Text unit">' +
-      '      <button type="button" data-target="letter">Letter</button>' +
-      '      <button type="button" data-target="word">Word</button>' +
-      '      <button type="button" data-target="line">Line</button>' +
-      "    </div>" +
-      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
-      '      <button type="button" class="active" data-phase="in">In</button>' +
-      '      <button type="button" data-phase="out">Out</button>' +
-      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
-      '      <button type="button" data-phase="loop" title="Loop" aria-label="Loop">Loop</button>' +
-      "    </div>" +
-      '    <div class="tm-seg tm-seg-compact tm-seg-speed" id="tm-speed-seg" aria-label="Speed">' +
-      '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">0.6x</button>' +
-      '      <button type="button" class="active" data-speed="1" title="Normal (1x)" aria-label="Normal speed 1x">1x</button>' +
-      '      <button type="button" data-speed="1.5" title="Fast (1.5x)" aria-label="Fast speed 1.5x">1.5x</button>' +
-      "    </div>" +
+      '    <select id="tm-target-seg" class="tm-dark-select tm-compact-select tm-seg-unit" aria-label="Text unit" title="Animation unit (Letter / Word / Line / Full)">' +
+      '      <option value="full">Full</option>' +
+      '      <option value="letter">Letter</option>' +
+      '      <option value="word">Word</option>' +
+      '      <option value="line">Line</option>' +
+      "    </select>" +
+      '    <select id="tm-phase-seg" class="tm-dark-select tm-compact-select tm-seg-dir" aria-label="Direction" title="Direction (In / Out / In-Out / Loop)">' +
+      '      <option value="in">In</option>' +
+      '      <option value="out">Out</option>' +
+      '      <option value="in-out">In / Out</option>' +
+      '      <option value="loop">Loop</option>' +
+      "    </select>" +
+      '    <select id="tm-speed-seg" class="tm-dark-select tm-compact-select tm-seg-speed" aria-label="Speed" title="Playback speed">' +
+      '      <option value="0.6">0.6x</option>' +
+      '      <option value="1" selected>1x</option>' +
+      '      <option value="1.5">1.5x</option>' +
+      "    </select>" +
       "  </div>" +
       '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
       '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
@@ -5736,57 +5772,88 @@
 
       var phaseSeg = document.getElementById("tm-phase-seg");
       if (phaseSeg) {
-        phaseSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          state.phase = b.getAttribute("data-phase");
-          if (state.phase === "out") {
-            state.duration = state.outDuration;
-          } else {
-            state.duration = state.inDuration;
-          }
-          syncPair("tm-ctrl-dur", null, state.duration);
-          syncContextualControls(findPreset(state.selectedId));
-          updateStage();
-        });
+        if (phaseSeg.tagName === "SELECT") {
+          phaseSeg.addEventListener("change", function () {
+            state.phase = phaseSeg.value || "in";
+            state.duration = state.phase === "out" ? state.outDuration : state.inDuration;
+            syncPair("tm-ctrl-dur", null, state.duration);
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        } else {
+          phaseSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            state.phase = b.getAttribute("data-phase");
+            state.duration = state.phase === "out" ? state.outDuration : state.inDuration;
+            syncPair("tm-ctrl-dur", null, state.duration);
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        }
       }
 
       var tgtSeg = document.getElementById("tm-target-seg");
       if (tgtSeg) {
-        tgtSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          var nextTarget = b.getAttribute("data-target");
-          state.targeting =
-            state.targeting === nextTarget ? "full" : nextTarget;
-          saveBrowsePrefs();
-          if (
-            TM.segmentation &&
-            typeof TM.segmentation.segment === "function"
-          ) {
-            var normUnit =
-              state.targeting === "letter" ? "character" : state.targeting;
-            TM.segmentation.segment(getPreviewSampleText(), normUnit);
-          }
-          syncUnitSegUI();
-          var advBtns = document.querySelectorAll("#tm-adv-target-seg button");
-          for (var j = 0; j < advBtns.length; j++)
-            advBtns[j].classList.remove("active");
-          syncContextualControls(findPreset(state.selectedId));
-          updateStage();
-        });
+        if (tgtSeg.tagName === "SELECT") {
+          tgtSeg.addEventListener("change", function () {
+            state.targeting = tgtSeg.value || "full";
+            saveBrowsePrefs();
+            if (TM.segmentation && typeof TM.segmentation.segment === "function") {
+              var normUnit = state.targeting === "letter" ? "character" : state.targeting;
+              TM.segmentation.segment(getPreviewSampleText(), normUnit);
+            }
+            syncUnitSegUI();
+            var advBtns = document.querySelectorAll("#tm-adv-target-seg button");
+            for (var j = 0; j < advBtns.length; j++) advBtns[j].classList.remove("active");
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        } else {
+          tgtSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            var nextTarget = b.getAttribute("data-target");
+            state.targeting =
+              state.targeting === nextTarget ? "full" : nextTarget;
+            saveBrowsePrefs();
+            if (
+              TM.segmentation &&
+              typeof TM.segmentation.segment === "function"
+            ) {
+              var normUnit =
+                state.targeting === "letter" ? "character" : state.targeting;
+              TM.segmentation.segment(getPreviewSampleText(), normUnit);
+            }
+            syncUnitSegUI();
+            var advBtns = document.querySelectorAll("#tm-adv-target-seg button");
+            for (var j = 0; j < advBtns.length; j++)
+              advBtns[j].classList.remove("active");
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        }
       }
 
       var spdSeg = document.getElementById("tm-speed-seg");
       if (spdSeg) {
-        spdSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          state.speed = Number(b.getAttribute("data-speed")) || 1;
-          syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
-          syncSpeedSegUI();
-          updateStage();
-        });
+        if (spdSeg.tagName === "SELECT") {
+          spdSeg.addEventListener("change", function () {
+            state.speed = Number(spdSeg.value) || 1;
+            syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
+            syncSpeedSegUI();
+            updateStage();
+          });
+        } else {
+          spdSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            state.speed = Number(b.getAttribute("data-speed")) || 1;
+            syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
+            syncSpeedSegUI();
+            updateStage();
+          });
+        }
       }
 
       var previewTextEl = document.getElementById("tm-preview-text");
