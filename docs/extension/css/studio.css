@@ -2804,11 +2804,16 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-group-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 6px;
     width: 100%;
     min-width: 0;
-    padding: 8px 10px 10px;
+    padding: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.tm-group-body > .tm-toggle-card {
+    background: rgba(255, 255, 255, 0.02);
+    border-color: rgba(255, 255, 255, 0.06);
+    box-shadow: none;
 }
 
 /* Collapsible Toggle Cards (Wiggle / Motion Blur / More Settings) */
@@ -5030,6 +5035,31 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     flex-direction: column;
     gap: 8px;
 }
+.tm-sfx-sound-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+.tm-sfx-sound-row .tm-sfx-dd-trigger {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+}
+.tm-sfx-import-file-btn {
+    flex: 0 0 auto;
+    height: 22px;
+    padding: 0 10px;
+}
+.tm-sfx-dd-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 6px;
+}
+.tm-sfx-dd-span {
+    grid-column: 2;
+    width: 100%;
+}
 .tm-sfx-head {
     display: flex;
     align-items: center;
@@ -5389,10 +5419,10 @@ body[data-density="normal"] .tm-onboarding-btn {
     gap: 6px;
     width: 100%;
     min-width: 0;
-    padding: 8px;
-    background: #141416;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 7px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 .tm-move-head {
     display: flex;
