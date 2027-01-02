@@ -4,8 +4,8 @@
   var TM = global.TM = global.TM || {};
 
   // Build constant rendered in header/diagnostics so stale CEP deploys are immediately visible.
-  TM.BUILD_VERSION = '1.2.0';
-  TM.BUILD_DATE = '2027-01-01';
+  TM.BUILD_VERSION = '1.3.0';
+  TM.BUILD_DATE = '2027-01-02';
 
   var runtimeState = {
     PPRO: {
