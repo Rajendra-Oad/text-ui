@@ -197,19 +197,23 @@ flowchart TD
 
 ## Screenshots
 
-> Note: these screenshots were captured prior to the 24px timeline strip and SFX Studio updates and will be refreshed during the next live-host QA pass.
+> Captured from the standalone Tyvani panel build (`extension/`) in Chromium; live Premiere Pro / After Effects host captures (with populated host effects/plugins) remain pending the live-host QA pass. `09-auto-updater.png` shows the update banner using sample `v1.1.1 → v1.2.0` release text.
 
 | Gallery | Motion | Style |
 | :---: | :---: | :---: |
 | ![Gallery](./assets/01-animations-gallery.png) | ![Motion](./assets/02-animations-customize.png) | ![Style](./assets/07-customize-style.png) |
 
-| Layout | Updater | Status |
+| Layout | SFX Studio | Updater |
 | :---: | :---: | :---: |
-| ![Layout](./assets/08-customize-layout.png) | ![Updater](./assets/09-auto-updater.png) | ![Status](./assets/03-settings-status.png) |
+| ![Layout](./assets/08-customize-layout.png) | ![SFX Studio](./assets/10-customize-sfx.png) | ![Updater](./assets/09-auto-updater.png) |
 
-| Effects | Plugins | Presets |
+| Status | Effects | Plugins |
 | :---: | :---: | :---: |
-| ![Effects](./assets/04-settings-effects.png) | ![Plugins](./assets/05-settings-plugins.png) | ![Presets](./assets/06-settings-presets.png) |
+| ![Status](./assets/03-settings-status.png) | ![Effects](./assets/04-settings-effects.png) | ![Plugins](./assets/05-settings-plugins.png) |
+
+| Presets |
+| :---: |
+| ![Presets](./assets/06-settings-presets.png) |
 
 ---
 
@@ -283,7 +287,7 @@ tests/           20 Node test suites (phase1–phase20)
 ## Roadmap
 
 - Complete the live host sign-off matrix across advertised Windows and macOS host versions ([docs/LIVE_HOST_TEST_SHEET.md](docs/LIVE_HOST_TEST_SHEET.md)) and drop any untested version.
-- Refresh README screenshots to show the 24px timeline strip and SFX Studio.
+- Refresh README screenshots from live Premiere Pro / After Effects host windows (standalone panel screenshots are already refreshed, including SFX Studio).
 - Sign the package as a ZXP with Adobe's `ZXPSignCmd` and remove the `PlayerDebugMode` requirement from installers.
 - Complete trademark clearance for the **Tyvani** name.
 - Migrate to UXP ahead of Adobe's CEP deprecation timeline (Premiere Marketplace submissions stop Dec 2027; CEP retires end of 2029).

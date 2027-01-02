@@ -200,7 +200,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 /* Top-Down Slide GitHub Auto-Updater Banner */
 .tm-update-banner {
     position: absolute;
-    top: 38px;
+    top: 30px;
     left: 0;
     right: 0;
     z-index: 30;
@@ -5102,6 +5102,9 @@ body[data-density="normal"] {
 body[data-density="normal"] .tm-header {
     flex: 0 0 34px;
     height: 34px;
+}
+body[data-density="normal"] .tm-update-banner {
+    top: 34px;
 }
 body[data-density="normal"] .tm-icon-btn {
     width: 26px;
