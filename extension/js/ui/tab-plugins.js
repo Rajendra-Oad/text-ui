@@ -210,7 +210,7 @@
         '<div class="tm-filter-pills" id="tm-plug-filters">' +
         '  <button type="button" class="tm-toggle-pill active" data-st="all">All (' + grpCount + ')</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Detected on Disk">Detected on Disk</button>' +
-        '  <button type="button" class="tm-toggle-pill" data-st="Verification Required">Verify Req</button>' +
+        '  <button type="button" class="tm-toggle-pill" data-st="Verification Required">Needs check</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Manual Application Required">Manual</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Unsupported">Unsupported</button>' +
         '</div>' +

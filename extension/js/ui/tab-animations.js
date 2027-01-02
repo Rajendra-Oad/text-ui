@@ -3101,7 +3101,10 @@
         var gid = gc && gc.getAttribute ? gc.getAttribute("data-id") : null;
         if (!gid) continue;
         gCards.push(gc);
-        if (gc.classList && gc.classList.contains("active")) activeC = gc;
+        var isCardActive = (gc.classList && typeof gc.classList.contains === "function")
+          ? gc.classList.contains("active")
+          : /(?:^|\s)active(?:\s|$)/.test(gc.className || "");
+        if (isCardActive) activeC = gc;
         if (gc.getAttribute("tabindex") === "0") zeroC = gc;
         if (pendingFocusPresetId && gid === pendingFocusPresetId) focusC = gc;
       }
@@ -4469,7 +4472,7 @@
       ) +
       barSliderRow(
         "tm-row-in-dur",
-        "In Dur",
+        "In duration",
         "tm-ctrl-in-dur",
         0.1,
         3.0,
@@ -4478,7 +4481,7 @@
       ) +
       barSliderRow(
         "tm-row-out-dur",
-        "Out Dur",
+        "Out duration",
         "tm-ctrl-out-dur",
         0.1,
         3.0,

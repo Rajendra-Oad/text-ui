@@ -299,7 +299,7 @@
                 badge.className = 'tm-status-badge ' + statusClass(item.status);
                 badge.textContent = item.status === 'Detected on Disk' ? 'On Disk' :
                   (item.status === 'Manual Application Required' ? 'Manual' :
-                  (item.status === 'Verification Required' ? 'Verify Req' : item.status));
+                  (item.status === 'Verification Required' ? 'Needs check' : item.status));
 
                 row.appendChild(fav);
                 row.appendChild(nm);
