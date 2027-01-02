@@ -221,6 +221,22 @@
     });
   }
 
+  function syncBarFill(id) {
+    if (!mountedRoot) return;
+    var el = mountedRoot.querySelector("#" + id);
+    if (!el) return;
+    var min = Number(el.getAttribute ? el.getAttribute("min") : el.min) || 0;
+    var max = Number(el.getAttribute ? el.getAttribute("max") : el.max);
+    if (!isFinite(max) || max <= min) max = min + 1;
+    var val = Number(el.value);
+    if (!isFinite(val)) val = min;
+    var pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    var fill = mountedRoot.querySelector("#" + id + "-fill");
+    var thumb = mountedRoot.querySelector("#" + id + "-thumb");
+    if (fill) fill.style.width = pct.toFixed(1) + "%";
+    if (thumb) thumb.style.left = "calc(" + pct.toFixed(1) + "% - 1.5px)";
+  }
+
   function updateValueLabels() {
     if (!mountedRoot) return;
     var p = state.params;
@@ -239,6 +255,8 @@
     setTxt("tm-sfx-val-lp", formatHz(p.lowPass));
     setTxt("tm-sfx-val-reverb", Math.round(p.reverb * 100) + "%");
     setTxt("tm-sfx-val-offset", (state.offset > 0 ? "+" : "") + Number(state.offset).toFixed(2) + " s");
+    var sIds = ["tm-sfx-gain", "tm-sfx-pan", "tm-sfx-speed", "tm-sfx-pitch", "tm-sfx-fadein", "tm-sfx-fadeout", "tm-sfx-hp", "tm-sfx-lp", "tm-sfx-reverb", "tm-sfx-offset"];
+    for (var si = 0; si < sIds.length; si++) syncBarFill(sIds[si]);
     var dur = TM.sfx ? TM.sfx.getDuration(state.source) : 0;
     var effDur = Math.max(0.002, (dur - p.trimStart - p.trimEnd) / Math.max(0.5, p.speed));
     setTxt("tm-sfx-dur-meta", formatMs(effDur));
@@ -499,10 +517,16 @@
   }
 
   function sliderRow(id, label, min, max, step, val, valId) {
+    var pct = Math.max(0, Math.min(100, ((Number(val) - min) / Math.max(0.0001, max - min)) * 100));
+    var bipolar = min < 0 && max > 0 ? " is-bipolar" : "";
     return (
-      '<div class="tm-sfx-row">' +
-      '  <label class="tm-sfx-lbl" for="' + id + '">' + label + "</label>" +
-      '  <input type="range" class="tm-sfx-range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
+      '<div class="tm-bar-row tm-sfx-bar-row">' +
+      '  <label class="tm-bar-label" for="' + id + '">' + label + "</label>" +
+      '  <div class="tm-bar-track-wrap' + bipolar + '">' +
+      '    <div class="tm-bar-fill" id="' + id + '-fill" style="width:' + pct.toFixed(1) + '%"></div>' +
+      '    <div class="tm-bar-thumb" id="' + id + '-thumb" style="left:calc(' + pct.toFixed(1) + '% - 1.5px)"></div>' +
+      '    <input type="range" class="tm-bar-range tm-sfx-range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
+      "  </div>" +
       '  <span class="tm-sfx-val" id="' + valId + '"></span>' +
       "</div>"
     );

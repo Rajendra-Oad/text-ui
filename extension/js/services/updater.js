@@ -27,6 +27,36 @@
   var activeUpdate = null;
   var isUpdating = false;
   var bannerHideTimer = null;
+  var inFlightChecks = null;
+  var AUTO_CACHE_KEY = 'tmUpdateCheckCacheV1';
+  var AUTO_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+  var autoCheckTimer = null;
+
+  function readCachedCheck(currentVersion) {
+    try {
+      if (!global.localStorage) return null;
+      var raw = global.localStorage.getItem(AUTO_CACHE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return null;
+      if (obj.currentVersion !== currentVersion) return null;
+      if ((Date.now() - Number(obj.checkedAt || 0)) > AUTO_CACHE_TTL_MS) return null;
+      return obj.result || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeCachedCheck(currentVersion, result) {
+    try {
+      if (!global.localStorage || !result) return;
+      global.localStorage.setItem(AUTO_CACHE_KEY, JSON.stringify({
+        checkedAt: Date.now(),
+        currentVersion: currentVersion,
+        result: result
+      }));
+    } catch (e) {}
+  }
 
   function el(id) {
     return typeof document !== 'undefined' ? document.getElementById(id) : null;
@@ -1010,23 +1040,56 @@
     }
 
     var currentVersion = getCurrentVersion(options);
+    var useCache = !manual && !options.ignoreCache && !options.fetchFn;
+    if (useCache) {
+      var cached = readCachedCheck(currentVersion);
+      if (cached) {
+        if (cached.hasUpdate && cached.latestVersion && getDismissedVersion() === cached.latestVersion && !options.ignoreDismissed) {
+          cached = Object.assign({}, cached, { dismissed: true });
+        }
+        done(Object.assign({}, cached, { cached: true }));
+        return;
+      }
+    }
+
+    if (!options.fetchFn && inFlightChecks) {
+      inFlightChecks.push(done);
+      return;
+    }
+    var notifyAll = function (payload) {
+      if (options.fetchFn) {
+        done(payload);
+        return;
+      }
+      var list = inFlightChecks || [done];
+      inFlightChecks = null;
+      for (var ci = 0; ci < list.length; ci++) {
+        try { list[ci](payload); } catch (eCb) {}
+      }
+    };
+    if (!options.fetchFn) {
+      inFlightChecks = [done];
+    }
+
     fetchLatestRelease(owner, name, options, function (res) {
       if (!res || !res.ok || !res.data) {
-        done({
+        var failObj = {
           ok: false,
           configured: true,
           offline: !!(res && res.offline),
           hasUpdate: false,
           currentVersion: currentVersion,
           error: (res && res.error) || 'Could not reach GitHub releases'
-        });
+        };
+        if (!options.fetchFn && failObj.offline) writeCachedCheck(currentVersion, failObj);
+        notifyAll(failObj);
         return;
       }
 
       var release = res.data;
       var latestParsed = parseSemVer(release.tag_name || release.name);
       if (!latestParsed) {
-        done({
+        notifyAll({
           ok: false,
           configured: true,
           offline: false,
@@ -1039,26 +1102,30 @@
 
       var cmp = compareSemVer(currentVersion, latestParsed.core);
       if (cmp >= 0) {
-        done({
+        var upToDate = {
           ok: true,
           configured: true,
           hasUpdate: false,
           currentVersion: currentVersion,
           latestVersion: latestParsed.core
-        });
+        };
+        if (!options.fetchFn) writeCachedCheck(currentVersion, upToDate);
+        notifyAll(upToDate);
         return;
       }
 
       var dismissed = options.ignoreDismissed || manual ? '' : getDismissedVersion();
       if (dismissed && dismissed === latestParsed.core) {
-        done({
+        var disObj = {
           ok: true,
           configured: true,
           hasUpdate: true,
           dismissed: true,
           currentVersion: currentVersion,
           latestVersion: latestParsed.core
-        });
+        };
+        if (!options.fetchFn) writeCachedCheck(currentVersion, disObj);
+        notifyAll(disObj);
         return;
       }
 
@@ -1069,7 +1136,8 @@
       info.currentVersion = currentVersion;
       info.latestVersion = latestParsed.core;
       info.dismissed = false;
-      done(info);
+      if (!options.fetchFn) writeCachedCheck(currentVersion, info);
+      notifyAll(info);
     });
   }
 
@@ -1362,11 +1430,27 @@
         /[?&]demo=1(?:&|$)/.test(String(global.location.search || ''))
       );
       if (!(opts && opts.skipAutoCheck) && !isDemoMode) {
-        checkForUpdates({ manual: false }, function (res) {
-          if (res && res.hasUpdate && !res.dismissed) {
-            showBanner(res);
-          }
-        });
+        var delayMs = (opts && typeof opts.autoCheckDelayMs === 'number') ? opts.autoCheckDelayMs : 2800;
+        if (autoCheckTimer) global.clearTimeout(autoCheckTimer);
+        var kickCheck = function () {
+          autoCheckTimer = null;
+          checkForUpdates({ manual: false }, function (res) {
+            if (res && res.hasUpdate && !res.dismissed) {
+              showBanner(res);
+            }
+          });
+        };
+        if (delayMs > 0) {
+          autoCheckTimer = global.setTimeout(function () {
+            if (typeof global.requestIdleCallback === 'function') {
+              global.requestIdleCallback(kickCheck, { timeout: 1500 });
+            } else {
+              kickCheck();
+            }
+          }, delayMs);
+        } else {
+          kickCheck();
+        }
       }
     }
   };

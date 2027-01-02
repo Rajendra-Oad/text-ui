@@ -84,6 +84,7 @@
 
   var rafId = null;
   var paused = false;
+  var stageHidden = false;
   var loopStartMs = 0;
   var pauseOffsetMs = 0;
   var lastRenderMs = 0;
@@ -488,6 +489,9 @@
     for (var i = cardLoops.length - 1; i >= 0; i--) {
       if (cardLoops[i].el === glyphEl) {
         if (cardLoops[i].raf) global.cancelAnimationFrame(cardLoops[i].raf);
+        if (cardLoops[i].io && typeof cardLoops[i].io.disconnect === "function") {
+          try { cardLoops[i].io.disconnect(); } catch (eIoD) {}
+        }
         if (!savedPreset && cardLoops[i].preset) savedPreset = cardLoops[i].preset;
         cardLoops.splice(i, 1);
       }
@@ -1926,7 +1930,7 @@
   }
 
   function renderFrame(nowMs) {
-    if (paused || document.hidden || !activePlan || !copyEl) {
+    if (paused || stageHidden || document.hidden || !activePlan || !copyEl) {
       rafId = null;
       return;
     }
@@ -2043,23 +2047,37 @@
     } else {
       activeGranularPlan = null;
       clearUnitSpans();
+      var aeSpd = Math.max(0.25, Math.min(4, Number(activeParams.speed) || 1));
+      var aeBaseDur =
+        Number(activeParams.duration) || activePreset.defaultDuration || 0.7;
       activePlan = {
         phase: "in",
-        totalDuration:
-          Number(activeParams.duration) || activePreset.defaultDuration || 0.7,
+        totalDuration: Math.max(0.1, aeBaseDur / aeSpd),
       };
     }
     syncKeyframeMarkers();
 
-    if (resetClock !== false) {
+    if (resetClock !== false || loopStartMs <= 0) {
       loopStartMs = performance.now();
       pauseOffsetMs = 0;
       syncProgressUI(0);
+    } else {
+      var updCycle = getCycleMetrics();
+      if (pauseOffsetMs > updCycle.cycleMs) {
+        pauseOffsetMs = updCycle.cycleMs;
+      }
+      if (!paused && !stageHidden && !document.hidden) {
+        var curEl = Math.max(0, performance.now() - loopStartMs) % updCycle.cycleMs;
+        loopStartMs = performance.now() - curEl;
+        syncProgressUI(curEl / updCycle.cycleMs);
+      } else {
+        syncProgressUI((pauseOffsetMs || 0) / updCycle.cycleMs);
+      }
     }
     lastRenderMs = 0;
     applyTextDesignStyles();
 
-    if (paused || document.hidden) {
+    if (paused || stageHidden || document.hidden) {
       var pausedCycle = getCycleMetrics();
       if (
         resetClock !== false &&
@@ -2068,12 +2086,14 @@
       ) {
         pauseOffsetMs = getStaticFrameMs(pausedCycle);
       }
-      var holdElapsed = Math.max(
-        0,
-        Math.min(pausedCycle.cycleMs, pauseOffsetMs || 0),
-      );
-      syncProgressUI(holdElapsed / pausedCycle.cycleMs);
-      renderCycleFrame(holdElapsed, pausedCycle.animMs);
+      if (!stageHidden && !document.hidden) {
+        var holdElapsed = Math.max(
+          0,
+          Math.min(pausedCycle.cycleMs, pauseOffsetMs || 0),
+        );
+        syncProgressUI(holdElapsed / pausedCycle.cycleMs);
+        renderCycleFrame(holdElapsed, pausedCycle.animMs);
+      }
       return;
     }
     rafId = global.requestAnimationFrame(renderFrame);
@@ -2275,6 +2295,7 @@
           while (cardLoops.length) stopCardLoopFor(cardLoops[0].el);
         } else if (
           !paused &&
+          !stageHidden &&
           activePreset &&
           (!isReducedMotion() || explicitUserPlayback)
         ) {
@@ -2343,6 +2364,44 @@
         rafId = null;
       }
     },
+    setStageHidden: function (hidden) {
+      var next = !!hidden;
+      if (next === stageHidden) return;
+      if (next) {
+        if (!paused && activePlan) {
+          var cyc = getCycleMetrics();
+          pauseOffsetMs = (performance.now() - loopStartMs) % cyc.cycleMs;
+        }
+        stageHidden = true;
+        if (rafId) {
+          global.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else {
+        stageHidden = false;
+        applyTextDesignStyles();
+        if (activePreset) {
+          if (
+            !paused &&
+            !document.hidden &&
+            (!isReducedMotion() || explicitUserPlayback)
+          ) {
+            loopStartMs = performance.now() - (pauseOffsetMs || 0);
+            startStageLoop(false);
+          } else {
+            ensureActivePlan();
+            var curCyc = getCycleMetrics();
+            var holdMs = Math.max(0, Math.min(curCyc.cycleMs, pauseOffsetMs || 0));
+            lastRenderMs = 0;
+            syncProgressUI(holdMs / curCyc.cycleMs);
+            renderCycleFrame(holdMs, curCyc.animMs);
+          }
+        }
+      }
+    },
+    isStageHidden: function () {
+      return !!stageHidden;
+    },
     setText: function (txt) {
       activeSampleText =
         txt !== undefined && txt !== null && String(txt).length > 0
@@ -2373,7 +2432,7 @@
       activeModeLabel = mode === "approx" ? "approx" : "live";
       updateModeBadge();
     },
-    playPreset: function (preset, paramsOrDur, easeName) {
+    playPreset: function (preset, paramsOrDur, easeName, opts) {
       activePreset = preset;
       if (paramsOrDur && typeof paramsOrDur === "object") {
         activeParams = paramsOrDur;
@@ -2415,7 +2474,8 @@
         paused = true;
         setPlayButtonUI(true);
       }
-      startStageLoop(true);
+      var shouldResetClock = !(opts && opts.resetClock === false);
+      startStageLoop(shouldResetClock);
       updateModeBadge();
     },
     applyTextDesign: function (designObj) {
@@ -2434,7 +2494,7 @@
         return;
       }
       applyTextDesignStyles();
-      if (activePreset && (paused || document.hidden)) {
+      if (activePreset && (paused || stageHidden || document.hidden)) {
         var c = getCycleMetrics();
         renderCycleFrame(pauseOffsetMs || 0, c.animMs);
       }
@@ -2465,9 +2525,28 @@
         el: glyphEl,
         preset: preset,
         raf: null,
+        io: null,
         start: performance.now(),
         last: 0,
       };
+      if (typeof global.IntersectionObserver === "function") {
+        try {
+          var cardRoot = glyphEl.closest ? glyphEl.closest(".tm-anim-card") : glyphEl;
+          var gridRoot = document.getElementById ? document.getElementById("tm-anim-grid") : null;
+          entry.io = new global.IntersectionObserver(
+            function (entries) {
+              for (var ie = 0; ie < entries.length; ie++) {
+                if (!entries[ie].isIntersecting) {
+                  stopCardLoopFor(glyphEl, preset);
+                  return;
+                }
+              }
+            },
+            { root: gridRoot || null, threshold: 0.05 },
+          );
+          if (cardRoot) entry.io.observe(cardRoot);
+        } catch (eIo) {}
+      }
       cardLoops.push(entry);
 
       var animMs = Math.max(
@@ -2589,6 +2668,7 @@
         cachedUnitCount: unitEntries.length,
         isRunning: !!rafId,
         isPaused: !!paused,
+        isStageHidden: !!stageHidden,
       };
     },
   };

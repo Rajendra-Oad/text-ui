@@ -44,13 +44,24 @@ assert(
 
 // 1. Structural & Aesthetic Gates (Tyvani Cutting-Room Design Tokens & App Shell + Functional Integrity)
 assert(
-  htmlSrc.indexOf(">Tyvani<") !== -1,
-  "Header must render Tyvani brand title",
+  htmlSrc.indexOf("<title>Tyvani</title>") !== -1 &&
+    htmlSrc.indexOf('class="tm-brand"') === -1 &&
+    htmlSrc.indexOf('class="tm-brand-title"') === -1,
+  "Extension document title must remain Tyvani while duplicate inner header branding stays removed",
 );
 assert(
-  htmlSrc.indexOf('id="tm-conn-dot"') !== -1 &&
+  htmlSrc.indexOf('class="tm-header-clip-icon"') === -1 &&
+    htmlSrc.indexOf('id="tm-conn-dot"') !== -1 &&
+    htmlSrc.indexOf('id="tm-btn-help"') !== -1 &&
     htmlSrc.indexOf('id="tm-btn-settings"') !== -1,
-  "Header must render host status dot and diagnostics toggle",
+  "Header must omit the top-left text icon while rendering host status dot, help, and settings toggles",
+);
+assert(
+  htmlSrc.indexOf('id="tm-stage-toggle"') === -1 &&
+    htmlSrc.indexOf('id="tm-transport-hide-btn"') === -1 &&
+    htmlSrc.indexOf('id="tm-transport-show-btn"') === -1 &&
+    /id="tm-stage-resizer"[^>]*aria-controls="tm-timeline-strip"/.test(htmlSrc),
+  "Hide Preview and duplicate transport buttons must be removed; centered handle must control playback collapse",
 );
 assert(
   htmlSrc.indexOf('id="tm-header-host-status"') !== -1,

@@ -26,7 +26,9 @@ Text animation panel for Adobe Premiere Pro and After Effects.
 
 ## Features
 
-- Live preview stage (square bottom corners so nothing clips) paired with a scrubbable **24px cutting-room timeline strip** (In/Hold/Out blocks, word/letter ticks, amber playhead, timecode, speed pill) and `0.6x` / `1x` / `1.5x` speed controls.
+- Always-visible live preview stage with a **small centered handle** at the bottom edge (drag to resize height; click or press `Enter`/`Space` to toggle only the scrubbable **24px cutting-room timeline strip** without interrupting playback), plus external compact dropdown labels (`Phase [In ▾]`, `Unit [Full text ▾]`, `Speed [1× ▾]`) and `0.6x` / `1x` / `1.5x` speed controls.
+- Compact desktop density by default (optional **Normal** mode in Settings, touch-friendly sizing under `@media (pointer: coarse)`), lazy-mounted inspector/tabs, progressive card batching with full-catalog search, async cached font/plugin scanning, persistent onboarding preferences outside `cep_cache`, and an `Applying…` spinner with double-submit protection.
+- Honest support badges (`AE only`, `Needs Sapphire` / `Needs Continuum` / `Needs Plugin`, `Approx`, `N/A`), smooth continuous playback while dragging sliders, preserved gallery scroll & active inspector tab across Back → Edit, safe card `Enter` (select/preview; `Ctrl+Enter` applies), and scoped Remove/Undo that preserves unrelated clip properties and user-keyframed effects.
 - **108 animation presets** (92 visible by default, 16 consolidated variants, 10 AE-only presets gated out of Premiere Pro) including **Kinetic Flash** (word-by-word flash & glow reveal with keyword emphasis and optional background typography in AE/Preview), Arabic cursive-joining protection in preview, and `prefers-reduced-motion` support.
 - **Motion**, **Style**, and **Layout** tabs for easing, stagger, **Clip Delay** across multi-selected clips, fonts, non-destructive Text Case, stroke, shadow, 9-point anchor snap, position, and SRT/JSON word-by-word captions.
 - **SFX Studio** with 5 built-in code-generated sounds (`Pop`, `Click`, `Impact`, `Whoosh`, `Riser`) plus custom audio import and `Documents/TextMotion/SFX` discovery, interactive waveform trimming, volume, pan, speed, independent **Pitch** (`-12` to `+12` semitones), fades, high/low-pass filters, reverb, reverse, **Play with animation**, triggers (**Once**, **Word**, **Letter**, **Markers**), optional preset-to-sound linking (off by default), saved presets (export/import), and full-duration free-track placement checks so existing timeline audio is never overwritten.
@@ -126,7 +128,7 @@ chmod +x Install-Text-UI.command
 | 3. Tune **Motion** / **Style** / **Layout** | 3. Tune **Motion** / **Style** / **Layout** |
 | 4. **Apply to Clip** / **Apply to N Clips** | 4. **Apply to Clip** |
 
-In Premiere Pro, **Remove animation / Clear Keys** (under **⋯ → Effects**) asks for confirmation before removing keyframes on the selected clip, and **Restore Previous** restores the snapshot saved before the last Apply.
+In Premiere Pro, **Remove** (in the sticky footer or **Settings → Effects**) asks for confirmation before removing Tyvani-managed keyframes on the selected clip (preserving unrelated user-keyframed properties and saving a snapshot first), and **Restore Previous** restores the snapshot saved before the last Apply or Remove.
 
 ---
 
@@ -195,19 +197,23 @@ flowchart TD
 
 ## Screenshots
 
-> Note: these screenshots were captured prior to the 24px timeline strip and SFX Studio updates and will be refreshed during the next live-host QA pass.
+> Captured from the standalone Tyvani panel build (`extension/`) in Chromium; live Premiere Pro / After Effects host captures (with populated host effects/plugins) remain pending the live-host QA pass. `09-auto-updater.png` shows the update banner using sample `v1.1.1 → v1.2.0` release text.
 
 | Gallery | Motion | Style |
 | :---: | :---: | :---: |
 | ![Gallery](./assets/01-animations-gallery.png) | ![Motion](./assets/02-animations-customize.png) | ![Style](./assets/07-customize-style.png) |
 
-| Layout | Updater | Status |
+| Layout | SFX Studio | Updater |
 | :---: | :---: | :---: |
-| ![Layout](./assets/08-customize-layout.png) | ![Updater](./assets/09-auto-updater.png) | ![Status](./assets/03-settings-status.png) |
+| ![Layout](./assets/08-customize-layout.png) | ![SFX Studio](./assets/10-customize-sfx.png) | ![Updater](./assets/09-auto-updater.png) |
 
-| Effects | Plugins | Presets |
+| Status | Effects | Plugins |
 | :---: | :---: | :---: |
-| ![Effects](./assets/04-settings-effects.png) | ![Plugins](./assets/05-settings-plugins.png) | ![Presets](./assets/06-settings-presets.png) |
+| ![Status](./assets/03-settings-status.png) | ![Effects](./assets/04-settings-effects.png) | ![Plugins](./assets/05-settings-plugins.png) |
+
+| Presets |
+| :---: |
+| ![Presets](./assets/06-settings-presets.png) |
 
 ---
 
@@ -252,7 +258,7 @@ assets/          README screenshots
 scripts/         install, verify, build, check-es3, diagnose
 installer/       optional Inno Setup installer
 native/          experimental C++ plug-in
-tests/           10 Node test suites (phase1–phase10)
+tests/           20 Node test suites (phase1–phase20)
 ```
 
 ---
@@ -281,12 +287,15 @@ tests/           10 Node test suites (phase1–phase10)
 ## Roadmap
 
 - Complete the live host sign-off matrix across advertised Windows and macOS host versions ([docs/LIVE_HOST_TEST_SHEET.md](docs/LIVE_HOST_TEST_SHEET.md)) and drop any untested version.
-- Refresh README screenshots to show the 24px timeline strip and SFX Studio.
+- Refresh README screenshots from live Premiere Pro / After Effects host windows (standalone panel screenshots are already refreshed, including SFX Studio).
 - Sign the package as a ZXP with Adobe's `ZXPSignCmd` and remove the `PlayerDebugMode` requirement from installers.
 - Complete trademark clearance for the **Tyvani** name.
 - Migrate to UXP ahead of Adobe's CEP deprecation timeline (Premiere Marketplace submissions stop Dec 2027; CEP retires end of 2029).
 
 Completed recently:
+- Compact desktop UI density (optional Normal mode), centered drag-to-resize / click-to-toggle playback handle (Hide Preview removed), external `Phase` / `Unit` / `Speed` labels, top-left header text icon removed.
+- Persistent cross-install preferences (`%APPDATA%\Tyvani\preferences.json` / `~/Library/Application Support/Tyvani/preferences.json`), scoped `cep_cache` cleanup, lazy-mounted inspector & tabs, progressive gallery rendering, async cached scanning, serialized host queue with `Retry`, and deferred 6h-cached update checks.
+- Smooth continuous slider playback, preserved gallery scroll & inspector tab, safe card `Enter` preview, `Applying…` busy guard, `Approx` badges, and scoped PPRO/AE Remove & Undo preserving unrelated user keyframes and effects.
 - **Clear Keys** and 9-point alignment/distribute/reset for After Effects, **Restore Previous** snapshot and **Clear Keys** confirmation in Premiere Pro, and **Clip Delay** stagger.
 - **SFX Studio** with 5 built-in synthesized sounds, waveform trim, independent pitch/speed, marker trigger, and full-duration overwrite protection.
 - CI gate in `.github/workflows/release.yml` (tag/manifest match, `check-es3.js`, all Node test suites, `.debug` exclusion) and SHA-256 verification in the updater.

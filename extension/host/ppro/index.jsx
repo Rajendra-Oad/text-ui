@@ -479,6 +479,7 @@ TM.EFFECT_DEFS = {
 };
 
 TM.managedEffectsByClip = TM.managedEffectsByClip || {};
+TM.managedPropsByClip = TM.managedPropsByClip || {};
 
 TM.clipKey = function (clip) {
   if (!clip) { return ''; }
@@ -1801,6 +1802,25 @@ TM.applyPlanToClip = function (clip, plan, mode, W, H, seq) {
       partialNotices.push('Motion Blur (shutter angle ' + mbAngle + '°) is AE / Preview only; Premiere native Motion does not expose comp shutter angle. Enable manually via Transform effect if desired.');
     }
 
+    var clipIdKey = TM.clipKey(clip);
+    if (clipIdKey) {
+      var prevManaged = (mode === 'replace' || !TM.managedPropsByClip[clipIdKey]) ? {} : TM.managedPropsByClip[clipIdKey];
+      var nextManaged = {};
+      var mpk;
+      for (mpk in prevManaged) {
+        if (prevManaged.hasOwnProperty(mpk)) { nextManaged[mpk] = true; }
+      }
+      for (var vpi = 0; vpi < verifiedProps.length; vpi++) {
+        var vpn = verifiedProps[vpi];
+        if (vpn === 'position') { nextManaged.pos = true; }
+        else if (vpn === 'scale') { nextManaged.scale = true; }
+        else if (vpn === 'scaleWidth') { nextManaged.scaleWidth = true; }
+        else if (vpn === 'rotation') { nextManaged.rotation = true; }
+        else if (vpn === 'opacity') { nextManaged.opacity = true; }
+      }
+      TM.managedPropsByClip[clipIdKey] = nextManaged;
+    }
+
     if (mode === 'replace') {
       var postFxRes = TM.clearManagedEffects(clip, seq, skipFx, true, null);
       if (postFxRes && postFxRes.removedCount > 0) {
@@ -2105,7 +2125,37 @@ TM.snapshotClipProps = function (clip) {
     }
     entries.push({ key: names[i], prop: pr, isTimeVarying: tv, value: val, keys: keys });
   }
-  return { name: tmClean(clip.name), clip: clip, props: entries };
+  // Snapshot managed effect properties so Restore Previous also reverts effect keyframes/values
+  try {
+    if (clip && clip.components && clip.components.numItems) {
+      var ci, comp, mi, matchedId, pi, ep, etv, eval0, ekt, ekeys, eki;
+      for (ci = 0; ci < clip.components.numItems; ci++) {
+        comp = clip.components[ci];
+        matchedId = '';
+        for (mi = 0; mi < TM.MANAGED_EFFECT_IDS.length; mi++) {
+          if (TM.compMatchesEffectId(comp, TM.MANAGED_EFFECT_IDS[mi])) { matchedId = TM.MANAGED_EFFECT_IDS[mi]; break; }
+        }
+        if (!matchedId || !comp.properties) { continue; }
+        for (pi = 0; pi < comp.properties.numItems; pi++) {
+          ep = comp.properties[pi];
+          if (!ep) { continue; }
+          etv = false;
+          try { etv = (typeof ep.isTimeVarying === 'function') ? !!ep.isTimeVarying() : false; } catch (eEtv) {}
+          eval0 = null;
+          try { eval0 = ep.getValue(); } catch (eEv) {}
+          ekeys = [];
+          if (etv) {
+            ekt = TM.keyTimes(ep);
+            for (eki = 0; eki < ekt.length; eki++) {
+              try { ekeys.push({ t: ekt[eki], v: ep.getValueAtKey(ekt[eki]) }); } catch (eEk) {}
+            }
+          }
+          entries.push({ key: 'fx:' + matchedId + ':' + pi, prop: ep, isTimeVarying: etv, value: eval0, keys: ekeys });
+        }
+      }
+    }
+  } catch (eFxSn) {}
+  return { name: tmClean(clip.name), key: TM.clipKey(clip), clip: clip, props: entries };
 };
 
 function tmRestorePrevious() {
@@ -2138,6 +2188,9 @@ function tmRestorePrevious() {
           }
           restoredProps++;
         } catch (eR) {}
+      }
+      if (cSnap.key && TM.managedPropsByClip[cSnap.key]) {
+        delete TM.managedPropsByClip[cSnap.key];
       }
       restoredClips++;
     }
@@ -2343,13 +2396,38 @@ function tmClearAnimation() {
   try {
     var s = TM.selection(), n = 0, clips = 0, fxCleared = 0, fxRemoved = 0, name;
     if (!s.sel || s.sel.length === 0) { return tmErr('Select a clip on the timeline first.', 'NO_SELECTION'); }
+    var snapClips = [], si;
+    for (si = 0; si < s.sel.length; si++) {
+      if (s.sel[si] && s.sel[si].mediaType !== 'Audio') {
+        try { snapClips.push(TM.snapshotClipProps(s.sel[si])); } catch (eClSnap) {}
+      }
+    }
+    if (snapClips.length > 0) {
+      TM._lastSnapshot = { clips: snapClips };
+    }
     for (var i = 0; i < s.sel.length; i++) {
       var clip = s.sel[i];
       if (!clip || clip.mediaType === 'Audio') { continue; }
       var inSec = TM.TIME_BASE === 'inpoint' ? clip.inPoint.seconds : 0;
       var mid = inSec + (clip.end.seconds - clip.start.seconds) / 2;
       var P = TM.getProps(clip);
-      var targets = [P.pos, P.scale, P.scaleWidth, P.rotation, P.anchor, P.opacity];
+      var cKey = TM.clipKey(clip);
+      var managed = cKey ? TM.managedPropsByClip[cKey] : null;
+      var hasManaged = false;
+      if (managed) {
+        var mk;
+        for (mk in managed) { if (managed.hasOwnProperty(mk) && managed[mk]) { hasManaged = true; break; } }
+      }
+      var targets = hasManaged
+        ? [
+            managed.pos ? P.pos : null,
+            managed.scale ? P.scale : null,
+            managed.scaleWidth ? P.scaleWidth : null,
+            managed.rotation ? P.rotation : null,
+            managed.anchor ? P.anchor : null,
+            managed.opacity ? P.opacity : null
+          ]
+        : [P.pos, P.scale, P.scaleWidth, P.rotation, P.anchor, P.opacity];
       for (name = 0; name < targets.length; name++) {
         var pr = targets[name];
         if (pr && TM.keyTimes(pr).length > 0) {
@@ -2359,12 +2437,13 @@ function tmClearAnimation() {
           n++;
         }
       }
+      if (cKey && managed) { delete TM.managedPropsByClip[cKey]; }
       var fxRes = TM.clearManagedEffects(clip, s.seq, {}, true, null);
       fxCleared += fxRes.clearedProps;
       fxRemoved += fxRes.removedCount;
       clips++;
     }
-    return tmOk({ clips: clips, propertiesCleared: n, effectsCleared: fxCleared, effectsRemoved: fxRemoved });
+    return tmOk({ clips: clips, propertiesCleared: n, effectsCleared: fxCleared, effectsRemoved: fxRemoved, snapshotSaved: snapClips.length > 0 });
   } catch (e) { return tmErr(e, 'CLEAR_FAILED'); }
 }
 

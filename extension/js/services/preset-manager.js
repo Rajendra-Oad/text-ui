@@ -58,6 +58,14 @@
 
   function loadJson(key, fallback) {
     try {
+      if (TM.prefs && typeof TM.prefs.getSetting === 'function') {
+        var pv = TM.prefs.getSetting(key, null);
+        if (pv !== null && pv !== undefined) {
+          return typeof pv === 'string' ? JSON.parse(pv) : pv;
+        }
+      }
+    } catch (eP) {}
+    try {
       var raw = global.localStorage.getItem(key);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
@@ -65,9 +73,15 @@
   }
 
   function saveJson(key, val) {
+    var encoded = JSON.stringify(val);
     try {
-      global.localStorage.setItem(key, JSON.stringify(val));
+      global.localStorage.setItem(key, encoded);
     } catch (e) {}
+    try {
+      if (TM.prefs && typeof TM.prefs.setSetting === 'function') {
+        TM.prefs.setSetting(key, encoded);
+      }
+    } catch (eP) {}
   }
 
   var CATEGORY_MAP = {

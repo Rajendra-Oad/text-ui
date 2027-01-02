@@ -42,10 +42,15 @@
 
   function loadBrowsePrefs() {
     try {
-      if (!global.localStorage) return;
-      var raw = global.localStorage.getItem(BROWSE_PREFS_KEY);
+      var raw = null;
+      if (TM.prefs && typeof TM.prefs.getSetting === "function") {
+        raw = TM.prefs.getSetting(BROWSE_PREFS_KEY, null);
+      }
+      if ((raw === null || raw === undefined) && global.localStorage) {
+        raw = global.localStorage.getItem(BROWSE_PREFS_KEY);
+      }
       if (!raw) return;
-      var obj = JSON.parse(raw);
+      var obj = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (!obj || typeof obj !== "object") return;
       if (obj.category && typeof obj.category === "string") {
         for (var i = 0; i < CATEGORIES.length; i++) {
@@ -66,15 +71,16 @@
 
   function saveBrowsePrefs() {
     try {
-      if (!global.localStorage) return;
-      global.localStorage.setItem(
-        BROWSE_PREFS_KEY,
-        JSON.stringify({
-          category: state.category,
-          targeting: state.targeting,
-          direction: state.direction,
-        }),
-      );
+      var payload = JSON.stringify({
+        category: state.category,
+        targeting: state.targeting,
+        direction: state.direction,
+      });
+      if (TM.prefs && typeof TM.prefs.setSetting === "function") {
+        TM.prefs.setSetting(BROWSE_PREFS_KEY, payload);
+      } else if (global.localStorage) {
+        global.localStorage.setItem(BROWSE_PREFS_KEY, payload);
+      }
     } catch (eSp) {}
   }
 
@@ -578,17 +584,113 @@
     return out.join(" ");
   }
 
+  var SPEED_SHORT_CACHE = {};
+
+  function formatSpeedShort(v) {
+    var n = Math.round((Number(v) || 1) * 100) / 100;
+    if (!isFinite(n) || n <= 0) n = 1;
+    var key = String(n);
+    if (!SPEED_SHORT_CACHE[key]) {
+      SPEED_SHORT_CACHE[key] =
+        key.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "") + "\u00d7";
+    }
+    return SPEED_SHORT_CACHE[key];
+  }
+
+  function syncDropdownTrigger(selectId, overrideValLabel, titleOverride) {
+    var sel = document.getElementById(selectId);
+    var trigger =
+      typeof document !== "undefined" && document.querySelector
+        ? document.querySelector('[data-tm-select="' + selectId + '"]')
+        : null;
+    if (!trigger) return;
+    var valEl = trigger.querySelector ? trigger.querySelector(".tm-dd-val") : null;
+    var disp = overrideValLabel;
+    if (disp === undefined || disp === null) {
+      if (
+        sel &&
+        sel.options &&
+        sel.selectedIndex >= 0 &&
+        sel.options[sel.selectedIndex]
+      ) {
+        var opt = sel.options[sel.selectedIndex];
+        disp = opt.getAttribute("data-short") || opt.textContent || sel.value;
+      } else if (sel) {
+        disp = sel.value;
+      } else {
+        disp = "";
+      }
+    }
+    if (valEl) valEl.textContent = disp;
+    if (titleOverride !== undefined) trigger.title = titleOverride;
+  }
+
+  function syncPhaseSegUI() {
+    var seg = document.getElementById("tm-phase-seg");
+    if (!seg) return;
+    var cur = state.phase || "in";
+    if (seg.tagName === "SELECT") {
+      seg.value = cur;
+      var phaseMap = {
+        in: "In",
+        out: "Out",
+        "in-out": "In + Out",
+        loop: "Loop",
+      };
+      syncDropdownTrigger("tm-phase-seg", phaseMap[cur] || "In");
+    }
+  }
+
   function syncSpeedSegUI() {
     var segIds = ["tm-speed-seg"];
+    var spdVal = Number(state.speed);
+    if (!isFinite(spdVal) || spdVal <= 0) spdVal = 1;
+    spdVal = Math.round(spdVal * 100) / 100;
     for (var s = 0; s < segIds.length; s++) {
       var seg = document.getElementById(segIds[s]);
       if (!seg) continue;
+      if (seg.tagName === "SELECT") {
+        var existingCustom = seg.querySelector
+          ? seg.querySelector('option[data-custom="true"]')
+          : null;
+        var matchedPreset = null;
+        var opts = seg.options || [];
+        for (var o = 0; o < opts.length; o++) {
+          if (opts[o].getAttribute("data-custom") === "true") continue;
+          if (Math.abs(spdVal - Number(opts[o].value)) < 0.015) {
+            matchedPreset = opts[o].value;
+            break;
+          }
+        }
+        if (matchedPreset !== null) {
+          if (existingCustom && existingCustom.parentNode) {
+            existingCustom.parentNode.removeChild(existingCustom);
+          }
+          seg.value = matchedPreset;
+          syncDropdownTrigger("tm-speed-seg", formatSpeedShort(Number(matchedPreset)));
+        } else {
+          if (!existingCustom && typeof document !== "undefined") {
+            existingCustom = document.createElement("option");
+            existingCustom.setAttribute("data-custom", "true");
+            seg.appendChild(existingCustom);
+          }
+          var customShort = formatSpeedShort(spdVal);
+          if (existingCustom) {
+            existingCustom.value = String(spdVal);
+            existingCustom.setAttribute("data-short", customShort);
+            existingCustom.textContent = customShort + " (Custom)";
+            seg.value = existingCustom.value;
+          }
+          syncDropdownTrigger("tm-speed-seg", customShort);
+        }
+        continue;
+      }
       var btns = seg.querySelectorAll("button");
       for (var i = 0; i < btns.length; i++) {
         var sp = Number(btns[i].getAttribute("data-speed"));
         btns[i].classList.toggle(
           "active",
-          Math.abs(Number(state.speed) - sp) < 0.05,
+          Math.abs(spdVal - sp) < 0.05,
         );
       }
     }
@@ -836,6 +938,94 @@
   }
 
   var ensureSfxMounted = null;
+  var ensureInspectorMounted = null;
+  var inspectorMounted = false;
+  var hasOpenedInspectorOnce = false;
+  var savedGalleryScrollTop = 0;
+  var lastRenderedGridSig = "";
+  var isApplying = false;
+  var progressiveRenderEnabled = false;
+  var renderBatchToken = 0;
+  var renderBatchRaf = null;
+  var lastSyncedSampleText = null;
+  var GALLERY_FIRST_BATCH = 16;
+  var GALLERY_CHUNK_SIZE = 24;
+
+  function computeGridSig() {
+    var hostId = TM.host.getHostId();
+    var savedIds = [];
+    var saved = (TM.presets && TM.presets.getExtensionSaved) ? TM.presets.getExtensionSaved() : [];
+    for (var si = 0; si < saved.length; si++) savedIds.push(saved[si].id);
+    var favs = (TM.presets && TM.presets.getFavorites) ? TM.presets.getFavorites() : [];
+    return [
+      hostId,
+      state.view || "",
+      state.category || "all",
+      String(state.query || "").toLowerCase(),
+      state.targeting || "full",
+      state.backendPreference || "auto",
+      state.allowFallback ? "1" : "0",
+      savedIds.join(","),
+      favs.join(",")
+    ].join("|");
+  }
+
+  function restoreApplyButtonFromSelection() {
+    var applyBtn = document.getElementById("tm-btn-apply");
+    if (!applyBtn) return;
+    if (applyBtn.classList) applyBtn.classList.remove("is-applying");
+    if (applyBtn.removeAttribute) applyBtn.removeAttribute("aria-busy");
+    var sel = TM.selection && TM.selection.getState ? TM.selection.getState() : null;
+    if (!TM.host || !TM.host.isCEP || !TM.host.isCEP()) {
+      applyBtn.textContent = "Apply to clip";
+      applyBtn.disabled = true;
+      applyBtn.title = "Open inside Premiere Pro or After Effects to apply";
+      return;
+    }
+    var hostNow = TM.host.getHostId();
+    var batchCnt = Number((sel && sel.selectedCount) || 0);
+    applyBtn.textContent =
+      batchCnt > 1
+        ? "Apply to " + batchCnt + (hostNow === "AEFT" ? " layers" : " clips")
+        : "Apply to clip";
+    applyBtn.disabled = !(sel && sel.hasSelection);
+    applyBtn.title = sel && sel.hasSelection
+      ? batchCnt > 1
+        ? "Batch apply animation across all " + batchCnt + " selected timeline items"
+        : ""
+      : "Select a text clip first";
+  }
+
+  function setApplyBusy(busy) {
+    isApplying = !!busy;
+    var applyBtn = document.getElementById("tm-btn-apply");
+    if (!applyBtn) return;
+    if (isApplying) {
+      applyBtn.disabled = true;
+      applyBtn.textContent = "Applying\u2026";
+      if (applyBtn.setAttribute) applyBtn.setAttribute("aria-busy", "true");
+      if (applyBtn.classList) applyBtn.classList.add("is-applying");
+      applyBtn.title = "Applying animation to host timeline\u2026";
+    } else {
+      restoreApplyButtonFromSelection();
+    }
+  }
+
+  function animPerfMark(name) {
+    try {
+      var p = (global.__tmPerf = global.__tmPerf || {});
+      if (global.performance && typeof global.performance.mark === "function") {
+        global.performance.mark(name);
+      }
+      if (
+        p[name] === undefined &&
+        global.performance &&
+        typeof global.performance.now === "function"
+      ) {
+        p[name] = Math.round(global.performance.now() * 10) / 10;
+      }
+    } catch (ePm) {}
+  }
   function syncCustTabsUI() {
     var cur =
       state.custTab === "style" || state.custTab === "layout" || state.custTab === "sfx"
@@ -1319,10 +1509,52 @@
     var seg = document.getElementById("tm-target-seg");
     if (!seg) return;
     var hostNow = TM.host && TM.host.getHostId ? TM.host.getHostId() : "BROWSER";
-    var hideUnitSeg = hostNow === "PPRO";
-    seg.hidden = hideUnitSeg;
-    if (hideUnitSeg) {
+    var pproNativeOnly =
+      hostNow === "PPRO" &&
+      state.pproStrategy !== "multi-clip" &&
+      state.pproStrategy !== "mogrt";
+    seg.hidden = false;
+    var curT =
+      state.targeting === "character" ? "letter" : state.targeting || "full";
+    if (pproNativeOnly && curT !== "full") {
+      curT = "full";
       state.targeting = "full";
+    }
+    var UNIT_LABELS = {
+      full: "Full text",
+      letter: "Letter",
+      character: "Letter",
+      word: "Word",
+      line: "Line",
+      sentence: "Sentence",
+      paragraph: "Paragraph",
+      range: "Range",
+      keyword: "Keyword",
+    };
+    if (seg.tagName === "SELECT") {
+      var opts = seg.options || [];
+      for (var o = 0; o < opts.length; o++) {
+        var ov = opts[o].value;
+        var isSubUnit = ov === "letter" || ov === "word" || ov === "line";
+        opts[o].disabled = pproNativeOnly && isSubUnit;
+        var baseName = UNIT_LABELS[ov] || ov;
+        opts[o].textContent =
+          pproNativeOnly && isSubUnit
+            ? baseName + " (AE / Multi-Clip)"
+            : baseName;
+      }
+      if (curT === "letter" || curT === "word" || curT === "line" || curT === "full") {
+        seg.value = curT;
+      } else {
+        seg.value = "full";
+      }
+      syncDropdownTrigger(
+        "tm-target-seg",
+        UNIT_LABELS[curT] || "Full text",
+        pproNativeOnly
+          ? "Premiere native applies Full text (switch Premiere Mode in Inspector or use After Effects for Letter/Word/Line)"
+          : "Animation text unit",
+      );
       return;
     }
     var btns = seg.querySelectorAll("button");
@@ -1376,9 +1608,32 @@
 
   function setInspectorOpen(open) {
     var wasOpen = state.inspectorOpen;
+    var gr = document.getElementById("tm-anim-grid");
+    if (open && !wasOpen && gr && typeof gr.scrollTop === "number") {
+      savedGalleryScrollTop = gr.scrollTop;
+    }
     state.inspectorOpen = !!open;
-    if (state.inspectorOpen && !wasOpen) {
-      state.custTab = "motion";
+    if (state.inspectorOpen && !wasOpen && !hasOpenedInspectorOnce) {
+      hasOpenedInspectorOnce = true;
+      state.custTab = state.custTab || "motion";
+    }
+    if (state.inspectorOpen && !inspectorMounted && typeof ensureInspectorMounted === "function") {
+      var t0 =
+        global.performance && typeof global.performance.now === "function"
+          ? global.performance.now()
+          : Date.now();
+      ensureInspectorMounted();
+      var p = (global.__tmPerf = global.__tmPerf || {});
+      if (p.firstEditMountMs === undefined) {
+        p.firstEditMountMs =
+          Math.round(
+            (((global.performance && typeof global.performance.now === "function"
+              ? global.performance.now()
+              : Date.now()) -
+              t0) *
+              10),
+          ) / 10;
+      }
     }
     var gal = document.getElementById("tm-gallery-view");
     var cust = document.getElementById("tm-customize-view");
@@ -1394,18 +1649,33 @@
     if (state.inspectorOpen && TM.preview && TM.preview.stopAllCardGlyphs) {
       TM.preview.stopAllCardGlyphs();
     } else if (!state.inspectorOpen) {
-      renderCards();
+      var sigNow = computeGridSig();
+      var needRender =
+        !gr || !gr.children || gr.children.length === 0 || sigNow !== lastRenderedGridSig;
+      if (needRender) {
+        renderCards();
+      } else {
+        var activePreset = findPreset(state.selectedId);
+        if (activePreset) syncActiveCardInGrid(activePreset);
+      }
+      if (gr && typeof gr.scrollTop === "number") {
+        var restoreScroll = savedGalleryScrollTop;
+        gr.scrollTop = restoreScroll;
+        if (typeof global.requestAnimationFrame === "function") {
+          global.requestAnimationFrame(function () {
+            if (!state.inspectorOpen && gr) gr.scrollTop = restoreScroll;
+          });
+        }
+      }
     }
     var ws = document.getElementById("tm-workspace");
     if (ws) ws.scrollTop = 0;
-    var gr = document.getElementById("tm-anim-grid");
-    if (gr && !state.inspectorOpen) gr.scrollTop = 0;
     var cs =
       document.getElementById("tm-customize-scroll") ||
       (typeof document.querySelector === "function"
         ? document.querySelector("#tm-customize-view .tm-customize-scroll")
         : null);
-    if (cs && state.inspectorOpen) cs.scrollTop = 0;
+    if (cs && state.inspectorOpen && !wasOpen && !inspectorMounted) cs.scrollTop = 0;
   }
 
   function findPreset(id) {
@@ -1813,32 +2083,32 @@
 
     var phaseSeg = document.getElementById("tm-phase-seg");
     if (phaseSeg) {
-      var btns = phaseSeg.querySelectorAll("button");
-      for (var b = 0; b < btns.length; b++) {
-        var ph = btns[b].getAttribute("data-phase");
-        var ok = ph === "loop" ? true : supportedPhases.indexOf(ph) !== -1;
-        btns[b].disabled = !ok;
-        btns[b].classList.toggle("active", ph === state.phase);
-        if (ph === "in-out") btns[b].title = "In & Out";
-        else if (ph === "loop" && supportedPhases.indexOf("loop") === -1) {
-          btns[b].title = "Repeat animation continuously";
-        } else {
-          btns[b].removeAttribute("title");
+      if (phaseSeg.tagName === "SELECT") {
+        var pOpts = phaseSeg.options || [];
+        for (var po = 0; po < pOpts.length; po++) {
+          var pVal = pOpts[po].value;
+          pOpts[po].disabled = pVal === "loop" ? false : supportedPhases.indexOf(pVal) === -1;
+        }
+        phaseSeg.value = state.phase || "in";
+      } else {
+        var btns = phaseSeg.querySelectorAll("button");
+        for (var b = 0; b < btns.length; b++) {
+          var ph = btns[b].getAttribute("data-phase");
+          var ok = ph === "loop" ? true : supportedPhases.indexOf(ph) !== -1;
+          btns[b].disabled = !ok;
+          btns[b].classList.toggle("active", ph === state.phase);
+          if (ph === "in-out") btns[b].title = "In & Out";
+          else if (ph === "loop" && supportedPhases.indexOf("loop") === -1) {
+            btns[b].title = "Repeat animation continuously";
+          } else {
+            btns[b].removeAttribute("title");
+          }
         }
       }
+      syncPhaseSegUI();
     }
 
-    var tgtSeg = document.getElementById("tm-target-seg");
-    if (tgtSeg) {
-      var tBtns = tgtSeg.querySelectorAll("button");
-      for (var t = 0; t < tBtns.length; t++) {
-        tBtns[t].classList.toggle(
-          "active",
-          tBtns[t].getAttribute("data-target") === state.targeting,
-        );
-      }
-      syncUnitSegUI();
-    }
+    syncUnitSegUI();
     syncSpeedSegUI();
     syncCurveGridUI();
     syncOrderSegUI();
@@ -1856,9 +2126,17 @@
         (preset.hosts && preset.hosts.length === 1 && preset.hosts[0] === "AEFT"))
     );
     if (applyBtnEl) {
-      if (hostNowBtn === "PPRO" && presetAeOnly) {
+      var curSelNow = TM.selection && TM.selection.getState ? TM.selection.getState() : null;
+      var inCepNow = !!(TM.host && TM.host.isCEP && TM.host.isCEP());
+      if (!inCepNow) {
+        applyBtnEl.disabled = true;
+        applyBtnEl.title = "Open inside Premiere Pro or After Effects to apply";
+      } else if (hostNowBtn === "PPRO" && presetAeOnly) {
         applyBtnEl.disabled = true;
         applyBtnEl.title = "AE only — open After Effects to apply this preset.";
+      } else if (curSelNow && !curSelNow.hasSelection) {
+        applyBtnEl.disabled = true;
+        applyBtnEl.title = "Select a text clip first";
       } else {
         applyBtnEl.disabled = false;
         applyBtnEl.title = "";
@@ -1871,7 +2149,7 @@
   function updateStage() {
     var p = findPreset(state.selectedId);
     if (!p) return;
-    TM.preview.playPreset(p, currentParams());
+    TM.preview.playPreset(p, currentParams(), undefined, { resetClock: false });
     syncTimingPreviewAndWarnings(p);
     recordHistorySnapshot();
   }
@@ -2166,6 +2444,12 @@
   function renderCards() {
     var grid = document.getElementById("tm-anim-grid");
     if (!grid) return;
+    renderBatchToken++;
+    var myToken = renderBatchToken;
+    if (renderBatchRaf && typeof global.cancelAnimationFrame === "function") {
+      global.cancelAnimationFrame(renderBatchRaf);
+      renderBatchRaf = null;
+    }
     var hostId = TM.host.getHostId();
     var saved = TM.presets.getExtensionSaved();
     var rawAll =
@@ -2176,9 +2460,11 @@
     var all = sortPresetsForView(rawAll, recents);
     var q = state.query.toLowerCase();
     var sampleText = getPreviewSampleText();
+    lastSyncedSampleText = sampleText;
 
     if (TM.preview && TM.preview.stopAllCardGlyphs)
       TM.preview.stopAllCardGlyphs();
+    lastRenderedGridSig = computeGridSig();
     grid.innerHTML = "";
     if (state.category === "morph" && document.createElement) {
       renderMorphPanel(grid);
@@ -2254,18 +2540,27 @@
       ioRow.appendChild(ioExp);
       grid.appendChild(ioRow);
     }
-    var count = 0;
+
+    var matched = [];
     for (var i = 0; i < all.length; i++) {
-      var p = all[i];
-      if (!q && p.galleryHidden && p.category !== "saved") continue;
-      if (!matchesCategory(p, TM.presets.isFavorite, recents)) continue;
+      var cand = all[i];
+      if (!q && cand.galleryHidden && cand.category !== "saved") continue;
+      if (!matchesCategory(cand, TM.presets.isFavorite, recents)) continue;
       if (
         q &&
-        p.name.toLowerCase().indexOf(q) === -1 &&
-        (p.description || "").toLowerCase().indexOf(q) === -1
+        cand.name.toLowerCase().indexOf(q) === -1 &&
+        (cand.description || "").toLowerCase().indexOf(q) === -1
       )
         continue;
-      count++;
+      matched.push(cand);
+    }
+    var count = matched.length;
+    var cursor = 0;
+
+    function appendBatch(batchLimit) {
+      var end = Math.min(matched.length, cursor + batchLimit);
+      for (; cursor < end; cursor++) {
+        var p = matched[cursor];
 
       var isActive = p.id === state.selectedId;
       var isFav = TM.presets.isFavorite(p.id);
@@ -2287,10 +2582,12 @@
       var card = document.createElement("div");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
+      var isUnavail = hostId !== "BROWSER" && !cap.executable;
       card.className =
         "tm-anim-card" +
         (isActive ? " active" : "") +
-        (isAeOnly && hostId === "PPRO" ? " is-ae-only" : "");
+        (isAeOnly && hostId === "PPRO" ? " is-ae-only" : "") +
+        (isUnavail ? " is-unavailable" : "");
       if (isAeOnly && hostId === "PPRO") {
         card.setAttribute("aria-disabled", "true");
       }
@@ -2299,50 +2596,45 @@
         cap.backend && cap.backend.fallbackQuality === "Partial Approximation"
           ? cap.backend.fallbackReason || cap.reason || "Approximation"
           : "";
-      card.title =
-        p.name +
-        (isAeOnly ? " (AE only)" : "") +
-        (approxNote ? " — Approx: " + approxNote : p.description ? " — " + p.description : "");
-
-      var tagLabel = isAeOnly
-        ? "AE only"
-        : p.hosts && p.hosts.length === 2
-          ? "PR·AE"
-          : p.hosts
-            ? p.hosts[0]
-            : "";
       var requiresPlugin =
         !isAeOnly &&
         p.pluginStrategies &&
         p.pluginStrategies.length > 0 &&
         (!p.nativeFallback || p.nativeFallback.supported === false);
-      if (requiresPlugin) {
-        var firstSuite = p.pluginStrategies[0].suite;
-        tagLabel =
-          firstSuite === "sapphire"
-            ? "Needs Sapphire"
-            : firstSuite === "continuum"
-              ? "Needs Continuum"
-              : "Needs Plugin";
-      }
+      var firstSuite = requiresPlugin ? p.pluginStrategies[0].suite : "";
+      var pluginNeedLabel = requiresPlugin
+        ? firstSuite === "sapphire"
+          ? "Needs Sapphire"
+          : firstSuite === "continuum"
+            ? "Needs Continuum"
+            : "Needs Plugin"
+        : "";
+      card.title =
+        p.name +
+        (isAeOnly ? " (AE only)" : "") +
+        (pluginNeedLabel ? " (" + pluginNeedLabel + ")" : "") +
+        (isUnavail && cap.reason ? " — Unavailable: " + cap.reason : "") +
+        (approxNote ? " — Approx: " + approxNote : p.description ? " — " + p.description : "");
+
+      var tagLabel = isAeOnly ? "AE only" : pluginNeedLabel;
       var tagHtml = tagLabel
         ? '<span class="tm-card-host-tag' +
-          (isAeOnly ? " is-ae-only" : "") +
+          (isAeOnly ? " is-ae-only" : requiresPlugin ? " is-plugin-req" : "") +
           '">' +
           escapeHtml(tagLabel) +
           "</span>"
         : "";
       var availDot = "";
-      if (hostId !== "BROWSER" && !cap.executable) {
+      if (isUnavail) {
         availDot =
           '<span class="tm-card-avail" title="' +
-          escapeHtml(cap.reason) +
+          escapeHtml(cap.reason || "Unavailable in current host") +
           '">N/A</span>';
       } else if (hostId !== "BROWSER" && cap.statusKind === "warn") {
         availDot =
           '<span class="tm-card-avail subtle" title="' +
-          escapeHtml(cap.reason) +
-          '">~</span>';
+          escapeHtml(cap.reason || "Approximate") +
+          '">Approx</span>';
       }
 
       var miniMeta = getCardPreviewMeta(p);
@@ -2355,16 +2647,16 @@
         '">' +
         buildCardGlyphInnerHtml(p, sampleText) +
         "</span>" +
-        (tagHtml || availDot
-          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
-          : "") +
-        '<div class="tm-card-row-actions"></div>' +
         "</div>" +
         '<div class="tm-card-meta">' +
         '<span class="tm-card-name">' +
         escapeHtml(p.name) +
         "</span>" +
-        "</div>";
+        "</div>" +
+        (tagHtml || availDot
+          ? '<span class="tm-card-tags">' + tagHtml + availDot + "</span>"
+          : "") +
+        '<div class="tm-card-row-actions"></div>';
 
       var rowActions = card.querySelector(".tm-card-row-actions");
       var delBtn = null;
@@ -2412,8 +2704,11 @@
         });
         favEl.addEventListener("click", function (ev) {
           ev.stopPropagation();
+          var gEl = document.getElementById("tm-anim-grid");
+          var prevTop = gEl && typeof gEl.scrollTop === "number" ? gEl.scrollTop : 0;
           TM.presets.toggleFavorite(preset.id);
           renderCards();
+          if (gEl && typeof gEl.scrollTop === "number") gEl.scrollTop = prevTop;
         });
         if (delEl) {
           delEl.addEventListener("click", function (ev) {
@@ -2442,16 +2737,24 @@
             ev.preventDefault();
             if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
             selectPresetObj(preset, true);
-            var applyBtn = document.getElementById("tm-btn-apply");
-            if (applyBtn && !applyBtn.disabled && typeof applyBtn.click === "function") {
-              applyBtn.click();
+            if (ev.ctrlKey || ev.metaKey) {
+              var applyBtn = document.getElementById("tm-btn-apply");
+              if (applyBtn && !applyBtn.disabled && typeof applyBtn.click === "function") {
+                applyBtn.click();
+              }
             }
             return;
           }
           if (key === " ") {
             ev.preventDefault();
-            if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
-            selectPresetObj(preset, true);
+            if (state.selectedId === preset.id) {
+              if (TM.preview && typeof TM.preview.togglePlay === "function") {
+                TM.preview.togglePlay();
+              }
+            } else {
+              if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
+              selectPresetObj(preset, true);
+            }
             return;
           }
           if (
@@ -2505,6 +2808,7 @@
       })(p, card, favBtn, delBtn);
 
       grid.appendChild(card);
+      }
     }
 
     if (count === 0) {
@@ -2540,6 +2844,37 @@
         }
       }
       grid.appendChild(emptyMsg);
+      animPerfMark("tm:gallery-first-batch");
+      animPerfMark("tm:gallery-complete");
+      return;
+    }
+
+    if (progressiveRenderEnabled && matched.length > GALLERY_FIRST_BATCH) {
+      appendBatch(GALLERY_FIRST_BATCH);
+      animPerfMark("tm:gallery-first-batch");
+      var pumpRemaining = function () {
+        renderBatchRaf = null;
+        if (myToken !== renderBatchToken) return;
+        appendBatch(GALLERY_CHUNK_SIZE);
+        if (cursor < matched.length) {
+          if (typeof global.requestAnimationFrame === "function") {
+            renderBatchRaf = global.requestAnimationFrame(pumpRemaining);
+          } else {
+            global.setTimeout(pumpRemaining, 0);
+          }
+        } else {
+          animPerfMark("tm:gallery-complete");
+        }
+      };
+      if (typeof global.requestAnimationFrame === "function") {
+        renderBatchRaf = global.requestAnimationFrame(pumpRemaining);
+      } else {
+        global.setTimeout(pumpRemaining, 0);
+      }
+    } else {
+      appendBatch(matched.length);
+      animPerfMark("tm:gallery-first-batch");
+      animPerfMark("tm:gallery-complete");
     }
   }
 
@@ -3023,20 +3358,23 @@
 
     syncCurveGridUI();
     syncOrderSegUI();
+    syncPhaseSegUI();
+    syncUnitSegUI();
     syncSpeedSegUI();
     syncTextStyleUI();
     syncAlignAndPosUI();
     syncKeyframesUI();
     syncCaptionsUI();
 
-    var tgtSeg = document.getElementById("tm-target-seg");
-    if (tgtSeg) {
-      var tBtns = tgtSeg.querySelectorAll("button");
-      for (var tb = 0; tb < tBtns.length; tb++)
-        tBtns[tb].classList.toggle(
-          "active",
-          tBtns[tb].getAttribute("data-target") === state.targeting,
-        );
+    var advBtnsSync =
+      typeof document !== "undefined" && document.querySelectorAll
+        ? document.querySelectorAll("#tm-adv-target-seg button")
+        : [];
+    for (var ab = 0; ab < advBtnsSync.length; ab++) {
+      advBtnsSync[ab].classList.toggle(
+        "active",
+        advBtnsSync[ab].getAttribute("data-target") === state.targeting,
+      );
     }
   }
 
@@ -3267,7 +3605,7 @@
     );
   }
 
-  function buildHTML() {
+  function buildHTML(part) {
     var hostId = TM.host.getHostId();
     var caps = TM.capabilities.get(hostId);
     var isPproHost = hostId === "PPRO";
@@ -3302,6 +3640,77 @@
         ">" +
         escapeHtml(c.label) +
         "</option>";
+    }
+
+    var galleryMarkup = "";
+    if (part !== "inspector") {
+      galleryMarkup =
+        '<div id="tm-gallery-view" class="tm-gallery-view">' +
+        '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
+        '    <div class="tm-dd-wrap tm-dd-phase" id="tm-phase-wrap">' +
+        '      <label class="tm-dd-ext-label" for="tm-phase-trigger">Phase</label>' +
+        '      <button type="button" id="tm-phase-trigger" class="tm-dd-trigger" data-tm-select="tm-phase-seg" aria-haspopup="listbox" aria-expanded="false" aria-label="Phase" title="Animation phase">' +
+        '        <span class="tm-dd-val">In</span>' +
+        '        <svg class="tm-dd-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>' +
+        "      </button>" +
+        '      <select id="tm-phase-seg" class="tm-dark-select tm-compact-select tm-seg-dir tm-dd-native" aria-hidden="true" tabindex="-1">' +
+        '        <option value="in" data-short="In">Entrance</option>' +
+        '        <option value="out" data-short="Out">Exit</option>' +
+        '        <option value="in-out" data-short="In + Out">Entrance &amp; exit</option>' +
+        '        <option value="loop" data-short="Loop">Continuous repeat</option>' +
+        "      </select>" +
+        "    </div>" +
+        '    <div class="tm-dd-wrap tm-dd-unit" id="tm-target-wrap">' +
+        '      <label class="tm-dd-ext-label" for="tm-target-trigger">Unit</label>' +
+        '      <button type="button" id="tm-target-trigger" class="tm-dd-trigger" data-tm-select="tm-target-seg" aria-haspopup="listbox" aria-expanded="false" aria-label="Unit" title="Animation text unit">' +
+        '        <span class="tm-dd-val">Full text</span>' +
+        '        <svg class="tm-dd-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>' +
+        "      </button>" +
+        '      <select id="tm-target-seg" class="tm-dark-select tm-compact-select tm-seg-unit tm-dd-native" aria-hidden="true" tabindex="-1">' +
+        '        <option value="full" data-short="Full text">Full text</option>' +
+        '        <option value="letter" data-short="Letter">Letter</option>' +
+        '        <option value="word" data-short="Word">Word</option>' +
+        '        <option value="line" data-short="Line">Line</option>' +
+        "      </select>" +
+        "    </div>" +
+        '    <div class="tm-dd-wrap tm-dd-speed" id="tm-speed-wrap">' +
+        '      <label class="tm-dd-ext-label" for="tm-speed-trigger">Speed</label>' +
+        '      <button type="button" id="tm-speed-trigger" class="tm-dd-trigger" data-tm-select="tm-speed-seg" aria-haspopup="listbox" aria-expanded="false" aria-label="Speed" title="Animation speed">' +
+        '        <span class="tm-dd-val">1\u00d7</span>' +
+        '        <svg class="tm-dd-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>' +
+        "      </button>" +
+        '      <select id="tm-speed-seg" class="tm-dark-select tm-compact-select tm-seg-speed tm-dd-native" aria-hidden="true" tabindex="-1">' +
+        '        <option value="0.6" data-short="0.6\u00d7">0.6\u00d7</option>' +
+        '        <option value="1" data-short="1\u00d7" selected>1\u00d7</option>' +
+        '        <option value="1.5" data-short="1.5\u00d7">1.5\u00d7</option>' +
+        "      </select>" +
+        "    </div>" +
+        "  </div>" +
+        '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
+        '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
+        '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '        <circle cx="7" cy="7" r="4.5" />' +
+        '        <path d="M10.5 10.5L13.5 13.5" />' +
+        "      </svg>" +
+        '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search" aria-label="Search animations" />' +
+        '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search" hidden>&times;</button>' +
+        "    </div>" +
+        '    <select id="tm-cat-select" class="tm-dark-select tm-cat-select" aria-label="Preset category">' +
+        catOptsHtml +
+        "</select>" +
+        '    <button type="button" class="tm-customize-btn" id="tm-btn-customize" title="Customize animation parameters">' +
+        '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '        <path d="M2.5 4h1.5M7 4h6.5M2.5 8h6.5M12 8h1.5M2.5 12h3M8.5 12h5" />' +
+        '        <circle cx="5.5" cy="4" r="1.5" />' +
+        '        <circle cx="10.5" cy="8" r="1.5" />' +
+        '        <circle cx="7" cy="12" r="1.5" />' +
+        "      </svg>" +
+        "      <span>Edit</span>" +
+        "    </button>" +
+        "  </div>" +
+        '  <div class="tm-card-grid" id="tm-anim-grid"></div>' +
+        "</div>";
+      if (part === "gallery") return galleryMarkup;
     }
 
     var easeOpts = (TM.easing && TM.easing.UI_OPTIONS) || [
@@ -3380,50 +3789,7 @@
     }
 
     return (
-      "" +
-      '<div id="tm-gallery-view" class="tm-gallery-view">' +
-      '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
-      '    <div class="tm-seg tm-seg-compact tm-seg-unit" id="tm-target-seg" aria-label="Text unit">' +
-      '      <button type="button" data-target="letter">Letter</button>' +
-      '      <button type="button" data-target="word">Word</button>' +
-      '      <button type="button" data-target="line">Line</button>' +
-      "    </div>" +
-      '    <div class="tm-seg tm-seg-compact tm-seg-dir" id="tm-phase-seg" aria-label="Direction">' +
-      '      <button type="button" class="active" data-phase="in">In</button>' +
-      '      <button type="button" data-phase="out">Out</button>' +
-      '      <button type="button" data-phase="in-out" title="In &amp; Out">In/Out</button>' +
-      '      <button type="button" data-phase="loop" title="Loop" aria-label="Loop">Loop</button>' +
-      "    </div>" +
-      '    <div class="tm-seg tm-seg-compact tm-seg-speed" id="tm-speed-seg" aria-label="Speed">' +
-      '      <button type="button" data-speed="0.6" title="Slow (0.6x)" aria-label="Slow speed 0.6x">0.6x</button>' +
-      '      <button type="button" class="active" data-speed="1" title="Normal (1x)" aria-label="Normal speed 1x">1x</button>' +
-      '      <button type="button" data-speed="1.5" title="Fast (1.5x)" aria-label="Fast speed 1.5x">1.5x</button>' +
-      "    </div>" +
-      "  </div>" +
-      '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
-      '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
-      '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '        <circle cx="7" cy="7" r="4.5" />' +
-      '        <path d="M10.5 10.5L13.5 13.5" />' +
-      "      </svg>" +
-      '      <input id="tm-anim-search" class="tm-inline-search-input" type="text" placeholder="Search" aria-label="Search animations" />' +
-      '      <button type="button" class="tm-search-clear-btn" id="tm-btn-search-close" title="Clear search" aria-label="Clear search" hidden>&times;</button>' +
-      "    </div>" +
-      '    <select id="tm-cat-select" class="tm-dark-select tm-cat-select" aria-label="Preset category">' +
-      catOptsHtml +
-      "</select>" +
-      '    <button type="button" class="tm-customize-btn" id="tm-btn-customize" title="Customize animation parameters">' +
-      '      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '        <path d="M2.5 4h1.5M7 4h6.5M2.5 8h6.5M12 8h1.5M2.5 12h3M8.5 12h5" />' +
-      '        <circle cx="5.5" cy="4" r="1.5" />' +
-      '        <circle cx="10.5" cy="8" r="1.5" />' +
-      '        <circle cx="7" cy="12" r="1.5" />' +
-      "      </svg>" +
-      "      <span>Edit</span>" +
-      "    </button>" +
-      "  </div>" +
-      '  <div class="tm-card-grid" id="tm-anim-grid"></div>' +
-      "</div>" +
+      (part === "inspector" ? "" : galleryMarkup) +
       '<div id="tm-customize-view" class="tm-customize-view" hidden>' +
       '  <div class="tm-inspector-subhd">' +
       '    <div class="tm-inspector-subhd-left">' +
@@ -4482,20 +4848,29 @@
       rawText !== undefined && rawText !== null && String(rawText).trim()
         ? String(rawText)
         : getPreviewSampleText();
+    if (txt === lastSyncedSampleText) return;
+    lastSyncedSampleText = txt;
     syncUnitSegUI(txt);
     var grid = document.getElementById("tm-anim-grid");
-    if (!grid || !grid.children) return;
+    if (!grid || !grid.children || !grid.children.length) return;
+    var hostId = TM.host.getHostId();
+    var all = TM.presets
+      .getBuiltInAnimations(hostId)
+      .concat(TM.presets.getExtensionSaved());
+    var byId = {};
+    for (var m = 0; m < all.length; m++) {
+      if (all[m] && all[m].id) byId[all[m].id] = all[m];
+    }
     for (var i = 0; i < grid.children.length; i++) {
       var cardEl = grid.children[i];
       var pId =
         cardEl && cardEl.getAttribute ? cardEl.getAttribute("data-id") : null;
-      if (!pId) continue;
+      if (!pId || !byId[pId]) continue;
       var glyphEl = cardEl.querySelector
         ? cardEl.querySelector(".tm-card-glyph")
         : null;
       if (!glyphEl) continue;
-      var pObj = findPreset(pId);
-      glyphEl.innerHTML = buildCardGlyphInnerHtml(pObj, txt);
+      glyphEl.innerHTML = buildCardGlyphInnerHtml(byId[pId], txt);
     }
   }
 
@@ -4515,7 +4890,9 @@
 
     var menuEl = null;
     var activeSel = null;
+    var activeTrigger = null;
     var closeTimer = null;
+    var handledTriggerClick = false;
 
     var ensureMenu = function () {
       if (menuEl && menuEl.parentNode) return menuEl;
@@ -4530,15 +4907,20 @@
 
     var closeMenu = function (restoreFocus) {
       if (!menuEl || menuEl.hidden) return;
-      var prevSel = activeSel;
+      var prevFocus = activeTrigger || activeSel;
+      if (activeTrigger) {
+        activeTrigger.setAttribute("aria-expanded", "false");
+        if (activeTrigger.classList) activeTrigger.classList.remove("is-open");
+      }
       activeSel = null;
+      activeTrigger = null;
       menuEl.classList.remove("open");
       if (closeTimer) global.clearTimeout(closeTimer);
       closeTimer = global.setTimeout(function () {
         if (menuEl && !activeSel) menuEl.hidden = true;
       }, 155);
-      if (restoreFocus && prevSel && typeof prevSel.focus === "function")
-        prevSel.focus();
+      if (restoreFocus && prevFocus && typeof prevFocus.focus === "function")
+        prevFocus.focus();
     };
 
     var getEnabledOptions = function () {
@@ -4578,7 +4960,7 @@
       closeMenu(true);
     };
 
-    var openMenu = function (sel, focusInitial) {
+    var openMenu = function (sel, focusInitial, triggerEl) {
       if (!sel || sel.disabled || sel.multiple || Number(sel.size) > 1) return;
       var menu = ensureMenu();
       if (activeSel === sel && !menu.hidden) {
@@ -4589,15 +4971,27 @@
         global.clearTimeout(closeTimer);
         closeTimer = null;
       }
+      if (activeTrigger && activeTrigger !== triggerEl) {
+        activeTrigger.setAttribute("aria-expanded", "false");
+        if (activeTrigger.classList) activeTrigger.classList.remove("is-open");
+      }
       activeSel = sel;
+      activeTrigger = triggerEl || null;
+      if (activeTrigger) {
+        activeTrigger.setAttribute("aria-expanded", "true");
+        if (activeTrigger.classList) activeTrigger.classList.add("is-open");
+      }
       menu.innerHTML = "";
 
       var opts = sel.options || [];
       var curVal = sel.value;
       var selectedBtn = null;
+      var maxLabelChars = 0;
       for (var i = 0; i < opts.length; i++) {
         var opt = opts[i];
         if (!opt || opt.hidden) continue;
+        var optText = opt.textContent || opt.label || opt.value || "";
+        if (optText.length > maxLabelChars) maxLabelChars = optText.length;
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className =
@@ -4611,7 +5005,7 @@
         btn.setAttribute("data-val", opt.value);
         if (opt.disabled) btn.disabled = true;
         var lbl = document.createElement("span");
-        lbl.textContent = opt.textContent || opt.label || opt.value;
+        lbl.textContent = optText;
         btn.appendChild(lbl);
         if (opt.value === curVal) {
           var chk = document.createElementNS(
@@ -4638,12 +5032,19 @@
         menu.appendChild(btn);
       }
 
-      var rect = sel.getBoundingClientRect ? sel.getBoundingClientRect() : null;
+      var anchorEl = triggerEl || sel;
+      var rect = anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
       if (!rect) return;
       var vw = global.innerWidth || 380;
       var vh = global.innerHeight || 720;
-      var menuW = Math.min(vw - 16, Math.max(rect.width, 136));
-      var left = Math.max(8, Math.min(rect.left, vw - menuW - 8));
+      var minComfort = Math.max(
+        rect.width,
+        triggerEl ? 156 : 136,
+        Math.round(maxLabelChars * 7.2 + 44),
+      );
+      var menuW = Math.min(vw - 16, minComfort);
+      var idealLeft = rect.left + menuW > vw - 8 ? rect.right - menuW : rect.left;
+      var left = Math.max(8, Math.min(idealLeft, vw - menuW - 8));
       var spaceBelow = vh - rect.bottom - 10;
       var spaceAbove = rect.top - 10;
       var openAbove = spaceBelow < 150 && spaceAbove > spaceBelow;
@@ -4707,6 +5108,25 @@
           return;
         }
 
+        var ddTrigger =
+          target && target.closest
+            ? target.closest("button[data-tm-select]")
+            : null;
+        if (ddTrigger) {
+          var backingId = ddTrigger.getAttribute("data-tm-select");
+          var backingSel = backingId ? document.getElementById(backingId) : null;
+          if (backingSel && !ddTrigger.disabled) {
+            ev.preventDefault();
+            handledTriggerClick = true;
+            global.setTimeout(function () {
+              handledTriggerClick = false;
+            }, 0);
+            if (typeof ddTrigger.focus === "function") ddTrigger.focus();
+            openMenu(backingSel, false, ddTrigger);
+            return;
+          }
+        }
+
         var sel =
           target && target.closest
             ? target.closest("select.tm-dark-select, select.tm-select")
@@ -4722,6 +5142,24 @@
       true,
     );
 
+    document.addEventListener("click", function (ev) {
+      if (handledTriggerClick) {
+        handledTriggerClick = false;
+        return;
+      }
+      var target = ev.target;
+      var ddTrigger =
+        target && target.closest ? target.closest("button[data-tm-select]") : null;
+      if (ddTrigger && !ddTrigger.disabled) {
+        var backingId = ddTrigger.getAttribute("data-tm-select");
+        var backingSel = backingId ? document.getElementById(backingId) : null;
+        if (backingSel) {
+          ev.preventDefault();
+          openMenu(backingSel, false, ddTrigger);
+        }
+      }
+    });
+
     document.addEventListener("keydown", function (ev) {
       var ae = document.activeElement;
       if (menuEl && !menuEl.hidden) {
@@ -4736,7 +5174,9 @@
           return;
         }
         var insideMenu = ae && menuEl.contains && menuEl.contains(ae);
-        var onTrigger = activeSel && ae === activeSel;
+        var onTrigger = activeTrigger
+          ? ae === activeTrigger
+          : activeSel && ae === activeSel;
         if (insideMenu || onTrigger) {
           var enabled = getEnabledOptions();
           var curIdx = enabled.indexOf(ae);
@@ -4790,6 +5230,23 @@
             }
             return;
           }
+        }
+      }
+      if (
+        ae &&
+        ae.matches &&
+        ae.matches("button[data-tm-select]") &&
+        !ae.disabled
+      ) {
+        if (ev.key === " " || ev.key === "Enter" || ev.key === "ArrowDown") {
+          var ddId = ae.getAttribute("data-tm-select");
+          var ddSel = ddId ? document.getElementById(ddId) : null;
+          if (ddSel) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openMenu(ddSel, true, ae);
+          }
+          return;
         }
       }
       if (
@@ -4900,32 +5357,21 @@
         if (opts.onToast) callbacks.onToast = opts.onToast;
         if (opts.onRefresh) callbacks.onRefresh = opts.onRefresh;
       }
-    rootEl.innerHTML = buildHTML();
+      var lazyInsp = !!(opts && opts.lazyInspector);
+      progressiveRenderEnabled = !!(opts && opts.progressiveRender);
+      inspectorMounted = false;
+      ensureInspectorMounted = null;
 
-      var custViewEl = document.getElementById("tm-customize-view");
+      if (lazyInsp) {
+        rootEl.innerHTML =
+          buildHTML("gallery") +
+          '<div id="tm-customize-view" class="tm-customize-view" hidden></div>';
+      } else {
+        rootEl.innerHTML = buildHTML();
+      }
+
       var galViewEl = document.getElementById("tm-gallery-view");
       var inlineSearchEl = document.getElementById("tm-inline-search-box");
-      if (custViewEl) custViewEl.hidden = !state.inspectorOpen;
-      syncCustTabsUI();
-
-      var custTabMap = {
-        "tm-cust-tab-motion": "motion",
-        "tm-cust-tab-style": "style",
-        "tm-cust-tab-layout": "layout",
-        "tm-cust-tab-sfx": "sfx",
-      };
-      for (var ctId in custTabMap) {
-        if (Object.prototype.hasOwnProperty.call(custTabMap, ctId)) {
-          (function (btnId, tabName) {
-            var btnEl = document.getElementById(btnId);
-            if (btnEl) {
-              btnEl.addEventListener("click", function () {
-                setCustTab(tabName);
-              });
-            }
-          })(ctId, custTabMap[ctId]);
-        }
-      }
       if (galViewEl) galViewEl.hidden = !!state.inspectorOpen;
 
       var searchCloseBtn = document.getElementById("tm-btn-search-close");
@@ -4976,12 +5422,127 @@
           setInspectorOpen(true);
         });
       }
-      var backBtn = document.getElementById("tm-btn-back-gallery");
-      if (backBtn) {
-        backBtn.addEventListener("click", function () {
-          setInspectorOpen(false);
-        });
+
+      // Bind gallery toolbar dropdowns immediately (independent of lazy inspector).
+      var gPhaseSeg = document.getElementById("tm-phase-seg");
+      if (gPhaseSeg) {
+        if (gPhaseSeg.tagName === "SELECT") {
+          gPhaseSeg.addEventListener("change", function () {
+            state.phase = gPhaseSeg.value || "in";
+            state.duration = state.phase === "out" ? state.outDuration : state.inDuration;
+            syncPair("tm-ctrl-dur", null, state.duration);
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        } else {
+          gPhaseSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            state.phase = b.getAttribute("data-phase");
+            state.duration = state.phase === "out" ? state.outDuration : state.inDuration;
+            syncPair("tm-ctrl-dur", null, state.duration);
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        }
       }
+      var gTgtSeg = document.getElementById("tm-target-seg");
+      if (gTgtSeg) {
+        if (gTgtSeg.tagName === "SELECT") {
+          gTgtSeg.addEventListener("change", function () {
+            state.targeting = gTgtSeg.value || "full";
+            saveBrowsePrefs();
+            if (TM.segmentation && typeof TM.segmentation.segment === "function") {
+              var normUnit = state.targeting === "letter" ? "character" : state.targeting;
+              TM.segmentation.segment(getPreviewSampleText(), normUnit);
+            }
+            syncUnitSegUI();
+            var advBtns = document.querySelectorAll ? document.querySelectorAll("#tm-adv-target-seg button") : [];
+            for (var j = 0; j < advBtns.length; j++) advBtns[j].classList.remove("active");
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        } else {
+          gTgtSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            var nextTarget = b.getAttribute("data-target");
+            state.targeting = state.targeting === nextTarget ? "full" : nextTarget;
+            saveBrowsePrefs();
+            if (TM.segmentation && typeof TM.segmentation.segment === "function") {
+              var normUnit = state.targeting === "letter" ? "character" : state.targeting;
+              TM.segmentation.segment(getPreviewSampleText(), normUnit);
+            }
+            syncUnitSegUI();
+            var advBtns = document.querySelectorAll ? document.querySelectorAll("#tm-adv-target-seg button") : [];
+            for (var j = 0; j < advBtns.length; j++) advBtns[j].classList.remove("active");
+            syncContextualControls(findPreset(state.selectedId));
+            updateStage();
+          });
+        }
+      }
+      var gSpdSeg = document.getElementById("tm-speed-seg");
+      if (gSpdSeg) {
+        if (gSpdSeg.tagName === "SELECT") {
+          gSpdSeg.addEventListener("change", function () {
+            state.speed = Number(gSpdSeg.value) || 1;
+            syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
+            syncSpeedSegUI();
+            updateStage();
+          });
+        } else {
+          gSpdSeg.addEventListener("click", function (ev) {
+            var b = ev.target.closest ? ev.target.closest("button") : null;
+            if (!b || b.disabled) return;
+            state.speed = Number(b.getAttribute("data-speed")) || 1;
+            syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
+            syncSpeedSegUI();
+            updateStage();
+          });
+        }
+      }
+
+      function bindInspectorControls() {
+        if (inspectorMounted) return;
+        inspectorMounted = true;
+        var custViewEl = document.getElementById("tm-customize-view");
+        if (lazyInsp && custViewEl && !document.getElementById("tm-btn-back-gallery")) {
+          var tmpWrap = document.createElement("div");
+          tmpWrap.innerHTML = buildHTML("inspector");
+          var builtView = tmpWrap.firstChild;
+          if (builtView && custViewEl.parentNode) {
+            custViewEl.parentNode.replaceChild(builtView, custViewEl);
+            custViewEl = builtView;
+          }
+        }
+        if (custViewEl) custViewEl.hidden = !state.inspectorOpen;
+        syncCustTabsUI();
+
+        var custTabMap = {
+          "tm-cust-tab-motion": "motion",
+          "tm-cust-tab-style": "style",
+          "tm-cust-tab-layout": "layout",
+          "tm-cust-tab-sfx": "sfx",
+        };
+        for (var ctId in custTabMap) {
+          if (Object.prototype.hasOwnProperty.call(custTabMap, ctId)) {
+            (function (btnId, tabName) {
+              var btnEl = document.getElementById(btnId);
+              if (btnEl) {
+                btnEl.addEventListener("click", function () {
+                  setCustTab(tabName);
+                });
+              }
+            })(ctId, custTabMap[ctId]);
+          }
+        }
+
+        var backBtn = document.getElementById("tm-btn-back-gallery");
+        if (backBtn) {
+          backBtn.addEventListener("click", function () {
+            setInspectorOpen(false);
+          });
+        }
 
       var custSaveBtn = document.getElementById("tm-btn-cust-save");
       var inlineSaveBox = document.getElementById("tm-inline-save-box");
@@ -5734,68 +6295,7 @@
         });
       }
 
-      var phaseSeg = document.getElementById("tm-phase-seg");
-      if (phaseSeg) {
-        phaseSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          state.phase = b.getAttribute("data-phase");
-          if (state.phase === "out") {
-            state.duration = state.outDuration;
-          } else {
-            state.duration = state.inDuration;
-          }
-          syncPair("tm-ctrl-dur", null, state.duration);
-          syncContextualControls(findPreset(state.selectedId));
-          updateStage();
-        });
-      }
-
-      var tgtSeg = document.getElementById("tm-target-seg");
-      if (tgtSeg) {
-        tgtSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          var nextTarget = b.getAttribute("data-target");
-          state.targeting =
-            state.targeting === nextTarget ? "full" : nextTarget;
-          saveBrowsePrefs();
-          if (
-            TM.segmentation &&
-            typeof TM.segmentation.segment === "function"
-          ) {
-            var normUnit =
-              state.targeting === "letter" ? "character" : state.targeting;
-            TM.segmentation.segment(getPreviewSampleText(), normUnit);
-          }
-          syncUnitSegUI();
-          var advBtns = document.querySelectorAll("#tm-adv-target-seg button");
-          for (var j = 0; j < advBtns.length; j++)
-            advBtns[j].classList.remove("active");
-          syncContextualControls(findPreset(state.selectedId));
-          updateStage();
-        });
-      }
-
-      var spdSeg = document.getElementById("tm-speed-seg");
-      if (spdSeg) {
-        spdSeg.addEventListener("click", function (ev) {
-          var b = ev.target.closest ? ev.target.closest("button") : null;
-          if (!b || b.disabled) return;
-          state.speed = Number(b.getAttribute("data-speed")) || 1;
-          syncPair("tm-ctrl-speed", "tm-ctrl-speed-num", state.speed);
-          syncSpeedSegUI();
-          updateStage();
-        });
-      }
-
-      var previewTextEl = document.getElementById("tm-preview-text");
-      if (previewTextEl && inputSyncBound !== previewTextEl) {
-        inputSyncBound = previewTextEl;
-        previewTextEl.addEventListener("input", function () {
-          syncCardSampleText(previewTextEl.value);
-        });
-      }
+      // Gallery toolbar dropdowns are already bound in bindGalleryToolbar above; previewTextEl is coalesced in panel.js.
 
       var advSeg = document.getElementById("tm-adv-target-seg");
       if (advSeg) {
@@ -5837,6 +6337,7 @@
       if (stratSel)
         stratSel.addEventListener("change", function () {
           state.pproStrategy = this.value;
+          syncUnitSegUI();
           syncTimingPreviewAndWarnings(findPreset(state.selectedId));
         });
       if (mogrtIn)
@@ -6287,7 +6788,7 @@
           state.inDuration = keepInDur;
           state.outDuration = keepOutDur;
           state.phase = keepPhase;
-          syncControlsFromState();
+          syncControlInputs();
           updateStage();
         });
       if (outPresetSel)
@@ -6477,10 +6978,20 @@
         var sfxBody = document.getElementById("tm-sfx-body");
         if (!sfxBody) return;
         if (!sfxLoaded) {
-          sfxLoaded = true;
           if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.mount === "function") {
+            sfxLoaded = true;
             TM.ui.sfx.mount(sfxBody, callbacks);
+          } else if (typeof TM.loadLazyGroup === "function") {
+            TM.loadLazyGroup("sfx", function (ok) {
+              sfxLoaded = true;
+              if (ok && TM.ui && TM.ui.sfx && typeof TM.ui.sfx.mount === "function") {
+                TM.ui.sfx.mount(sfxBody, callbacks);
+              } else {
+                loadSFXList();
+              }
+            });
           } else {
+            sfxLoaded = true;
             loadSFXList();
           }
         } else if (TM.ui && TM.ui.sfx && typeof TM.ui.sfx.refreshFiles === "function") {
@@ -6503,10 +7014,19 @@
           TM.ui.animations.buildAELayer();
         });
 
+        syncControlInputs();
+        syncContextualControls(findPreset(state.selectedId));
+        syncHistoryButtons();
+      } // end bindInspectorControls
+
+      ensureInspectorMounted = bindInspectorControls;
       TM.selection.onChange(onHostSelectionChanged);
 
       historyStack = [];
       historyIndex = -1;
+      if (!lazyInsp || state.inspectorOpen) {
+        bindInspectorControls();
+      }
       selectPresetObj(findPreset(state.selectedId));
       syncHistoryButtons();
     },
@@ -6648,6 +7168,7 @@
       }
       syncControlInputs();
       syncContextualControls(preset);
+      syncPhaseSegUI();
       syncSpeedSegUI();
       syncUnitSegUI();
       pushDesignLive();
@@ -6836,7 +7357,11 @@
         },
       );
     },
+    isApplying: function () {
+      return isApplying;
+    },
     applySelected: function () {
+      if (isApplying) return;
       var base = findPreset(state.selectedId);
       if (!base) {
         callbacks.onToast("Select an animation first.", true);
@@ -6888,82 +7413,107 @@
       cfg.spacing = hostDesign.spacing;
       cfg.layout = hostDesign.layout;
 
-      TM.controller.apply(
-        base,
-        cfg,
-        {
-          scope: state.targeting,
-          pproStrategy: state.pproStrategy,
-          mogrtFile: state.mogrtFile,
-          backendPreference: state.backendPreference,
-          allowFallback: state.allowFallback,
-          rangeStart: state.rangeStart,
-          rangeEnd: state.rangeEnd,
-          keyword: state.keyword,
-          captionTimings: state.captionTimings,
-          mode: state.mode,
-          font: hostDesign.typography ? hostDesign.typography.fontPs : "",
-          aeSize:
-            hostDesign.typography && hostDesign.typography.fontSize
-              ? Number(hostDesign.typography.fontSize)
-              : Number(state.fontSize) || (sizeEl ? Number(sizeEl.value) : 96),
-          typography: hostDesign.typography,
-          spacing: hostDesign.spacing,
-          layout: hostDesign.layout,
-          keyframes: cfg.keyframes,
-          textColor: (colEl && colEl.value) || "#ffffff",
-          boxColor: (boxEl && boxEl.value) || "#2d7ff9",
-          previewText: (txtEl && txtEl.value) || "Make it pop",
-        },
-        function (res) {
-          if (!res || !res.ok) {
-            callbacks.onToast((res && res.message) || "Apply failed", true);
-            return;
-          }
-          var appliedCount = Number(res.applied) || 0;
-          var noun =
-            TM.host.getHostId() === "AEFT"
-              ? appliedCount === 1
-                ? "layer"
-                : "layers"
-              : appliedCount === 1
-                ? "clip"
-                : "clips";
-          var msg = res.layerName
-            ? 'Built AE layer "' + res.layerName + '"'
-            : "Applied " + base.name + " to " + appliedCount + " " + noun;
-          if (res.failed) {
-            msg += " — " + res.failed + " failed";
-          } else if (res.skippedAudio) {
-            msg += " (" + res.skippedAudio + " audio skipped)";
-          }
-          if (res.warnings && res.warnings.length) {
-            msg += " — " + res.warnings[0];
-          }
-          if (isReplaceProps && rollbackSnap) {
-            var hostIdNow = TM.host.getHostId();
-            var hostLabel =
-              hostIdNow === "AEFT"
-                ? "After Effects"
-                : hostIdNow === "PPRO"
-                  ? "Premiere Pro"
-                  : "host";
-            showUndoToast(msg, function () {
-              applyStateSnapshot(rollbackSnap.data);
-              var undoMsg =
-                hostIdNow === "AEFT" || hostIdNow === "PPRO"
-                  ? "Restored settings snapshot. Use Ctrl+Z in " +
-                    hostLabel +
-                    " to revert timeline keyframes."
-                  : "Restored settings snapshot.";
-              callbacks.onToast(undoMsg, false);
-            });
-          } else {
-            callbacks.onToast(msg, false);
-          }
-          callbacks.onRefresh();
-        },
-      );
+      setApplyBusy(true);
+      try {
+        TM.controller.apply(
+          base,
+          cfg,
+          {
+            scope: state.targeting,
+            pproStrategy: state.pproStrategy,
+            mogrtFile: state.mogrtFile,
+            backendPreference: state.backendPreference,
+            allowFallback: state.allowFallback,
+            rangeStart: state.rangeStart,
+            rangeEnd: state.rangeEnd,
+            keyword: state.keyword,
+            captionTimings: state.captionTimings,
+            mode: state.mode,
+            font: hostDesign.typography ? hostDesign.typography.fontPs : "",
+            aeSize:
+              hostDesign.typography && hostDesign.typography.fontSize
+                ? Number(hostDesign.typography.fontSize)
+                : Number(state.fontSize) || (sizeEl ? Number(sizeEl.value) : 96),
+            typography: hostDesign.typography,
+            spacing: hostDesign.spacing,
+            layout: hostDesign.layout,
+            keyframes: cfg.keyframes,
+            textColor: (colEl && colEl.value) || "#ffffff",
+            boxColor: (boxEl && boxEl.value) || "#2d7ff9",
+            previewText: (txtEl && txtEl.value) || "Make it pop",
+          },
+          function (res) {
+            setApplyBusy(false);
+            if (!res || !res.ok) {
+              callbacks.onToast((res && res.message) || "Apply failed", true);
+              return;
+            }
+            var appliedCount = Number(res.applied) || 0;
+            var noun =
+              TM.host.getHostId() === "AEFT"
+                ? appliedCount === 1
+                  ? "layer"
+                  : "layers"
+                : appliedCount === 1
+                  ? "clip"
+                  : "clips";
+            var msg = res.layerName
+              ? 'Built AE layer "' + res.layerName + '"'
+              : "Applied " + base.name + " to " + appliedCount + " " + noun;
+            if (res.failed) {
+              msg += " — " + res.failed + " failed";
+            } else if (res.skippedAudio) {
+              msg += " (" + res.skippedAudio + " audio skipped)";
+            }
+            if (res.warnings && res.warnings.length) {
+              msg += " — " + res.warnings[0];
+            }
+            if (isReplaceProps && rollbackSnap) {
+              var hostIdNow = TM.host.getHostId();
+              var hostLabel =
+                hostIdNow === "AEFT"
+                  ? "After Effects"
+                  : hostIdNow === "PPRO"
+                    ? "Premiere Pro"
+                    : "host";
+              showUndoToast(msg, function () {
+                applyStateSnapshot(rollbackSnap.data);
+                if (hostIdNow === "PPRO" && TM.host && typeof TM.host.callHost === "function") {
+                  TM.host.callHost("tmRestorePrevious", {}, function (rRes) {
+                    if (rRes && rRes.ok) {
+                      callbacks.onToast(
+                        "Undid " + base.name + " on " + (rRes.restoredClips || 0) + " clip(s).",
+                        false,
+                      );
+                      callbacks.onRefresh();
+                    } else {
+                      callbacks.onToast(
+                        (rRes && rRes.message) ||
+                          "Restored settings. Use Ctrl+Z in Premiere Pro to revert timeline keyframes.",
+                        !(rRes && rRes.ok),
+                      );
+                    }
+                  });
+                } else {
+                  var undoMsg =
+                    hostIdNow === "AEFT"
+                      ? "Restored settings snapshot. Use Ctrl+Z in " +
+                        hostLabel +
+                        " to revert timeline keyframes."
+                      : "Restored settings snapshot.";
+                  callbacks.onToast(undoMsg, false);
+                }
+              });
+            } else {
+              callbacks.onToast(msg, false);
+            }
+            callbacks.onRefresh();
+          },
+        );
+      } catch (eApply) {
+        setApplyBusy(false);
+        callbacks.onToast((eApply && eApply.message) || "Apply failed", true);
+      }
     },
   };
 })(window);

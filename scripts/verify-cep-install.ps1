@@ -24,6 +24,7 @@ $relativeFiles = @(
   'js\core\evaluator.js',
   'js\core\keyframe-generator.js',
   'js\core\capabilities.js',
+  'js\core\preferences.js',
   'js\core\host-bridge.js',
   'js\core\selection.js',
   'js\core\navigation.js',
