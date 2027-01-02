@@ -4711,62 +4711,10 @@
       '    <div class="tm-bar-row" id="tm-row-out-ease" hidden><span class="tm-bar-label">Out Curve</span><select id="tm-ctrl-out-ease" class="tm-dark-select" aria-label="Out easing curve">' +
       outEaseHtml +
       "</select></div>" +
-      barSliderRow(
-        "tm-row-speed",
-        "Speed",
-        "tm-ctrl-speed",
-        0.25,
-        3,
-        0.05,
-        state.speed,
-      ) +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" id="tm-group-order-stagger" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
-      '  <div class="tm-group-label">KEYFRAMES</div>' +
-      '  <div class="tm-settings-card" id="tm-keyframes-card">' +
-      '    <div class="tm-bar-row" id="tm-row-kf-interp">' +
-      '      <span class="tm-bar-label">Interpolation</span>' +
-      '      <select id="tm-kf-interp-sel" class="tm-dark-select" aria-label="Keyframe Interpolation">' +
-      '        <option value="autoBezier">Auto Bezier</option>' +
-      '        <option value="hold">Hold</option>' +
-      '        <option value="linear">Linear</option>' +
-      '        <option value="continuous">Continuous</option>' +
-      "      </select>" +
-      "    </div>" +
-      '    <div class="tm-io-pair-grid">' +
-      barSliderRow(
-        "tm-row-in-dur",
-        "In Dur",
-        "tm-ctrl-in-dur",
-        0.1,
-        3.0,
-        0.05,
-        Math.min(3.0, state.inDuration),
-      ) +
-      barSliderRow(
-        "tm-row-out-dur",
-        "Out Dur",
-        "tm-ctrl-out-dur",
-        0.1,
-        3.0,
-        0.05,
-        Math.min(3.0, state.outDuration),
-      ) +
-      "    </div>" +
-      barSliderRow(
-        "tm-row-kf-ease",
-        "Ease Pull",
-        "tm-ctrl-kf-ease",
-        0,
-        100,
-        1,
-        state.kfEase,
-      ) +
-      "  </div>" +
-      "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" id="tm-group-order-stagger" open><summary class="tm-group-summary"><span>Order and stagger</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-order-card">' +
       barSliderRow(
         "tm-row-stagger",
@@ -4798,16 +4746,16 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" id="tm-group-advanced"><summary class="tm-group-summary"><span>Advanced</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" id="tm-group-advanced"><summary class="tm-group-summary"><span>Advanced</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-keyframes-card">' +
-      '    <div class="tm-order-wrap">' +
-      '      <span class="tm-order-title">Interpolation</span>' +
-      '      <div class="tm-kf-interp-seg" id="tm-kf-interp-seg" role="group" aria-label="Keyframe Interpolation">' +
-      '        <button type="button" class="active" data-interp="autoBezier">Auto Bezier</button>' +
-      '        <button type="button" data-interp="hold">Hold</button>' +
-      '        <button type="button" data-interp="linear">Linear</button>' +
-      '        <button type="button" data-interp="continuous">Continuous</button>' +
-      "      </div>" +
+      '    <div class="tm-bar-row" id="tm-row-kf-interp">' +
+      '      <span class="tm-bar-label">Interpolation</span>' +
+      '      <select id="tm-kf-interp-sel" class="tm-dark-select" aria-label="Keyframe Interpolation">' +
+      '        <option value="autoBezier">Auto Bezier</option>' +
+      '        <option value="hold">Hold</option>' +
+      '        <option value="linear">Linear</option>' +
+      '        <option value="continuous">Continuous</option>' +
+      "      </select>" +
       "    </div>" +
       barSliderRow(
         "tm-row-kf-ease",
@@ -4820,7 +4768,6 @@
       ) +
       "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-wiggle-card">' +
       '    <div class="tm-toggle-card-hd">' +
