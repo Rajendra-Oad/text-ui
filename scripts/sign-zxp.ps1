@@ -84,7 +84,7 @@ try {
     }
     if (-not $signedWithTsa) {
         if (-not $AllowUntimestamped) {
-            throw 'Signing failed against all configured timestamp servers. Check your system date/time (currently set to 2027?) or re-run with -AllowUntimestamped for local testing.'
+            throw 'Signing failed against all configured timestamp servers. Try a different RFC 3161 TSA via -TimestampServers or a newer ZXPSignCmd build, or re-run with -AllowUntimestamped for local testing.'
         }
         Write-Warning 'Signing WITHOUT timestamp (-AllowUntimestamped). Not suitable for final public release.'
         if (Test-Path -LiteralPath $OutputZxp) { Remove-Item -LiteralPath $OutputZxp -Force }
