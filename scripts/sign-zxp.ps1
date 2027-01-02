@@ -12,6 +12,10 @@ param(
     [string]$OutputZxp = '',
     [string]$ZXPSignCmdPath = '',
     [string[]]$TimestampServers = @(
+        'http://rfc3161timestamp.globalsign.com/advanced',
+        'http://timestamp.apple.com/ts01',
+        'http://ts.ssl.com',
+        'http://timestamp.entrust.net/TSS/RFC3161sha2TS',
         'http://time.certum.pl',
         'http://tsa.starfieldtech.com',
         'http://timestamp.digicert.com',
@@ -65,7 +69,9 @@ try {
     $plain = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
     if (-not $plain) { throw 'Password cannot be empty.' }
 
-    foreach ($tsa in $TimestampServers) {
+    # Support comma-separated strings passed via `powershell -File ... -TimestampServers "a,b,c"`
+    $expandedTsas = @($TimestampServers | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    foreach ($tsa in $expandedTsas) {
         Write-Output "Attempting sign with timestamp server: $tsa ..."
         if (Test-Path -LiteralPath $OutputZxp) { Remove-Item -LiteralPath $OutputZxp -Force }
         $prevEap = $ErrorActionPreference
