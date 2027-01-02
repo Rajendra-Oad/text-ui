@@ -4437,7 +4437,6 @@
       '        <button type="button" data-interp="continuous">Continuous</button>' +
       "      </div>" +
       "    </div>" +
-      '    <div class="tm-io-pair-grid">' +
       barSliderRow(
         "tm-row-in-dur",
         "In Dur",
@@ -4456,7 +4455,6 @@
         0.05,
         Math.min(3.0, state.outDuration),
       ) +
-      "    </div>" +
       barSliderRow(
         "tm-row-kf-ease",
         "Ease Pull",
