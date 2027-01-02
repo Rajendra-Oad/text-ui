@@ -1,6 +1,6 @@
 <#
-  Installs the Tyvani CEP panel for the current user and prepares Premiere to load it.
-  Installs into %APPDATA%\Adobe\CEP\extensions by default (user-writable, no Admin/UAC needed, supports live updates).
+  DEV ONLY: Installs the unpacked Tyvani CEP panel for the current user and enables PlayerDebugMode.
+  DO NOT use for production end-user distribution (use signed Tyvani-Windows.zxp via scripts\install-zxp-prod.ps1).
   Close Premiere Pro first, then run:
       powershell -ExecutionPolicy Bypass -File .\scripts\install-cep.ps1 -UserScope
   Add -Force to skip the "Premiere is running" check.

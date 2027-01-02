@@ -112,7 +112,7 @@
     {
       schemaVersion: 1,
       id: 'clean-fade-scale',
-      name: 'Clean Fade-Scale',
+      name: 'Fade Scale',
       category: 'corporate',
       tags: ['corporate', 'cinematic', 'entrance', 'typography'],
       description: 'Subtle scale and opacity entrance and exit.',
@@ -145,7 +145,7 @@
     {
       schemaVersion: 1,
       id: 'breathing-pulse',
-      name: 'Breathing Pulse',
+      name: 'Breath Pulse',
       category: 'loop',
       tags: ['loop', 'aesthetic', 'captions'],
       description: 'Smooth scale loop between 100% and 104%.',
@@ -279,7 +279,7 @@
     {
       schemaVersion: 2,
       id: 'fade-through-blur',
-      name: 'Fade Through Blur',
+      name: 'Blur Fade',
       category: 'cinematic',
       tags: ['cinematic', 'blur', 'aesthetic', 'entrance', 'exit'],
       description: 'Soft cinematic blur 12 -> 0 and smooth opacity 0% -> 100% transition.',
@@ -370,7 +370,7 @@
     {
       schemaVersion: 2,
       id: 'mask-slide-up',
-      name: 'Mask Slide Up',
+      name: 'Mask Rise',
       category: 'aesthetic',
       tags: ['aesthetic', 'cinematic', 'mask', 'entrance', 'exit', 'typography'],
       description: 'Text rises +90 px -> 0 from behind a stationary invisible clipping boundary.',
@@ -412,7 +412,7 @@
     {
       schemaVersion: 2,
       id: 'letterbox-wipe',
-      name: 'Letterbox Wipe',
+      name: 'Letterbox',
       category: 'cinematic',
       tags: ['cinematic', 'mask', 'entrance', 'exit'],
       description: 'Vertical text reveal originating from text center via top/bottom clipping.',
@@ -451,7 +451,7 @@
     {
       schemaVersion: 2,
       id: 'curtain-reveal',
-      name: 'Curtain Reveal',
+      name: 'Curtain',
       category: 'cinematic',
       tags: ['cinematic', 'mask', 'entrance', 'exit', 'corporate'],
       description: 'Horizontal reveal originating from text center outward, alignment aware.',
@@ -490,7 +490,7 @@
     {
       schemaVersion: 2,
       id: 'blue-to-white-blur-reveal',
-      name: 'Blue-to-White Blur Reveal',
+      name: 'Blue Blur',
       category: 'cinematic',
       tags: ['cinematic', 'typography', 'blur', 'entrance', 'exit', 'premium'],
       description: 'Premium upward rise (+40 px -> 0), Blur (24 -> 0), Opacity (0% -> 100%), and Blue -> White transition with true per-unit stagger.',
@@ -749,7 +749,7 @@
     {
       schemaVersion: 3,
       id: 'typewriter-erase',
-      name: 'Typewriter Erase',
+      name: 'Typewriter',
       category: 'typography',
       tags: ['typography', 'character', 'word', 'entrance', 'exit'],
       description: 'Sequential character or word reveal at 18 cps default with optional blinking cursor and reverse erase exit.',
@@ -775,7 +775,7 @@
     {
       schemaVersion: 3,
       id: 'reverse-typewriter',
-      name: 'Reverse Typewriter',
+      name: 'Type Erase',
       category: 'exit',
       tags: ['exit', 'typography', 'character', 'word'],
       description: 'Character-by-character or word removal from left or right direction with configurable speed, cursor, and delay.',
@@ -803,7 +803,7 @@
     {
       schemaVersion: 3,
       id: 'scramble-decode',
-      name: 'Scramble Decode',
+      name: 'Scramble',
       category: 'glitch',
       tags: ['glitch', 'typography', 'character', 'kinetic', 'entrance'],
       description: 'Seeded random glyphs deterministically resolve into the original text while preserving whitespace and punctuation.',
@@ -1215,7 +1215,7 @@
       performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
     },
     {
-      schemaVersion: 5, id: 'pendulum-drop', name: 'Pendulum Drop', category: 'bounce',
+      schemaVersion: 5, id: 'pendulum-drop', name: 'Pendulum', category: 'bounce',
       tags: ['trend', 'bounce'], description: 'Drops in and swings to rest.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in'],
       defaultDuration: 0.9, defaultStagger: 0.08, defaultEasing: 'sineInOut',
@@ -1245,7 +1245,7 @@
       performanceCost: 'lightweight', previewConfig: { fidelity: 'exact' }
     },
     {
-      schemaVersion: 5, id: 'handmade-jitter', name: 'Handmade Jitter', category: 'loop',
+      schemaVersion: 5, id: 'handmade-jitter', name: 'Hand Jitter', category: 'loop',
       tags: ['trend', 'loop'], description: 'Stop-motion style stepped wobble.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['loop'],
       defaultDuration: 0.5, defaultStagger: 0.08, defaultEasing: 'linear',
@@ -1370,7 +1370,7 @@
     {
       schemaVersion: 5,
       id: 'blink-cursor-hold',
-      name: 'Blink Cursor Hold',
+      name: 'Blink Cursor',
       category: 'kinetic',
       tags: ['tech', 'typewriter', 'cursor', 'trend'],
       description: 'Types characters cleanly, then holds with a blinking terminal cursor.',
@@ -1401,7 +1401,7 @@
     {
       schemaVersion: 5,
       id: 'word-highlight-sweep',
-      name: 'Word Highlight Sweep',
+      name: 'Word Sweep',
       category: 'captions',
       tags: ['captions', 'highlight', 'word', 'sweep', 'trend'],
       description: 'Highlight color box sweeps across words one by one in preview; AE uses per-word highlight fill (shape-layer box requires MOGRT).',
@@ -1439,7 +1439,7 @@
     {
       schemaVersion: 5,
       id: 'number-count-up',
-      name: 'Number Count-up',
+      name: 'Count Up',
       category: 'kinetic',
       tags: ['stats', 'numbers', 'counter', 'trend'],
       description: 'Rolls numeric values smoothly from 0 up to the target text value while preserving prefix, suffix, commas, and decimals.',

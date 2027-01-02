@@ -16,12 +16,12 @@
       tracks: { posY: [{ t: 0, v: -65 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.4, v: 100 }, { t: 1, v: 100 }] }
     },
     {
-      id: 'slide-left', name: 'Slide In Left', category: 'slide', anchor: 'start',
+      id: 'slide-left', name: 'Slide Left', category: 'slide', anchor: 'start',
       duration: 0.6, ease: 'easeOut',
       tracks: { posX: [{ t: 0, v: 95 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.35, v: 100 }, { t: 1, v: 100 }] }
     },
     {
-      id: 'slide-right', name: 'Slide In Right', category: 'slide', anchor: 'start',
+      id: 'slide-right', name: 'Slide Right', category: 'slide', anchor: 'start',
       duration: 0.6, ease: 'easeOut',
       tracks: { posX: [{ t: 0, v: -95 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.35, v: 100 }, { t: 1, v: 100 }] }
     },
@@ -123,7 +123,7 @@
       tracks: { scale: [{ t: 0, v: 60 }, { t: 0.7, v: 106 }, { t: 1, v: 100 }], rotation: [{ t: 0, v: -7 }, { t: 0.7, v: 2 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.3, v: 100 }, { t: 1, v: 100 }] }
     },
     {
-      id: 'tilt-pop-right', name: 'Tilt Pop Right', category: 'viral', anchor: 'start',
+      id: 'tilt-pop-right', name: 'Tilt Right', category: 'viral', anchor: 'start',
       duration: 0.5, ease: 'easeOut',
       tracks: { scale: [{ t: 0, v: 60 }, { t: 0.7, v: 106 }, { t: 1, v: 100 }], rotation: [{ t: 0, v: 7 }, { t: 0.7, v: -2 }, { t: 1, v: 0 }], opacity: [{ t: 0, v: 0 }, { t: 0.3, v: 100 }, { t: 1, v: 100 }] }
     },
@@ -134,7 +134,7 @@
       tracks: { opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }] }
     },
     {
-      id: 'slide-down-out', name: 'Slide Down Out', category: 'exit', anchor: 'end',
+      id: 'slide-down-out', name: 'Drop Out', category: 'exit', anchor: 'end',
       duration: 0.55, ease: 'easeIn',
       tracks: { posY: [{ t: 0, v: 0 }, { t: 1, v: 60 }], opacity: [{ t: 0, v: 100 }, { t: 1, v: 0 }] }
     },

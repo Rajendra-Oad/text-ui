@@ -1,6 +1,7 @@
-; Tyvani per-user installer (Release Candidate / Release).
-; This is a CEP panel package, not an AEX/PRM effect installer.
-; Does NOT bundle third-party proprietary plugins, alter unrelated Adobe extensions, or force PlayerDebugMode unless opted in.
+; Tyvani per-user production installer template (legacy Inno Setup wrapper).
+; Production distribution uses the signed Tyvani-Windows.zxp installed via Adobe UPIA / ZXPInstaller.
+; NEVER enables PlayerDebugMode and NEVER bundles .debug.
+; Does NOT bundle third-party proprietary plugins or alter unrelated Adobe extensions.
 
 #define ProductName "Tyvani"
 #define ProductVersion "1.1.1"
@@ -32,9 +33,6 @@ UninstallDisplayName={#ProductName} CEP panel
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "devmode"; Description: "Enable CEP developer mode (PlayerDebugMode) and install .debug"; Flags: unchecked
-
 [Files]
 Source: "{#SourceRoot}\index.html"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\CSXS\manifest.xml"; DestDir: "{app}\CSXS"; Flags: ignoreversion
@@ -50,18 +48,12 @@ Source: "{#SourceRoot}\js\presets.user.js"; DestDir: "{app}\js"; Flags: onlyifdo
 Source: "{#SourceRoot}\host\*"; DestDir: "{app}\host"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\jsx\*"; DestDir: "{app}\jsx"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\lib\CSInterface.js"; DestDir: "{app}\lib"; Flags: ignoreversion
-Source: "{#SourceRoot}\.debug"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall skipifsourcedoesntexist; Tasks: devmode
 Source: "GUIDE.txt"; DestDir: "{app}"; Flags: ignoreversion uninsneveruninstall
 
 [Dirs]
 Name: "{userdocs}\TextMotion"; Flags: uninsneveruninstall
 Name: "{userdocs}\TextMotion\Templates"; Flags: uninsneveruninstall
 Name: "{userdocs}\TextMotion\SFX"; Flags: uninsneveruninstall
-
-[Registry]
-Root: HKCU; Subkey: "Software\Adobe\CSXS.10"; ValueType: string; ValueName: "PlayerDebugMode"; ValueData: "1"; Flags: uninsdeletekeyifempty; Tasks: devmode
-Root: HKCU; Subkey: "Software\Adobe\CSXS.11"; ValueType: string; ValueName: "PlayerDebugMode"; ValueData: "1"; Flags: uninsdeletekeyifempty; Tasks: devmode
-Root: HKCU; Subkey: "Software\Adobe\CSXS.12"; ValueType: string; ValueName: "PlayerDebugMode"; ValueData: "1"; Flags: uninsdeletekeyifempty; Tasks: devmode
 
 [Icons]
 Name: "{group}\{#ProductName} extension folder"; Filename: "{app}"

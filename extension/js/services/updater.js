@@ -3,11 +3,14 @@
 
   var TM = global.TM = global.TM || {};
 
-  // GitHub repository used for release checks and live CEP updates.
+  // GitHub repository used for release checks and verified signed ZXP updates.
   var CONFIG = {
     repoOwner: 'Rajendra-Oad',
     repoName: 'text-ui',
+    assetZxpName: 'Tyvani-Windows.zxp',
     assetZipName: 'text-ui.zip',
+    preferSignedZxp: true,
+    allowUnsignedZipAutoUpdate: false,
     requireChecksum: true,
     requestTimeoutMs: 6000,
     dismissedStorageKey: 'tmDismissedUpdateVersion'
@@ -203,11 +206,14 @@
     };
   }
 
-  function findAssets(release, zipName) {
+  function findAssets(release, zipName, zxpName) {
     var assets = (release && release.assets) || [];
     var targetZip = String(zipName || CONFIG.assetZipName).toLowerCase();
+    var targetZxp = String(zxpName || CONFIG.assetZxpName).toLowerCase();
     var zipAsset = null;
     var sha256Asset = null;
+    var zxpAsset = null;
+    var zxpSha256Asset = null;
     var hasNativeAsset = false;
     for (var i = 0; i < assets.length; i++) {
       var a = assets[i];
@@ -216,8 +222,21 @@
       if (/\.(aex|exe|msi|pkg|dmg)$/.test(lower)) {
         hasNativeAsset = true;
       }
+      if (lower === targetZxp && !zxpAsset) {
+        zxpAsset = a;
+      }
       if (lower === targetZip && !zipAsset) {
         zipAsset = a;
+      }
+    }
+    if (!zxpAsset) {
+      for (var z = 0; z < assets.length; z++) {
+        var zb = assets[z];
+        if (!zb || !zb.name) continue;
+        if (/\.zxp$/i.test(String(zb.name))) {
+          zxpAsset = zb;
+          break;
+        }
       }
     }
     if (!zipAsset) {
@@ -230,8 +249,15 @@
         }
       }
     }
+    var zxpLower = zxpAsset && zxpAsset.name ? String(zxpAsset.name).toLowerCase() : targetZxp;
+    var zxpShaCandidates = [
+      targetZxp + '.sha256',
+      targetZxp + '.sha256.txt',
+      zxpLower + '.sha256',
+      zxpLower + '.sha256.txt'
+    ];
     var zipLower = zipAsset && zipAsset.name ? String(zipAsset.name).toLowerCase() : targetZip;
-    var exactCandidates = [
+    var zipShaCandidates = [
       targetZip + '.sha256',
       targetZip + '.sha256.txt',
       zipLower + '.sha256',
@@ -241,19 +267,27 @@
       var c = assets[k];
       if (!c || !c.name) continue;
       var cLower = String(c.name).toLowerCase();
-      if (exactCandidates.indexOf(cLower) !== -1) {
+      if (!zxpSha256Asset && zxpShaCandidates.indexOf(cLower) !== -1) {
+        zxpSha256Asset = c;
+      }
+      if (!sha256Asset && zipShaCandidates.indexOf(cLower) !== -1) {
         sha256Asset = c;
-        break;
       }
     }
-    return { zipAsset: zipAsset, sha256Asset: sha256Asset, hasNativeAsset: hasNativeAsset };
+    return {
+      zxpAsset: zxpAsset,
+      zxpSha256Asset: zxpSha256Asset,
+      zipAsset: zipAsset,
+      sha256Asset: sha256Asset,
+      hasNativeAsset: hasNativeAsset
+    };
   }
 
   function classifyUpdate(currentVer, latestVer, release, opts) {
     var rel = release || {};
     var cur = parseSemVer(currentVer) || { major: 0, minor: 0, patch: 0, core: '0.0.0' };
     var lat = parseSemVer(latestVer) || { major: 0, minor: 0, patch: 0, core: '0.0.0' };
-    var assetInfo = findAssets(rel, opts && opts.assetZipName);
+    var assetInfo = findAssets(rel, opts && opts.assetZipName, opts && opts.assetZxpName);
     var meta = extractJsonMetadata(rel.body);
     var notes = extractReleaseNotes(rel.body);
 
@@ -286,14 +320,20 @@
     }
 
     var badge = BADGE_META[updateType] || BADGE_META.bugfix;
+    var signedUpdateAvailable = !!assetInfo.zxpAsset;
+    var requiresManualInstall = !!(signedUpdateAvailable || !CONFIG.allowUnsignedZipAutoUpdate || requiresRestart);
     return {
       updateType: updateType,
       badgeLabel: badge.label,
       badgeColor: badge.color,
       requiresRestart: requiresRestart,
+      signedUpdateAvailable: signedUpdateAvailable,
+      requiresManualInstall: requiresManualInstall,
       summary: (meta && meta.summary) ? String(meta.summary) : notes.summary,
       details: notes.details,
       fullChangelog: notes.fullText,
+      zxpAsset: assetInfo.zxpAsset,
+      zxpSha256Asset: assetInfo.zxpSha256Asset,
       zipAsset: assetInfo.zipAsset,
       sha256Asset: assetInfo.sha256Asset,
       hasNativeAsset: assetInfo.hasNativeAsset,
@@ -757,19 +797,18 @@
     return a === b;
   }
 
-  function verifyZipChecksum(zipPath, updateInfo, nodes, cb) {
+  function verifyFileChecksum(filePath, fileName, expectedOverride, sha256Asset, nodes, cb) {
     if (!nodes || !nodes.crypto || typeof nodes.crypto.createHash !== 'function') {
       cb({ ok: false, error: 'SHA-256 verification unavailable (crypto module missing).' });
       return;
     }
-    var zipName = (updateInfo && updateInfo.zipAsset && updateInfo.zipAsset.name) || CONFIG.assetZipName;
     function finishWithExpected(expectedRaw) {
-      var expected = parseSha256Text(expectedRaw, zipName);
+      var expected = parseSha256Text(expectedRaw, fileName);
       if (!expected) {
         cb({ ok: false, invalid: true, error: 'Invalid SHA-256 checksum file — update aborted.' });
         return;
       }
-      computeFileSha256(zipPath, nodes, function (hashRes) {
+      computeFileSha256(filePath, nodes, function (hashRes) {
         if (!hashRes || !hashRes.ok) {
           cb({ ok: false, error: (hashRes && hashRes.error) || 'Could not compute SHA-256 checksum.' });
           return;
@@ -789,12 +828,12 @@
       });
     }
 
-    if (updateInfo && updateInfo.expectedSha256) {
-      finishWithExpected(updateInfo.expectedSha256);
+    if (expectedOverride) {
+      finishWithExpected(expectedOverride);
       return;
     }
-    if (updateInfo && updateInfo.sha256Asset && updateInfo.sha256Asset.browser_download_url) {
-      fetchText(updateInfo.sha256Asset.browser_download_url, nodes, 15000, function (txtRes) {
+    if (sha256Asset && sha256Asset.browser_download_url) {
+      fetchText(sha256Asset.browser_download_url, nodes, 15000, function (txtRes) {
         if (!txtRes || !txtRes.ok) {
           cb({
             ok: false,
@@ -809,7 +848,71 @@
     cb({
       ok: false,
       missing: true,
-      error: 'Release is missing a SHA-256 checksum file (' + zipName + '.sha256).'
+      error: 'Release is missing a SHA-256 checksum file (' + fileName + '.sha256).'
+    });
+  }
+
+  function verifyZipChecksum(zipPath, updateInfo, nodes, cb) {
+    var zipName = (updateInfo && updateInfo.zipAsset && updateInfo.zipAsset.name) || CONFIG.assetZipName;
+    verifyFileChecksum(
+      zipPath,
+      zipName,
+      updateInfo && updateInfo.expectedSha256,
+      updateInfo && updateInfo.sha256Asset,
+      nodes,
+      cb
+    );
+  }
+
+  // Verified signed ZXP download helper (never overwrites the installed signed bundle in place).
+  function downloadAndVerifyZxp(updateInfo, opts, onProgress, onDone) {
+    var nodes = getNodeModules(opts && opts.nodeModules);
+    var zxpAsset = updateInfo && updateInfo.zxpAsset;
+    var shaAsset = updateInfo && updateInfo.zxpSha256Asset;
+    var expectedOverride = updateInfo && updateInfo.expectedZxpSha256;
+    if (!nodes || !zxpAsset || !zxpAsset.browser_download_url) {
+      onDone({ ok: false, fallbackBrowser: true, reason: 'no-zxp', releaseUrl: (updateInfo && updateInfo.releaseUrl) || '' });
+      return;
+    }
+    if (!expectedOverride && !(shaAsset && shaAsset.browser_download_url)) {
+      onDone({ ok: false, fallbackBrowser: true, reason: 'no-checksum', error: 'Release is missing a SHA-256 checksum file for the signed ZXP.', releaseUrl: (updateInfo && updateInfo.releaseUrl) || '' });
+      return;
+    }
+    var outDir = (opts && opts.destDir) || nodes.os.tmpdir();
+    try { ensureDirSync(outDir, nodes.fs, nodes.path); } catch (eD) {}
+    var fileName = String(zxpAsset.name || CONFIG.assetZxpName).replace(/[\\/:*?"<>|]/g, '_');
+    var destPath = nodes.path.join(outDir, fileName);
+    var progressCb = typeof onProgress === 'function' ? onProgress : function () {};
+    progressCb(0, 'Downloading signed ZXP 0%...');
+    downloadFileWithProgress(zxpAsset.browser_download_url, destPath, nodes, function (pct) {
+      progressCb(pct, 'Downloading signed ZXP ' + pct + '%...');
+    }, function (dlRes) {
+      if (!dlRes || !dlRes.ok) {
+        try { if (nodes.fs.existsSync(destPath)) nodes.fs.unlinkSync(destPath); } catch (eC) {}
+        onDone({ ok: false, error: (dlRes && dlRes.error) || 'ZXP download failed.' });
+        return;
+      }
+      progressCb(100, 'Verifying ZXP SHA-256...');
+      verifyFileChecksum(destPath, fileName, expectedOverride, shaAsset, nodes, function (chkRes) {
+        if (!chkRes || !chkRes.ok) {
+          try { if (nodes.fs.existsSync(destPath)) nodes.fs.unlinkSync(destPath); } catch (eC2) {}
+          onDone({
+            ok: false,
+            checksumMismatch: !!(chkRes && chkRes.mismatch),
+            expectedSha256: (chkRes && chkRes.expected) || '',
+            actualSha256: (chkRes && chkRes.actual) || '',
+            error: (chkRes && chkRes.error) || 'ZXP SHA-256 verification failed.'
+          });
+          return;
+        }
+        onDone({
+          ok: true,
+          zxpPath: destPath,
+          sha256: chkRes.actual,
+          manualInstallRequired: true,
+          message: 'Verified ' + fileName + ' (SHA-256 OK). Install with Adobe UPIA / ZXPInstaller.'
+        });
+      });
     });
   }
 
@@ -866,6 +969,21 @@
   }
 
   function performUpdate(updateInfo, opts, onProgress, onDone) {
+    var allowUnsigned = !!(opts && opts.allowUnsignedZipAutoUpdate === true) || !!CONFIG.allowUnsignedZipAutoUpdate;
+    var hasZxp = !!(updateInfo && updateInfo.zxpAsset && updateInfo.zxpAsset.browser_download_url);
+    // Safe signed-ZXP policy: never overwrite a signed extension bundle with an unsigned ZIP.
+    if (hasZxp || (CONFIG.preferSignedZxp && !allowUnsigned)) {
+      onDone({
+        ok: false,
+        fallbackBrowser: true,
+        reason: hasZxp ? 'manual-zxp-required' : 'unsigned-zip-disabled',
+        error: hasZxp
+          ? 'Signed ZXP update requires manual installation via Adobe UPIA / ZXPInstaller.'
+          : 'Unsigned ZIP auto-update is disabled; download the signed ZXP release manually.',
+        releaseUrl: (updateInfo && updateInfo.releaseUrl) || ''
+      });
+      return;
+    }
     var nodes = getNodeModules(opts && opts.nodeModules);
     var extDir = getExtensionDir(opts);
     var canWrite = !!(nodes && extDir && isDirWritable(extDir, nodes.fs));
@@ -1254,11 +1372,14 @@
 
     var nodes = getNodeModules();
     var extDir = getExtensionDir();
+    var hasZxp = !!(info.zxpAsset && info.zxpAsset.browser_download_url);
     var hasChecksum = !!(
       info.expectedSha256 ||
       (info.sha256Asset && info.sha256Asset.browser_download_url)
     );
     var canAutoUpdate = !!(
+      !hasZxp &&
+      CONFIG.allowUnsignedZipAutoUpdate &&
       nodes &&
       extDir &&
       isDirWritable(extDir, nodes.fs) &&
@@ -1269,7 +1390,9 @@
     );
     var actBtn = el('tm-update-action');
     if (actBtn) {
-      actBtn.textContent = canAutoUpdate ? 'Update Now' : 'Download Release';
+      actBtn.textContent = hasZxp
+        ? 'Download Signed ZXP'
+        : (canAutoUpdate ? 'Update Now' : 'Download Release');
       actBtn.setAttribute('data-mode', canAutoUpdate ? 'auto' : 'download');
     }
 
@@ -1407,7 +1530,9 @@
     parseSemVer: parseSemVer,
     compareSemVer: compareSemVer,
     parseSha256Text: parseSha256Text,
+    verifyFileChecksum: verifyFileChecksum,
     verifyZipChecksum: verifyZipChecksum,
+    downloadAndVerifyZxp: downloadAndVerifyZxp,
     classifyUpdate: classifyUpdate,
     extractReleaseNotes: extractReleaseNotes,
     getCurrentVersion: getCurrentVersion,

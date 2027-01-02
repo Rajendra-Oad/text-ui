@@ -199,7 +199,7 @@ function runPerform(updateInfo, routes, env, cryptoOverride) {
       child_process: env.mockCp,
       crypto: cryptoOverride === undefined ? crypto : cryptoOverride
     };
-    updater.performUpdate(updateInfo, { extDir: env.ext, nodeModules: nodes }, function () {}, resolve);
+    updater.performUpdate(updateInfo, { extDir: env.ext, nodeModules: nodes, allowUnsignedZipAutoUpdate: true }, function () {}, resolve);
   });
 }
 
@@ -359,7 +359,7 @@ function runPerform(updateInfo, routes, env, cryptoOverride) {
       zipAsset: { name: 'text-ui.zip', browser_download_url: zipUrl },
       sha256Asset: null
     });
-    assert.strictEqual(domMap['tm-update-action'].getAttribute('data-mode'), 'download', 'Banner must fall back to Download Release without .sha256');
+    assert.strictEqual(domMap['tm-update-action'].getAttribute('data-mode'), 'download', 'Banner must stay in manual download mode without signed ZXP');
     assert.strictEqual(domMap['tm-update-action'].textContent, 'Download Release');
 
     updater.showBanner({
@@ -368,11 +368,11 @@ function runPerform(updateInfo, routes, env, cryptoOverride) {
       badgeLabel: 'FEATURE',
       updateType: 'feature',
       requiresRestart: false,
-      zipAsset: { name: 'text-ui.zip', browser_download_url: zipUrl },
-      sha256Asset: { name: 'text-ui.zip.sha256', browser_download_url: shaUrl }
+      zxpAsset: { name: 'Tyvani-Windows.zxp', browser_download_url: 'https://example.com/Tyvani-Windows.zxp' },
+      zxpSha256Asset: { name: 'Tyvani-Windows.zxp.sha256', browser_download_url: 'https://example.com/Tyvani-Windows.zxp.sha256' }
     });
-    assert.strictEqual(domMap['tm-update-action'].getAttribute('data-mode'), 'auto', 'Banner must enable Update Now when .sha256 is present');
-    assert.strictEqual(domMap['tm-update-action'].textContent, 'Update Now');
+    assert.strictEqual(domMap['tm-update-action'].getAttribute('data-mode'), 'download', 'Signed ZXP updates must use safe manual installation mode');
+    assert.strictEqual(domMap['tm-update-action'].textContent, 'Download Signed ZXP');
   } finally {
     global.document = prevDoc;
     global.TM.host = prevHost;

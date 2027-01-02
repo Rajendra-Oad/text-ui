@@ -147,49 +147,164 @@
     { id: 'gradient-fill', name: 'Gradient Fill', category: 'cinematic', isAEBuilder: true, tags: ['cinematic', 'typography'], target: 'full', duration: 0.75, ease: 'cubicInOut', scopes: ['full'] }
   ];
 
-  // File-based persistent preset store (Section 5.12):
-  // Never uses browser localStorage as the permanent preset store.
-  // Reads/writes via ExtendScript Documents/TextMotion/user-presets.json or CEP fs, plus window.TextMotionUserPresets.
+  // File-based persistent preset store (Section 5.12 & ZXP-signing safe):
+  // NEVER writes inside the signed extension directory.
+  // Primary writable store: per-user app-data user-presets.json (%APPDATA%\Tyvani\user-presets.json on Windows)
+  // plus ExtendScript Documents/TextMotion/user-presets.json.
+  // Legacy entries from window.TextMotionUserPresets or extPath/js/user-presets.json are read-only migrated + backed up.
   var favMap = loadJson(FAV_KEY, {});
   var recentIds = loadJson(RECENT_KEY, []);
   var fileSavedPresets = [];
   var customStorageDriver = null;
 
-  function loadInitialFilePresets() {
+  function getNodeFsBundle() {
+    var req = null;
+    try {
+      if (global.cep_node && typeof global.cep_node.require === 'function') {
+        req = global.cep_node.require;
+      } else if (typeof global.require === 'function' && global.process && global.process.versions && global.process.versions.node) {
+        req = global.require;
+      }
+    } catch (eR) {
+      return null;
+    }
+    if (!req) return null;
+    try {
+      return { fs: req('fs'), path: req('path') };
+    } catch (eM) {
+      return null;
+    }
+  }
+
+  function getExternalPresetsDir() {
+    if (TM.prefs && typeof TM.prefs.getUserDataDir === 'function') {
+      var d = TM.prefs.getUserDataDir();
+      if (d) return d;
+    }
+    return '';
+  }
+
+  function getExternalPresetsPath() {
+    var nodes = getNodeFsBundle();
+    var dir = getExternalPresetsDir();
+    if (!nodes || !dir) return '';
+    return nodes.path.join(dir, 'user-presets.json');
+  }
+
+  function ensureDirSync(dirPath, nodes) {
+    if (!dirPath || nodes.fs.existsSync(dirPath)) return;
+    var parent = nodes.path.dirname(dirPath);
+    if (parent && parent !== dirPath && !nodes.fs.existsSync(parent)) {
+      ensureDirSync(parent, nodes);
+    }
+    nodes.fs.mkdirSync(dirPath);
+  }
+
+  function atomicWriteJsonSync(filePath, value, nodes) {
+    if (!filePath || !nodes) return false;
+    var tmpPath = filePath + '.tmp.' + Math.floor(Math.random() * 1e6);
+    try {
+      ensureDirSync(nodes.path.dirname(filePath), nodes);
+      nodes.fs.writeFileSync(tmpPath, JSON.stringify(value, null, 2) + '\n', 'utf8');
+      try {
+        nodes.fs.renameSync(tmpPath, filePath);
+      } catch (eRen) {
+        if (nodes.fs.existsSync(filePath)) nodes.fs.unlinkSync(filePath);
+        nodes.fs.renameSync(tmpPath, filePath);
+      }
+      return true;
+    } catch (eW) {
+      try { if (nodes.fs.existsSync(tmpPath)) nodes.fs.unlinkSync(tmpPath); } catch (eC) {}
+      return false;
+    }
+  }
+
+  function readExternalPresetsSync() {
+    var nodes = getNodeFsBundle();
+    var p = getExternalPresetsPath();
+    if (!nodes || !p) return [];
+    try {
+      if (!nodes.fs.existsSync(p)) return [];
+      var parsed = JSON.parse(nodes.fs.readFileSync(p, 'utf8'));
+      return Object.prototype.toString.call(parsed) === '[object Array]' ? parsed : [];
+    } catch (eR) {
+      return [];
+    }
+  }
+
+  function backupLegacyPresetsSync(legacyItems) {
+    var nodes = getNodeFsBundle();
+    var dir = getExternalPresetsDir();
+    if (!nodes || !dir || !legacyItems || !legacyItems.length) return '';
+    var stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    var backupPath = nodes.path.join(dir, 'backups', 'legacy-user-presets-' + stamp + '.json');
+    return atomicWriteJsonSync(backupPath, legacyItems, nodes) ? backupPath : '';
+  }
+
+  function mergeById(primary, secondary) {
+    var seen = {};
     var out = [];
+    var i, item;
+    for (i = 0; i < primary.length; i++) {
+      item = primary[i];
+      if (item && item.id && !seen[item.id]) {
+        seen[item.id] = true;
+        out.push(item);
+      }
+    }
+    var addedFromSecondary = false;
+    for (i = 0; i < secondary.length; i++) {
+      item = secondary[i];
+      if (item && item.id && !seen[item.id]) {
+        seen[item.id] = true;
+        out.push(item);
+        addedFromSecondary = true;
+      }
+    }
+    return { list: out, migrated: addedFromSecondary };
+  }
+
+  function loadInitialFilePresets() {
+    var external = readExternalPresetsSync();
+    var legacy = [];
     if (global.TextMotionUserPresets && Object.prototype.toString.call(global.TextMotionUserPresets) === '[object Array]') {
       for (var u = 0; u < global.TextMotionUserPresets.length; u++) {
         if (global.TextMotionUserPresets[u] && global.TextMotionUserPresets[u].id) {
-          out.push(global.TextMotionUserPresets[u]);
+          legacy.push(global.TextMotionUserPresets[u]);
         }
       }
     }
     try {
+      // Read-only migration from legacy extPath/js/user-presets.json if present (never writes inside extPath).
       if (global.cep && global.cep.fs && TM.host && TM.host.getExtensionPath) {
         var extPath = TM.host.getExtensionPath();
         if (extPath) {
           var res = global.cep.fs.readFile(extPath + '/js/user-presets.json');
           if (res && res.err === 0 && res.data) {
             var parsed = JSON.parse(res.data);
-            if (parsed && parsed.length) out = out.concat(parsed);
+            if (parsed && parsed.length) legacy = legacy.concat(parsed);
           }
         }
       }
     } catch (eCep) {}
-    fileSavedPresets = out;
+    var merged = mergeById(external, legacy);
+    if (merged.migrated && legacy.length) {
+      backupLegacyPresetsSync(legacy);
+      persistExternal(merged.list);
+    }
+    fileSavedPresets = merged.list;
+  }
+
+  function persistExternal(list) {
+    var nodes = getNodeFsBundle();
+    var p = getExternalPresetsPath();
+    if (!nodes || !p) return false;
+    return atomicWriteJsonSync(p, list || [], nodes);
   }
 
   function persistToCepFs(list) {
-    try {
-      if (global.cep && global.cep.fs && TM.host && TM.host.getExtensionPath) {
-        var extPath = TM.host.getExtensionPath();
-        if (extPath) {
-          global.cep.fs.writeFile(extPath + '/js/user-presets.json', JSON.stringify(list, null, 2));
-          return true;
-        }
-      }
-    } catch (eW) {}
-    return false;
+    // Compatibility shim: delegates exclusively to external app-data storage (never modifies signed extension files).
+    return persistExternal(list);
   }
 
   TM.presets = {
