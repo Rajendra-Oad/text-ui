@@ -115,7 +115,20 @@
     return audioCtx;
   }
 
+  var activeSourceNode = null;
+  var playbackRafId = null;
+  var playbackProgress = null;
+
   function stopPlayback() {
+    if (playbackRafId !== null && typeof global.cancelAnimationFrame === "function") {
+      global.cancelAnimationFrame(playbackRafId);
+      playbackRafId = null;
+    }
+    playbackProgress = null;
+    if (mountedRoot) {
+      var pBtn = mountedRoot.querySelector("#tm-sfx-play-btn");
+      if (pBtn) pBtn.classList.remove("is-playing");
+    }
     if (activeSourceNode) {
       try { activeSourceNode.stop(); } catch (eStop) {}
       try { activeSourceNode.disconnect(); } catch (eDisc) {}
@@ -163,13 +176,40 @@
       src.buffer = buf;
       src.connect(ctx.destination);
       activeSourceNode = src;
+      var startCtxTime = ctx.currentTime;
+      var playDur = Math.max(0.05, Number(buf && buf.duration) || 0.25);
+      var pBtn = mountedRoot && mountedRoot.querySelector("#tm-sfx-play-btn");
+      if (pBtn) pBtn.classList.add("is-playing");
       src.onended = function () {
-        if (activeSourceNode === src) activeSourceNode = null;
+        if (activeSourceNode === src) {
+          activeSourceNode = null;
+          if (playbackRafId !== null && typeof global.cancelAnimationFrame === "function") {
+            global.cancelAnimationFrame(playbackRafId);
+            playbackRafId = null;
+          }
+          playbackProgress = null;
+          if (pBtn) pBtn.classList.remove("is-playing");
+          drawWaveform();
+        }
       };
       if (withAnim && TM.preview && typeof TM.preview.replay === "function") {
         TM.preview.replay();
       }
       src.start(0);
+      if (typeof global.requestAnimationFrame === "function") {
+        var tickWave = function () {
+          if (activeSourceNode !== src) return;
+          var prog = Math.max(0, Math.min(1, (ctx.currentTime - startCtxTime) / playDur));
+          playbackProgress = prog;
+          drawWaveform();
+          if (prog < 1) {
+            playbackRafId = global.requestAnimationFrame(tickWave);
+          } else {
+            playbackRafId = null;
+          }
+        };
+        playbackRafId = global.requestAnimationFrame(tickWave);
+      }
     }).catch(function (e) {
       toast("Sound preview failed: " + (e && e.message ? e.message : e), true);
     });
@@ -549,36 +589,55 @@
     ctx.clearRect(0, 0, w, h);
 
     // Background well
-    ctx.fillStyle = "#151618";
+    ctx.fillStyle = "#111214";
     ctx.fillRect(0, 0, w, h);
+
+    // Subtle center baseline
+    var mid = h / 2;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+    ctx.fillRect(0, Math.floor(mid), w, 1);
 
     var dur = Math.max(0.01, TM.sfx.getDuration(state.source));
     var ts = Math.max(0, Math.min(dur - 0.01, Number(state.params.trimStart) || 0));
     var te = Math.max(0, Math.min(dur - ts - 0.01, Number(state.params.trimEnd) || 0));
     var startX = (ts / dur) * w;
     var endX = w - (te / dur) * w;
+    var playX = (typeof playbackProgress === "number" && playbackProgress >= 0)
+      ? startX + Math.min(1, playbackProgress) * Math.max(1, endX - startX)
+      : null;
 
     var peaks = TM.sfx.computePeaks(state.source, 72);
     if (state.params.reverse) peaks = peaks.slice().reverse();
-    var mid = h / 2;
     var barW = w / peaks.length;
     for (var i = 0; i < peaks.length; i++) {
       var bx = i * barW;
       var amp = Math.max(2, peaks[i] * (h * 0.42));
       var inside = bx + barW >= startX && bx <= endX;
-      ctx.fillStyle = inside ? "#f2b33d" : "#44474d";
+      var played = inside && playX !== null && bx <= playX;
+      ctx.fillStyle = !inside ? "#36383e" : (played ? "#ffd479" : "#f2b33d");
       ctx.fillRect(Math.round(bx) + 1, Math.round(mid - amp), Math.max(1, Math.floor(barW) - 2), Math.round(amp * 2));
     }
 
     // Dimmed trimmed regions
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillStyle = "rgba(0,0,0,0.48)";
     if (startX > 0) ctx.fillRect(0, 0, startX, h);
     if (endX < w) ctx.fillRect(endX, 0, w - endX, h);
 
-    // Handles
+    // Trim handles
     ctx.fillStyle = "#f5bf59";
-    ctx.fillRect(Math.max(0, startX - 1), 0, 3, h);
-    ctx.fillRect(Math.min(w - 3, endX - 2), 0, 3, h);
+    ctx.fillRect(Math.max(0, startX - 1), 0, 2, h);
+    ctx.fillRect(Math.min(w - 2, endX - 1), 0, 2, h);
+    ctx.fillRect(Math.max(0, startX - 3), 0, 6, 3);
+    ctx.fillRect(Math.min(w - 6, endX - 3), 0, 6, 3);
+
+    // Live playback playhead
+    if (playX !== null) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fillRect(startX, 0, Math.max(0, playX - startX), h);
+      var px = Math.max(1, Math.min(w - 2, Math.round(playX)));
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(px - 1, 0, 2, h);
+    }
   }
 
   function renderSavedPresetsList() {
@@ -772,13 +831,13 @@
       '      <button type="button" class="tm-btn tm-sfx-import-file-btn" id="tm-sfx-browse-btn" title="Import audio file" aria-label="Import audio file">Import</button>' +
       '      <input type="file" id="tm-sfx-file-input" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff" hidden />' +
       "    </div>" +
-      '    <div class="tm-sfx-wave-wrap">' +
-      '      <div class="tm-sfx-wave-hd">' +
-      '        <span class="tm-sfx-wave-title">Waveform</span>' +
-      '        <span class="tm-sfx-dur-badge" id="tm-sfx-dur-meta">0ms</span>' +
-      "      </div>" +
-      '      <canvas id="tm-sfx-wave" class="tm-sfx-wave" width="316" height="50" title="Drag left or right edge to trim" aria-label="Sound waveform trim preview"></canvas>' +
+      "  </div>" +
+      '  <div class="tm-sfx-wave-wrap">' +
+      '    <div class="tm-sfx-wave-hd">' +
+      '      <span class="tm-sfx-wave-title">Waveform</span>' +
+      '      <span class="tm-sfx-dur-badge" id="tm-sfx-dur-meta">0ms</span>' +
       "    </div>" +
+      '    <canvas id="tm-sfx-wave" class="tm-sfx-wave" width="316" height="56" title="Drag left or right edge to trim" aria-label="Sound waveform trim preview"></canvas>' +
       '    <div class="tm-sfx-transport">' +
       '      <button type="button" class="tm-btn tm-sfx-play-btn" id="tm-sfx-play-btn" aria-label="Preview sound" title="Preview sound">&#9654; Preview</button>' +
       '      <label class="tm-sfx-check" title="Play sound synchronized with animation preview"><input type="checkbox" id="tm-sfx-play-anim" checked aria-label="Play sound with animation preview" /> <span>Sync animation</span></label>' +

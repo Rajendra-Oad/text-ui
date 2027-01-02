@@ -5080,15 +5080,39 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     font-weight: 600;
 }
 .tm-sfx-wave-wrap {
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background: var(--bg-track);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    background: #111214;
     overflow: hidden;
+}
+.tm-sfx-wave-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.tm-sfx-wave-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+.tm-sfx-dur-badge {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 6px;
+    border-radius: 999px;
 }
 .tm-sfx-wave {
     display: block;
     width: 100%;
-    height: 50px;
+    height: 56px;
     cursor: ew-resize;
     touch-action: none;
 }
@@ -5097,6 +5121,13 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.tm-sfx-play-btn.is-playing {
+    border-color: var(--accent);
+    color: var(--text-primary);
 }
 .tm-sfx-check {
     display: inline-flex;
