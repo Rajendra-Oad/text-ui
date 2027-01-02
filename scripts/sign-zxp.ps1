@@ -12,10 +12,12 @@ param(
     [string]$OutputZxp = '',
     [string]$ZXPSignCmdPath = '',
     [string[]]$TimestampServers = @(
-        'http://time.certum.pl/',
+        'http://time.certum.pl',
+        'http://tsa.starfieldtech.com',
         'http://timestamp.digicert.com',
         'http://timestamp.sectigo.com'
-    )
+    ),
+    [switch]$AllowUntimestamped
 )
 $ErrorActionPreference = 'Stop'
 
@@ -66,15 +68,38 @@ try {
     foreach ($tsa in $TimestampServers) {
         Write-Output "Attempting sign with timestamp server: $tsa ..."
         if (Test-Path -LiteralPath $OutputZxp) { Remove-Item -LiteralPath $OutputZxp -Force }
-        & $ZXPSignCmdPath -sign $stageDir $OutputZxp $certFull $plain -tsa $tsa 2>&1 | Out-Host
-        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $OutputZxp)) {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $ZXPSignCmdPath -sign $stageDir $OutputZxp $certFull $plain -tsa $tsa 2>&1 | ForEach-Object { "$_" } | Out-Host
+            $signExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($signExit -eq 0 -and (Test-Path -LiteralPath $OutputZxp)) {
             $signedWithTsa = $tsa
             break
         }
-        Write-Warning "Timestamp server $tsa did not succeed (exit $LASTEXITCODE); trying next..."
+        Write-Warning "Timestamp server $tsa did not succeed (exit $signExit); trying next..."
     }
     if (-not $signedWithTsa) {
-        throw 'Signing failed against all configured timestamp servers. Refusing to emit an untimestamped ZXP.'
+        if (-not $AllowUntimestamped) {
+            throw 'Signing failed against all configured timestamp servers. Check your system date/time (currently set to 2027?) or re-run with -AllowUntimestamped for local testing.'
+        }
+        Write-Warning 'Signing WITHOUT timestamp (-AllowUntimestamped). Not suitable for final public release.'
+        if (Test-Path -LiteralPath $OutputZxp) { Remove-Item -LiteralPath $OutputZxp -Force }
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $ZXPSignCmdPath -sign $stageDir $OutputZxp $certFull $plain 2>&1 | ForEach-Object { "$_" } | Out-Host
+            $signExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($signExit -ne 0 -or -not (Test-Path -LiteralPath $OutputZxp)) {
+            throw "Untimestamped signing failed (exit $signExit)."
+        }
+        $signedWithTsa = 'NONE (-AllowUntimestamped)'
     }
 } finally {
     if ($bstr -ne [IntPtr]::Zero) { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
@@ -84,12 +109,18 @@ try {
 
 # 3. Verify signature AND timestamp (fail closed!)
 Write-Output 'Verifying signature and timestamp with ZXPSignCmd -verify -certInfo ...'
-$verifyOut = & $ZXPSignCmdPath -verify $OutputZxp -certInfo 2>&1
-$verifyExit = $LASTEXITCODE
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    $verifyOut = & $ZXPSignCmdPath -verify $OutputZxp -certInfo 2>&1 | ForEach-Object { "$_" }
+    $verifyExit = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $prevEap
+}
 $verifyText = ($verifyOut | Out-String)
 
 $hasSigOk = ($verifyText -match 'Signature verified successfully')
-$hasTsaOk = ($verifyText -match '(?i)timestamp' -and $verifyText -notmatch '(?i)(no timestamp|timestamp.*fail|timestamp.*invalid|error.*timestamp)')
+$hasTsaOk = $AllowUntimestamped -or ($verifyText -match '(?i)timestamp' -and $verifyText -notmatch '(?i)(no timestamp|timestamp.*fail|timestamp.*invalid|error.*timestamp)')
 
 if ($verifyExit -ne 0 -or -not $hasSigOk -or -not $hasTsaOk) {
     Write-Output $verifyText
