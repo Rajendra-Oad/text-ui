@@ -245,6 +245,9 @@
     "tm-ctrl-stagger": function (v) {
       return Number(Number(v).toFixed(3)) + " s";
     },
+    "tm-ctrl-clip-stagger": function (v) {
+      return Number(Number(v).toFixed(2)) + " s";
+    },
     "tm-ctrl-font-size": function (v) {
       return Math.round(Number(v)) + " px";
     },
@@ -1978,20 +1981,22 @@
 
     var visMap = {
       "tm-row-dur":
+        state.phase !== "in-out" &&
         preset.proceduralMode !== "typewriter" &&
         preset.proceduralMode !== "reverse-typewriter",
+      "tm-row-in-dur": state.phase === "in-out",
+      "tm-row-out-dur": state.phase === "in-out",
       "tm-row-delay": state.phase !== "loop",
       "tm-row-hold-dur": state.phase === "in-out",
       "tm-row-out-ease": state.phase === "out" || state.phase === "in-out",
-      "tm-row-speed": true,
-      "tm-row-stagger": true,
+      "tm-row-stagger": normScope !== "full",
       "tm-row-bounce": showBounceStiff,
       "tm-row-stiffness": showBounceStiff,
       "tm-caption-box-section": showBoxCap,
       "tm-row-box-color": showBoxCap,
       "tm-row-box-padding": showBoxCap,
       "tm-row-box-roundness": showBoxCap,
-      "tm-row-order": !!has.order || isGranular,
+      "tm-row-order": normScope !== "full" && (!!has.order || isGranular),
       "tm-row-typing":
         !!has.typingSpeed ||
         preset.proceduralMode === "typewriter" ||
@@ -4401,8 +4406,26 @@
         Math.min(3.0, state.duration),
       ) +
       barSliderRow(
+        "tm-row-in-dur",
+        "In Dur",
+        "tm-ctrl-in-dur",
+        0.1,
+        3.0,
+        0.05,
+        Math.min(3.0, state.inDuration),
+      ) +
+      barSliderRow(
+        "tm-row-out-dur",
+        "Out Dur",
+        "tm-ctrl-out-dur",
+        0.1,
+        3.0,
+        0.05,
+        Math.min(3.0, state.outDuration),
+      ) +
+      barSliderRow(
         "tm-row-delay",
-        "Start After",
+        "Start delay",
         "tm-ctrl-delay",
         0,
         5.0,
@@ -4426,63 +4449,8 @@
       "</select></div>" +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
-      '  <div class="tm-group-label">KEYFRAMES</div>' +
-      '  <div class="tm-settings-card" id="tm-keyframes-card">' +
-      '    <div class="tm-order-wrap">' +
-      '      <span class="tm-order-title">Interpolation</span>' +
-      '      <div class="tm-kf-interp-seg" id="tm-kf-interp-seg" role="group" aria-label="Keyframe Interpolation">' +
-      '        <button type="button" class="active" data-interp="autoBezier">Auto Bezier</button>' +
-      '        <button type="button" data-interp="hold">Hold</button>' +
-      '        <button type="button" data-interp="linear">Linear</button>' +
-      '        <button type="button" data-interp="continuous">Continuous</button>' +
-      "      </div>" +
-      "    </div>" +
-      barSliderRow(
-        "tm-row-in-dur",
-        "In Dur",
-        "tm-ctrl-in-dur",
-        0.1,
-        3.0,
-        0.05,
-        Math.min(3.0, state.inDuration),
-      ) +
-      barSliderRow(
-        "tm-row-out-dur",
-        "Out Dur",
-        "tm-ctrl-out-dur",
-        0.1,
-        3.0,
-        0.05,
-        Math.min(3.0, state.outDuration),
-      ) +
-      barSliderRow(
-        "tm-row-kf-ease",
-        "Ease Pull",
-        "tm-ctrl-kf-ease",
-        0,
-        100,
-        1,
-        state.kfEase,
-      ) +
-      "  </div>" +
       "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Curve</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
-      '  <div class="tm-settings-card" id="tm-core-card">' +
-      '    <div class="tm-curve-grid" id="tm-curve-grid">' +
-      curvePillsHtml +
-      "</div>" +
-      barSliderRow(
-        "tm-row-speed",
-        "Speed",
-        "tm-ctrl-speed",
-        0.25,
-        3,
-        0.05,
-        state.speed,
-      ) +
-      "  </div>" +
-      "  </div></details>" +
-      '  <details class="tm-group-details" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <details class="tm-group-details" id="tm-group-order-stagger" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-settings-card" id="tm-order-card">' +
       barSliderRow(
         "tm-row-stagger",
@@ -4495,7 +4463,7 @@
       ) +
       barSliderRow(
         "tm-row-clip-stagger",
-        "Clip Delay",
+        "Between clips",
         "tm-ctrl-clip-stagger",
         0,
         1.0,
@@ -4512,6 +4480,28 @@
       '        <button type="button" data-order="random">Random</button>' +
       "      </div>" +
       "    </div>" +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" id="tm-group-advanced"><summary class="tm-group-summary"><span>Advanced</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-keyframes-card">' +
+      '    <div class="tm-order-wrap">' +
+      '      <span class="tm-order-title">Interpolation</span>' +
+      '      <div class="tm-kf-interp-seg" id="tm-kf-interp-seg" role="group" aria-label="Keyframe Interpolation">' +
+      '        <button type="button" class="active" data-interp="autoBezier">Auto Bezier</button>' +
+      '        <button type="button" data-interp="hold">Hold</button>' +
+      '        <button type="button" data-interp="linear">Linear</button>' +
+      '        <button type="button" data-interp="continuous">Continuous</button>' +
+      "      </div>" +
+      "    </div>" +
+      barSliderRow(
+        "tm-row-kf-ease",
+        "Ease Pull",
+        "tm-ctrl-kf-ease",
+        0,
+        100,
+        1,
+        state.kfEase,
+      ) +
       "  </div>" +
       "  </div></details>" +
       '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
