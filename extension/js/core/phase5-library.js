@@ -175,7 +175,7 @@
 
     // --- Category B ---
     {
-      schemaVersion: 5, id: 'tracking-fade', name: 'Tracking Fade', category: 'cinematic',
+      schemaVersion: 5, id: 'tracking-fade', name: 'Track Fade', category: 'cinematic',
       tags: ['cinematic', 'typography', 'entrance', 'exit'],
       description: 'Expanding or tightening character tracking fade (AE native Text Tracking Animator; PPRO Scale Width + Opacity approximation).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'character', 'word', 'line'], phases: ['in', 'out', 'in-out'],
@@ -208,7 +208,7 @@
       }
     },
     {
-      schemaVersion: 5, id: 'film-title-drift', name: 'Film Title Drift', category: 'cinematic',
+      schemaVersion: 5, id: 'film-title-drift', name: 'Film Drift', category: 'cinematic',
       tags: ['cinematic', 'typography', 'entrance', 'exit'],
       description: 'Slow theatrical push drift from 94% -> 104% scale with subtle opacity dissolve In & Out.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word', 'line'], phases: ['in', 'out', 'in-out'],
@@ -275,7 +275,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Exponential horizontal Position keyframes' }
     },
     {
-      schemaVersion: 5, id: 'flicker-on-off', name: 'Flicker On/Off', category: 'glitch',
+      schemaVersion: 5, id: 'flicker-on-off', name: 'Flicker Cut', category: 'glitch',
       tags: ['glitch', 'hype', 'entrance', 'exit'],
       description: 'Stepped signal ignition flicker with crisp opacity dropouts (native or Sapphire S_Flicker).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in', 'out', 'in-out'],
@@ -387,7 +387,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Native Position + Rotation + Opacity keyframes' }
     },
     {
-      schemaVersion: 5, id: 'editorial-reveal', name: 'Editorial Reveal', category: 'aesthetic',
+      schemaVersion: 5, id: 'editorial-reveal', name: 'Editorial', category: 'aesthetic',
       tags: ['aesthetic', 'mask', 'cinematic', 'typography', 'entrance'],
       description: 'Magazine-style feathered directional crop wipe paired with gentle upward typography rise.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],
@@ -409,7 +409,7 @@
 
     // --- Category E ---
     {
-      schemaVersion: 5, id: 'lower-third-slide', name: 'Lower Third Slide', category: 'corporate',
+      schemaVersion: 5, id: 'lower-third-slide', name: 'Lower Third', category: 'corporate',
       tags: ['corporate', 'mask', 'entrance', 'exit'],
       description: 'Masked broadcast lower-third slide reveal (wipe + directional settle; MOGRT optional for animated background plate).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],
@@ -446,7 +446,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Scale overshoot + Opacity keyframes' }
     },
     {
-      schemaVersion: 5, id: 'underline-draw', name: 'Underline Draw', category: 'corporate',
+      schemaVersion: 5, id: 'underline-draw', name: 'Underline', category: 'corporate',
       tags: ['corporate', 'mask', 'typography', 'entrance'],
       description: 'Left-to-right directional wipe draw paired with subtle typography lift (Linear Wipe).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],
@@ -489,7 +489,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Staggered Scale + Opacity channels' }
     },
     {
-      schemaVersion: 5, id: 'subscribe-bounce', name: 'Subscribe Bounce', category: 'corporate',
+      schemaVersion: 5, id: 'subscribe-bounce', name: 'Sub Bounce', category: 'corporate',
       tags: ['corporate', 'reels', 'bounce', 'entrance', 'captions'],
       description: 'Friendly vertical CTA spring bounce ideal for subscribe banners and end-screen prompts.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'word'], phases: ['in', 'out', 'in-out'],
@@ -507,7 +507,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Spring-eased Y + Scale keyframes' }
     },
     {
-      schemaVersion: 5, id: 'chapter-title-wipe', name: 'Chapter Title Wipe', category: 'corporate',
+      schemaVersion: 5, id: 'chapter-title-wipe', name: 'Chapter Wipe', category: 'corporate',
       tags: ['corporate', 'cinematic', 'mask', 'entrance', 'exit'],
       description: 'Clean broadcast directional Linear Wipe reveal for section titles and chapters.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],
@@ -549,7 +549,7 @@
       nativeFallback: { supported: true, quality: 'Equivalent', label: 'Native Basic 3D Tilt effect' }
     },
     {
-      schemaVersion: 5, id: 'flashcard-flip', name: 'Flashcard Flip', category: 'kinetic',
+      schemaVersion: 5, id: 'flashcard-flip', name: 'Card Flip', category: 'kinetic',
       tags: ['kinetic', 'entrance', 'exit', '3d'],
       description: 'Simulated 3D horizontal swivel flip via Basic 3D (-88° -> 0°).',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],
@@ -735,7 +735,7 @@
       previewConfig: { fidelity: 'approximate', approxReason: 'RGB split rendered in preview ONLY when plugin backend is active.' }
     },
     {
-      schemaVersion: 5, id: 'podcast-split', name: 'Podcast Split', category: 'captions',
+      schemaVersion: 5, id: 'podcast-split', name: 'Pod Split', category: 'captions',
       tags: ['captions', 'word', 'reels', 'typography'],
       description: 'Readable sequential word reveal with active-word scale & highlight emphasis and real caption timestamp support.',
       hosts: ['PPRO', 'AEFT'], scopes: ['word', 'character'], phases: ['in', 'in-out'],
@@ -783,7 +783,7 @@
       nativeFallback: { supported: true, quality: 'Close Approximation', label: 'Native Gaussian Blur + Turbulent Displace' }
     },
     {
-      schemaVersion: 5, id: 'chatgpt-color-flow', name: 'Gradient Flow', category: 'typography',
+      schemaVersion: 5, id: 'chatgpt-color-flow', name: 'Color Flow', category: 'typography',
       tags: ['typography', 'cinematic', 'premium', 'entrance'],
       description: 'Multi-stop glowing spectrum reveal (#2563EB -> #38BDF8 -> #A78BFA -> #E0E7FF -> #FFFFFF) with upward rise & blur dissipation.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full', 'character', 'word', 'line'], phases: ['in', 'out', 'in-out'],
@@ -827,7 +827,7 @@
       previewConfig: { fidelity: 'approximate', approxReason: 'True per-unit fill gradient sweep supported via AE Text Animator; whole-graphic fallback on PPRO.' }
     },
     {
-      schemaVersion: 5, id: 'liquid-text-reveal', name: 'Liquid Text Reveal', category: 'cinematic',
+      schemaVersion: 5, id: 'liquid-text-reveal', name: 'Liquid Rise', category: 'cinematic',
       tags: ['cinematic', 'aesthetic', 'entrance'],
       description: 'Fluid liquid settle combining Turbulent Displace reduction with smooth upward rise and optional Displacer Pro integration.',
       hosts: ['PPRO', 'AEFT'], scopes: ['full'], phases: ['in', 'out', 'in-out'],

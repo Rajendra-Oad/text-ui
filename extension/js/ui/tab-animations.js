@@ -2625,7 +2625,7 @@
           "</span>"
         : "";
       var availDot = "";
-      if (isUnavail) {
+      if (isUnavail && !isAeOnly) {
         availDot =
           '<span class="tm-card-avail" title="' +
           escapeHtml(cap.reason || "Unavailable in current host") +
@@ -2635,6 +2635,9 @@
           '<span class="tm-card-avail subtle" title="' +
           escapeHtml(cap.reason || "Approximate") +
           '">Approx</span>';
+      }
+      if (tagHtml || availDot) {
+        card.className += " has-badges";
       }
 
       var miniMeta = getCardPreviewMeta(p);

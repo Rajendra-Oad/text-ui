@@ -26,7 +26,7 @@ Text animation panel for Adobe Premiere Pro and After Effects.
 
 ## Features
 
-- Always-visible live preview stage with a **small centered handle** at the bottom edge (drag to resize height; click or press `Enter`/`Space` to toggle only the scrubbable **24px cutting-room timeline strip** without interrupting playback), plus external compact dropdown labels (`Phase [In ▾]`, `Unit [Full text ▾]`, `Speed [1× ▾]`) and `0.6x` / `1x` / `1.5x` speed controls.
+- Always-visible live preview stage with a **small centered handle** at the bottom edge (drag to resize height; click or press `Enter`/`Space` to toggle only the scrubbable **24px cutting-room timeline strip** without interrupting playback), single-row compact dropdowns (`Phase [In ▾]`, `Unit [Full text ▾]`, `Speed [1× ▾]`) matching the unified `22px` dropdown design across Gallery and Edit tabs, and **1:1 square preset cards** (including the bottom label) with top clearance for badges and favorite stars.
 - Compact desktop density by default (optional **Normal** mode in Settings, touch-friendly sizing under `@media (pointer: coarse)`), lazy-mounted inspector/tabs, progressive card batching with full-catalog search, async cached font/plugin scanning, persistent onboarding preferences outside `cep_cache`, and an `Applying…` spinner with double-submit protection.
 - Honest support badges (`AE only`, `Needs Sapphire` / `Needs Continuum` / `Needs Plugin`, `Approx`, `N/A`), smooth continuous playback while dragging sliders, preserved gallery scroll & active inspector tab across Back → Edit, safe card `Enter` (select/preview; `Ctrl+Enter` applies), and scoped Remove/Undo that preserves unrelated clip properties and user-keyframed effects.
 - **108 animation presets** (92 visible by default, 16 consolidated variants, 10 AE-only presets gated out of Premiere Pro) including **Kinetic Flash** (word-by-word flash & glow reveal with keyword emphasis and optional background typography in AE/Preview), Arabic cursive-joining protection in preview, and `prefers-reduced-motion` support.
@@ -125,7 +125,7 @@ chmod +x Install-Text-UI.command
 | --- | --- |
 | 1. Select text or graphic clips on the timeline | 1. Select a text layer (or use **Create**) |
 | 2. Pick an animation and preview it | 2. Pick an animation and preview it |
-| 3. Tune **Motion** / **Style** / **Layout** | 3. Tune **Motion** / **Style** / **Layout** |
+| 3. Tune **Motion** / **Style** / **Layout** / **SFX** | 3. Tune **Motion** / **Style** / **Layout** / **SFX** |
 | 4. **Apply to Clip** / **Apply to N Clips** | 4. **Apply to Clip** |
 
 In Premiere Pro, **Remove** (in the sticky footer or **Settings → Effects**) asks for confirmation before removing Tyvani-managed keyframes on the selected clip (preserving unrelated user-keyframed properties and saving a snapshot first), and **Restore Previous** restores the snapshot saved before the last Apply or Remove.
@@ -197,7 +197,7 @@ flowchart TD
 
 ## Screenshots
 
-> Captured from the standalone Tyvani panel build (`extension/`) in Chromium; live Premiere Pro / After Effects host captures (with populated host effects/plugins) remain pending the live-host QA pass. `09-auto-updater.png` shows the update banner using sample `v1.1.1 → v1.2.0` release text.
+> Captured from the latest standalone Tyvani panel build (`extension/`) in Chromium (`360×740` @2×) with 1:1 square preset cards and unified compact dropdowns; live Premiere Pro / After Effects host captures (with populated host effects/plugins) remain pending the live-host QA pass. `09-auto-updater.png` shows the update banner using sample `v1.1.1 → v1.2.0` release text.
 
 | Gallery | Motion | Style |
 | :---: | :---: | :---: |
@@ -258,7 +258,7 @@ assets/          README screenshots
 scripts/         install, verify, build, check-es3, diagnose
 installer/       optional Inno Setup installer
 native/          experimental C++ plug-in
-tests/           20 Node test suites (phase1–phase20)
+tests/           21 Node test suites (phase1–phase21)
 ```
 
 ---
@@ -293,6 +293,7 @@ tests/           20 Node test suites (phase1–phase20)
 - Migrate to UXP ahead of Adobe's CEP deprecation timeline (Premiere Marketplace submissions stop Dec 2027; CEP retires end of 2029).
 
 Completed recently:
+- Square `1:1` preset cards (including bottom label) with extra top clearance for badges and favorite stars, unified compact `22px` dropdowns across Gallery and Edit tabs, single-row `Phase` / `Unit` / `Speed` toolbar, and inline **Brand Styles** row fix.
 - Compact desktop UI density (optional Normal mode), centered drag-to-resize / click-to-toggle playback handle (Hide Preview removed), external `Phase` / `Unit` / `Speed` labels, top-left header text icon removed.
 - Persistent cross-install preferences (`%APPDATA%\Tyvani\preferences.json` / `~/Library/Application Support/Tyvani/preferences.json`), scoped `cep_cache` cleanup, lazy-mounted inspector & tabs, progressive gallery rendering, async cached scanning, serialized host queue with `Retry`, and deferred 6h-cached update checks.
 - Smooth continuous slider playback, preserved gallery scroll & inspector tab, safe card `Enter` preview, `Applying…` busy guard, `Approx` badges, and scoped PPRO/AE Remove & Undo preserving unrelated user keyframes and effects.

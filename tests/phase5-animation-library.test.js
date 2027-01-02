@@ -829,7 +829,7 @@ assert(htmlDoc.indexOf('>Tyvani<') !== -1, 'Header must show Tyvani title');
 assert(htmlDoc.indexOf('id="tm-btn-settings"') !== -1 && htmlDoc.indexOf('id="tm-conn-dot"') !== -1, 'Header must expose dot and settings button');
 assert(htmlDoc.indexOf('id="tm-stage-top-left"') === -1, 'Top-left preview badge must stay removed');
 assert(/>\s*Create\s*</.test(htmlDoc) && />\s*Apply to clip\s*</.test(htmlDoc) && />\s*Remove\s*</.test(htmlDoc), 'Footer must expose Remove, Create, and Apply to clip');
-assert(/\.tm-card-grid[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/.test(cssDoc) && /\.tm-card-thumb[\s\S]*aspect-ratio:\s*16\s*\/\s*9;/.test(cssDoc), 'Preset gallery must use a 2-column grid with 16:9 card stages');
+assert(/\.tm-card-grid[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/.test(cssDoc) && /\.tm-anim-card[\s\S]*aspect-ratio:\s*1\s*\/\s*1;/.test(cssDoc), 'Preset gallery must use a 2-column grid with 1:1 square cards');
 assert(/\.tm-transport \.tm-stage-circle-btn[\s\S]*border-radius:\s*6px;/.test(cssDoc), 'Transport Play/Replay buttons must sit beside timeline with 6px radius');
 
 var domNodes = {};
