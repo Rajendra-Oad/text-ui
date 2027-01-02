@@ -2102,7 +2102,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 .tm-cust-tabs button:hover:not(.active) {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    background: transparent;
 }
 .tm-cust-tabs button:active {
     transform: translateY(0.5px);
