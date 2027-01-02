@@ -25,7 +25,7 @@ $stamp      = Get-Date -Format 'yyyyMMdd-HHmmss'
 $required   = @(
     'index.html', 'css\studio.css', 'js\panel.js', 'js\presets.js', 'js\fonts-data.js', 'js\inventory-data.js',
     'js\core\easing.js', 'js\core\preset-schema.js', 'js\core\effect-registry.js', 'js\core\text-segmentation.js', 'js\core\caption-timing.js', 'js\core\plugin-discovery.js', 'js\core\plugin-adapters.js', 'js\core\phase5-library.js', 'js\core\animation-registry.js', 'js\core\catalog-validator.js', 'js\core\evaluator.js', 'js\core\keyframe-generator.js',
-    'js\core\capabilities.js', 'js\core\host-bridge.js', 'js\core\selection.js', 'js\core\navigation.js',
+    'js\core\capabilities.js', 'js\core\preferences.js', 'js\core\host-bridge.js', 'js\core\selection.js', 'js\core\navigation.js',
     'js\services\preview-renderer.js', 'js\services\application-controller.js', 'js\services\parameter-inspector.js', 'js\services\effect-stack.js',
     'js\services\preset-manager.js', 'js\services\diagnostics.js', 'js\services\updater.js', 'js\services\local-scanner.js',
     'js\ui\tab-animations.js', 'js\ui\tab-captions.js', 'js\ui\tab-effects.js', 'js\ui\tab-plugins.js', 'js\ui\tab-presets.js',
@@ -99,11 +99,14 @@ if ((Test-Path -LiteralPath (Join-Path $source '.debug')) -and -not (Test-Path -
     Copy-Item -LiteralPath (Join-Path $source '.debug') -Destination (Join-Path $target '.debug') -Force
 }
 
-# 6. Clear CEP's cached web content so Premiere cannot keep showing a stale/black page
+# 6. Clear only Tyvani entries in CEP's web cache (leave unrelated extensions & %APPDATA%\Tyvani preferences untouched)
 $cache = Join-Path $env:TEMP 'cep_cache'
 if (Test-Path -LiteralPath $cache) {
-    try { Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction Stop; Write-Output "Cleared $cache" }
-    catch { Write-Warning "Could not clear $cache : $($_.Exception.Message)" }
+    $cacheHits = @(Get-ChildItem -LiteralPath $cache -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ('*' + $id + '*') -or $_.Name -like ('*' + $legacyId + '*') })
+    foreach ($entry in $cacheHits) {
+        try { Remove-Item -LiteralPath $entry.FullName -Recurse -Force -ErrorAction Stop; Write-Output "Cleared scoped CEP cache: $($entry.Name)" }
+        catch { Write-Warning "Could not clear $($entry.FullName) : $($_.Exception.Message)" }
+    }
 }
 
 # 7. Verify every file landed byte-for-byte, and that the manifest paths resolve

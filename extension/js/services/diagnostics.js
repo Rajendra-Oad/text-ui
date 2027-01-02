@@ -270,14 +270,28 @@
       var refreshPlugBtn = el('tm-btn-refresh-plugins');
       if (refreshPlugBtn) {
         refreshPlugBtn.addEventListener('click', function () {
-          if (!TM.pluginDiscovery) return;
-          TM.pluginDiscovery.refresh(TM.host, { reloadDisk: true }, function (res) {
-            TM.diagnostics.updatePluginSettingsSummary();
-            TM.diagnostics.log('Plugin Discovery (' + (res.ok ? 'Runtime' : 'Disk Only') + ')', res);
-            if (TM.ui && TM.ui.animations && TM.ui.animations.refreshTimingWarnings) {
-              TM.ui.animations.refreshTimingWarnings();
-            }
-          });
+          var finishRefresh = function () {
+            if (!TM.pluginDiscovery) return;
+            TM.pluginDiscovery.refresh(TM.host, { reloadDisk: true }, function (res) {
+              TM.diagnostics.updatePluginSettingsSummary();
+              TM.diagnostics.log('Plugin Discovery (' + (res.ok ? 'Runtime' : 'Disk Only') + ')', res);
+              if (TM.ui && TM.ui.animations && TM.ui.animations.refreshTimingWarnings) {
+                TM.ui.animations.refreshTimingWarnings();
+              }
+            });
+          };
+          if (TM.localScanner && typeof TM.localScanner.runScanAsync === 'function' && TM.localScanner.isLiveCEP()) {
+            refreshPlugBtn.disabled = true;
+            TM.localScanner.runScanAsync({ force: true }, function () {
+              refreshPlugBtn.disabled = false;
+              if (TM.ui && TM.ui.animations && typeof TM.ui.animations.refreshFonts === 'function') {
+                TM.ui.animations.refreshFonts();
+              }
+              finishRefresh();
+            });
+          } else {
+            finishRefresh();
+          }
         });
       }
 

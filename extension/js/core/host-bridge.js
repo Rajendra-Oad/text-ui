@@ -8,6 +8,29 @@
   var hostLoaded = false;
   var loadError = '';
   var HOST_CALL_TIMEOUT = 6000;
+  var INIT_TIMEOUT_MS = 5000;
+  var loadingCallbacks = null;
+  var cmdQueue = [];
+  var cmdInFlight = false;
+  var WRITE_FNS = {
+    tmApplyAnimationPlan: 1,
+    tmApplyPreset: 1,
+    tmAlignClips: 1,
+    tmClearAnimation: 1,
+    tmRestorePrevious: 1,
+    tmExecuteMultiClipSplit: 1,
+    tmApplyWordCaptions: 1,
+    tmImportTemplate: 1,
+    tmSetTemplateParams: 1,
+    tmPlaceSFX: 1,
+    tmSaveUserPreset: 1,
+    tmDeleteUserPreset: 1,
+    ae_applyAnimationPlan: 1,
+    ae_build: 1,
+    ae_exportTemplate: 1,
+    ae_buildMorph: 1,
+    ae_deleteTemplate: 1
+  };
 
   var FN_MAP = {
     tmPing: '$._TMN_.ping',
@@ -110,20 +133,50 @@
     }
   }
 
+  function flushLoadCallbacks(ok) {
+    var list = loadingCallbacks || [];
+    loadingCallbacks = null;
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](ok); } catch (e) {}
+    }
+  }
+
   function ensureLoaded(done) {
     if (hostLoaded) { done(true); return; }
     if (!cs || HOST === 'BROWSER') { done(false); return; }
+    if (loadingCallbacks) {
+      loadingCallbacks.push(done);
+      return;
+    }
+    loadingCallbacks = [done];
 
     var extPath = '';
     try {
       extPath = cs.getSystemPath(global.SystemPath.EXTENSION).replace(/\\/g, '/');
     } catch (ePath) {}
     var targetJsx = extPath ? (extPath + (HOST === 'AEFT' ? '/host/ae/index.jsx' : '/host/ppro/index.jsx')) : '';
+    var settled = false;
+    var initTimer = global.setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      loadError = 'HOST_INIT_TIMEOUT';
+      flushLoadCallbacks(false);
+    }, INIT_TIMEOUT_MS);
+
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      global.clearTimeout(initTimer);
+      if (ok) {
+        hostLoaded = true;
+        loadError = '';
+      }
+      flushLoadCallbacks(ok);
+    }
 
     function checkReady(reply) {
       if (reply === 'OK|HOST_LOADED' || reply === 'OK|HOST_ALREADY_LOADED' || reply === 'true') {
-        hostLoaded = true;
-        done(true);
+        finish(true);
         return true;
       }
       return false;
@@ -131,22 +184,58 @@
 
     if (typeof global.tmLoadTextMotionHostV2 === 'function' || targetJsx) {
       evalHost("typeof $._TMN_ !== 'undefined' ? 'OK|HOST_ALREADY_LOADED' : (typeof tmLoadTextMotionHostV2 === 'function' ? tmLoadTextMotionHostV2('" + escapeJsStr(targetJsx) + "') : 'NO_BOOT')", function (r1) {
+        if (settled) return;
         if (checkReady(r1)) return;
         if (!targetJsx) {
           loadError = String(r1 || 'HOST_PATH_MISSING');
-          done(false);
+          finish(false);
           return;
         }
         // Fallback: direct $.evalFile in case ScriptPath bootstrap did not execute
         evalHost("$.evalFile('" + escapeJsStr(targetJsx) + "'); (typeof $._TMN_ !== 'undefined' ? 'OK|HOST_LOADED' : 'ERR|DIRECT_EVAL_FAILED')", function (r2) {
+          if (settled) return;
           if (checkReady(r2)) return;
           loadError = String(r2 || r1 || 'HOST_LOAD_FAILED');
-          done(false);
+          finish(false);
         });
       });
     } else {
-      done(false);
+      finish(false);
     }
+  }
+
+  function pumpQueue() {
+    if (cmdInFlight || !cmdQueue.length) return;
+    var job = cmdQueue.shift();
+    cmdInFlight = true;
+    var settled = false;
+    var timer = global.setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      cmdInFlight = false;
+      job.cb({
+        ok: false,
+        timedOut: true,
+        mayHaveExecuted: !!job.noAutoRetry,
+        message: job.noAutoRetry
+          ? 'Adobe host call timed out — verify timeline before retrying.'
+          : 'Adobe host call timed out.'
+      });
+      pumpQueue();
+    }, job.timeoutMs);
+
+    evalHost(job.script, function (raw) {
+      if (settled) return;
+      settled = true;
+      global.clearTimeout(timer);
+      cmdInFlight = false;
+      if (raw === 'EvalScript error.') {
+        job.cb({ ok: false, mayHaveExecuted: !!job.noAutoRetry, message: 'ExtendScript evaluation error in ' + job.fnKey });
+      } else {
+        job.cb(parseReply(raw));
+      }
+      pumpQueue();
+    });
   }
 
   TM.host = {
@@ -158,15 +247,27 @@
       return HOST;
     },
     init: function (cb) {
+      var t0 = (global.performance && typeof global.performance.now === 'function') ? global.performance.now() : Date.now();
       detectHost();
-      document.body.setAttribute('data-host', HOST);
+      if (document && document.body) {
+        document.body.setAttribute('data-host', HOST);
+      }
       ensureLoaded(function (ok) {
-        if (cb) cb({ host: HOST, loaded: ok, error: loadError, cepActive: !!cs });
+        var elapsed = ((global.performance && typeof global.performance.now === 'function') ? global.performance.now() : Date.now()) - t0;
+        if (cb) cb({ host: HOST, loaded: ok, error: loadError, cepActive: !!cs, handshakeMs: Math.round(elapsed * 10) / 10 });
       });
+    },
+    retryInit: function (cb) {
+      hostLoaded = false;
+      loadError = '';
+      loadingCallbacks = null;
+      TM.host.init(cb);
     },
     getHostId: function () { return HOST; },
     getCS: function () { return cs; },
     isCEP: function () { return !!cs; },
+    isWriteFn: function (fnKey) { return !!WRITE_FNS[fnKey]; },
+    getQueueDepth: function () { return cmdQueue.length + (cmdInFlight ? 1 : 0); },
     getExtensionPath: function () {
       if (!cs) return '';
       try { return cs.getSystemPath(global.SystemPath.EXTENSION).replace(/\\/g, '/'); } catch (e) { return ''; }
@@ -190,28 +291,19 @@
         }
         var payload = argObj === undefined ? {} : argObj;
         var script = hostFn + "('" + escapeJsStr(JSON.stringify(payload)) + "')";
-        var settled = false;
         var timeoutMs = HOST_CALL_TIMEOUT;
         if (fnKey === 'tmApplyWordCaptions' || fnKey === 'tmExecuteMultiClipSplit') {
           var batchLen = (payload && payload.chunks && payload.chunks.length) ? payload.chunks.length : 0;
           timeoutMs = Math.max(HOST_CALL_TIMEOUT, 30000 + Math.min(90000, batchLen * 800));
         }
-        var timer = global.setTimeout(function () {
-          if (!settled) {
-            settled = true;
-            cb({ ok: false, message: 'Adobe host call timed out.' });
-          }
-        }, timeoutMs);
-        evalHost(script, function (raw) {
-          if (settled) return;
-          settled = true;
-          global.clearTimeout(timer);
-          if (raw === 'EvalScript error.') {
-            cb({ ok: false, message: 'ExtendScript evaluation error in ' + fnKey });
-            return;
-          }
-          cb(parseReply(raw));
+        cmdQueue.push({
+          fnKey: fnKey,
+          script: script,
+          timeoutMs: timeoutMs,
+          noAutoRetry: !!WRITE_FNS[fnKey],
+          cb: cb
         });
+        pumpQueue();
       });
     }
   };

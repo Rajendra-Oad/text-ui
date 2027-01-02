@@ -292,53 +292,278 @@
     };
   }
 
+  var CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  var scanInFlight = false;
+  var VENDOR_DEFS = [
+    { id: 'sapphire', name: 'Boris FX Sapphire', vendor: 'Boris FX', dir: 'BorisFX/Sapphire Plug-ins', compat: 'PPRO+AEFT', gpu: 'Optional / OpenCL-CUDA' },
+    { id: 'continuum', name: 'Boris FX Continuum', vendor: 'Boris FX', dir: 'Continuum Plug-ins', compat: 'PPRO+AEFT', gpu: 'Mixed CPU/GPU' },
+    { id: 'mochpro', name: 'Boris FX Mocha Pro', vendor: 'Boris FX', dir: 'BorisFX/MochaPro2023', compat: 'PPRO+AEFT', gpu: 'Custom UI / Planar Tracker' },
+    { id: 'filmimpact', name: 'Film Impact', vendor: 'Film Impact', dir: 'Film Impact', compat: 'PPRO', gpu: 'GPU Accelerated Transitions' },
+    { id: 'revision', name: 'RE:VisionFX', vendor: 'RE:Vision Effects', dir: 'REVisionEffects', compat: 'PPRO+AEFT', gpu: 'Mixed CPU/GPU' }
+  ];
+
+  function getInventoryCachePath() {
+    if (TM.prefs && typeof TM.prefs.getCacheFilePath === 'function') {
+      return TM.prefs.getCacheFilePath('inventory-cache.json');
+    }
+    return '';
+  }
+
+  function ensureDirSync(dirPath, fsMod, pathMod) {
+    if (!dirPath || fsMod.existsSync(dirPath)) return;
+    var parent = pathMod.dirname(dirPath);
+    if (parent && parent !== dirPath && !fsMod.existsSync(parent)) ensureDirSync(parent, fsMod, pathMod);
+    fsMod.mkdirSync(dirPath);
+  }
+
+  function collectDirSignature(fsMod, pathMod, osMod) {
+    var fontTargets = getFontTargets(osMod, pathMod);
+    var mcDir = getMediaCoreDir(osMod, pathMod);
+    var dirs = [];
+    var i;
+    for (i = 0; i < fontTargets.length; i++) {
+      if (fontTargets[i].dir) dirs.push(fontTargets[i].dir);
+    }
+    if (mcDir) {
+      dirs.push(mcDir);
+      for (i = 0; i < VENDOR_DEFS.length; i++) {
+        dirs.push(pathMod.join(mcDir, VENDOR_DEFS[i].dir));
+      }
+    }
+    var sigParts = [];
+    for (i = 0; i < dirs.length; i++) {
+      try {
+        var st = fsMod.statSync(dirs[i]);
+        sigParts.push(dirs[i] + ':' + Math.round(st.mtimeMs || 0));
+      } catch (eSt) {
+        sigParts.push(dirs[i] + ':0');
+      }
+    }
+    return sigParts.join('|');
+  }
+
+  function readCache(fsMod, cachePath, expectedSig) {
+    if (!cachePath) return null;
+    try {
+      if (!fsMod.existsSync(cachePath)) return null;
+      var parsed = JSON.parse(fsMod.readFileSync(cachePath, 'utf8'));
+      if (!parsed || typeof parsed !== 'object') return null;
+      if ((Date.now() - Number(parsed.cachedAt || 0)) > CACHE_TTL_MS) return null;
+      if (expectedSig && parsed.dirSignature !== expectedSig) return null;
+      return parsed;
+    } catch (eC) {
+      return null;
+    }
+  }
+
+  function writeCacheAtomic(fsMod, pathMod, cachePath, payload) {
+    if (!cachePath) return;
+    try {
+      ensureDirSync(pathMod.dirname(cachePath), fsMod, pathMod);
+      var tmp = cachePath + '.tmp.' + Math.floor(Math.random() * 1e6);
+      fsMod.writeFileSync(tmp, JSON.stringify(payload), 'utf8');
+      try {
+        fsMod.renameSync(tmp, cachePath);
+      } catch (eRen) {
+        if (fsMod.existsSync(cachePath)) fsMod.unlinkSync(cachePath);
+        fsMod.renameSync(tmp, cachePath);
+      }
+    } catch (eW) {}
+  }
+
+  function applyInventoryResults(fonts, inv) {
+    var fontsCount = 0;
+    var pluginGroups = 0;
+    if (fonts && fonts.length) {
+      global.TM_SYSTEM_FONTS = fonts;
+      fontsCount = fonts.length;
+    }
+    if (inv) {
+      global.TM_INVENTORY = inv;
+      pluginGroups = (inv.thirdParty && inv.thirdParty.length) || 0;
+      if (TM.pluginDiscovery && typeof TM.pluginDiscovery.loadDiskInventory === 'function') {
+        TM.pluginDiscovery.loadDiskInventory(inv);
+      }
+    }
+    return { fontsCount: fontsCount, pluginGroups: pluginGroups };
+  }
+
   function runScan(options) {
     options = options || {};
     var req = options.requireFn || getNodeRequire();
     if (!req) return { ok: false, reason: 'no_node' };
     if (!options.force && !isLiveCEP()) return { ok: false, reason: 'not_cep' };
 
-    var fontsCount = 0;
-    var pluginGroups = 0;
-    try {
-      var fonts = scanFonts(req);
-      if (fonts && fonts.length) {
-        global.TM_SYSTEM_FONTS = fonts;
-        fontsCount = fonts.length;
-      }
-    } catch (eFonts) {}
-
-    try {
-      var inv = scanMediaCorePlugins(req);
-      global.TM_INVENTORY = inv;
-      pluginGroups = (inv.thirdParty && inv.thirdParty.length) || 0;
-      if (TM.pluginDiscovery && typeof TM.pluginDiscovery.loadDiskInventory === 'function') {
-        TM.pluginDiscovery.loadDiskInventory(inv);
-      }
-    } catch (eInv) {}
+    var fonts = null;
+    var inv = null;
+    try { fonts = scanFonts(req); } catch (eFonts) {}
+    try { inv = scanMediaCorePlugins(req); } catch (eInv) {}
+    var counts = applyInventoryResults(fonts, inv);
 
     if (typeof options.onComplete === 'function') {
-      options.onComplete({ ok: true, fontsCount: fontsCount, pluginGroups: pluginGroups });
+      options.onComplete({ ok: true, cached: false, fontsCount: counts.fontsCount, pluginGroups: counts.pluginGroups });
     }
-    return { ok: true, fontsCount: fontsCount, pluginGroups: pluginGroups };
+    return { ok: true, cached: false, fontsCount: counts.fontsCount, pluginGroups: counts.pluginGroups };
+  }
+
+  // Non-blocking incremental async scan (yields to CEF UI thread every chunk; uses persistent mtime cache).
+  function runScanAsync(options, cb) {
+    options = options || {};
+    var done = typeof cb === 'function' ? cb : function () {};
+    var req = options.requireFn || getNodeRequire();
+    if (!req) { done({ ok: false, reason: 'no_node' }); return; }
+    if (!options.force && !isLiveCEP()) { done({ ok: false, reason: 'not_cep' }); return; }
+    if (scanInFlight) { done({ ok: false, reason: 'scan_in_flight' }); return; }
+    scanInFlight = true;
+
+    var tStart = (global.performance && typeof global.performance.now === 'function') ? global.performance.now() : Date.now();
+    var fsMod, pathMod, osMod;
+    try {
+      fsMod = req('fs');
+      pathMod = req('path');
+      osMod = req('os');
+    } catch (eMod) {
+      scanInFlight = false;
+      done({ ok: false, reason: 'missing_modules' });
+      return;
+    }
+
+    var cachePath = options.cachePath !== undefined ? options.cachePath : getInventoryCachePath();
+    var dirSig = collectDirSignature(fsMod, pathMod, osMod);
+    if (!options.force) {
+      var cached = readCache(fsMod, cachePath, dirSig);
+      if (cached && cached.inventory) {
+        var cCounts = applyInventoryResults(cached.fonts || null, cached.inventory);
+        scanInFlight = false;
+        var cMs = ((global.performance && typeof global.performance.now === 'function') ? global.performance.now() : Date.now()) - tStart;
+        global.__tmPerf = global.__tmPerf || {};
+        global.__tmPerf.scanMs = Math.round(cMs * 10) / 10;
+        global.__tmPerf.scanCached = true;
+        done({ ok: true, cached: true, scanMs: global.__tmPerf.scanMs, fontsCount: cCounts.fontsCount, pluginGroups: cCounts.pluginGroups });
+        return;
+      }
+    }
+
+    var fontTargets = getFontTargets(osMod, pathMod);
+    var workDirs = [];
+    for (var t = 0; t < fontTargets.length; t++) {
+      if (fontTargets[t].dir) workDirs.push({ dir: fontTargets[t].dir, code: fontTargets[t].code, depth: 0 });
+    }
+    var fontFiles = [];
+    var seenFonts = {};
+    var fontRows = [];
+    var fileIdx = 0;
+    var fsp = fsMod.promises || null;
+
+    function finishPluginsAndDone() {
+      var inv = null;
+      try { inv = scanMediaCorePlugins(req); } catch (eP) {}
+      var rank = { u: 0, a: 1, s: 2 };
+      fontRows.sort(function (a, b) {
+        if (rank[a[3]] !== rank[b[3]]) return rank[a[3]] - rank[b[3]];
+        var fc = String(a[0]).localeCompare(String(b[0]));
+        return fc !== 0 ? fc : String(a[1]).localeCompare(String(b[1]));
+      });
+      var finalFonts = fontRows.length ? fontRows : null;
+      var counts = applyInventoryResults(finalFonts, inv);
+      if (cachePath && inv) {
+        writeCacheAtomic(fsMod, pathMod, cachePath, {
+          cachedAt: Date.now(),
+          dirSignature: dirSig,
+          fonts: finalFonts || [],
+          inventory: inv
+        });
+      }
+      scanInFlight = false;
+      var elapsed = ((global.performance && typeof global.performance.now === 'function') ? global.performance.now() : Date.now()) - tStart;
+      global.__tmPerf = global.__tmPerf || {};
+      global.__tmPerf.scanMs = Math.round(elapsed * 10) / 10;
+      global.__tmPerf.scanCached = false;
+      done({ ok: true, cached: false, scanMs: global.__tmPerf.scanMs, fontsCount: counts.fontsCount, pluginGroups: counts.pluginGroups });
+    }
+
+    function parseNextBatch() {
+      if (typeof Buffer === 'undefined' || fileIdx >= fontFiles.length) {
+        global.setTimeout(finishPluginsAndDone, 0);
+        return;
+      }
+      var sliceStart = Date.now();
+      var parsedInSlice = 0;
+      while (fileIdx < fontFiles.length && parsedInSlice < 10 && (Date.now() - sliceStart) < 10) {
+        var item = fontFiles[fileIdx++];
+        parsedInSlice++;
+        var parsed = parseFontFile(fsMod, item.path, item.code);
+        for (var j = 0; j < parsed.length; j++) {
+          var row = parsed[j];
+          var key = String(row[2] || '').toLowerCase();
+          if (key && !seenFonts[key]) {
+            seenFonts[key] = true;
+            fontRows.push(row);
+          }
+        }
+      }
+      global.setTimeout(parseNextBatch, 0);
+    }
+
+    function walkNextDir() {
+      if (!workDirs.length || fontFiles.length >= 2500) {
+        global.setTimeout(parseNextBatch, 0);
+        return;
+      }
+      var cur = workDirs.shift();
+      if (!cur || cur.depth > 4) {
+        global.setTimeout(walkNextDir, 0);
+        return;
+      }
+      var handleEntries = function (entries) {
+        if (entries && entries.length) {
+          for (var i = 0; i < entries.length && fontFiles.length < 2500; i++) {
+            var ent = entries[i];
+            var full = pathMod.join(cur.dir, ent.name);
+            if (ent.isDirectory && ent.isDirectory()) {
+              if (!/^(resources|mochaui|python|lib|xml|help|documentation|licenses)$/i.test(ent.name)) {
+                workDirs.push({ dir: full, code: cur.code, depth: cur.depth + 1 });
+              }
+            } else if (FONT_EXT.test(ent.name)) {
+              fontFiles.push({ path: full, code: cur.code });
+            }
+          }
+        }
+        global.setTimeout(walkNextDir, 0);
+      };
+      if (fsp && typeof fsp.readdir === 'function') {
+        fsp.readdir(cur.dir, { withFileTypes: true }).then(handleEntries, function () {
+          global.setTimeout(walkNextDir, 0);
+        });
+      } else {
+        try {
+          handleEntries(fsMod.readdirSync(cur.dir, { withFileTypes: true }));
+        } catch (eRd) {
+          global.setTimeout(walkNextDir, 0);
+        }
+      }
+    }
+
+    global.setTimeout(walkNextDir, 0);
   }
 
   TM.localScanner = {
     isLiveCEP: isLiveCEP,
     runScan: runScan,
+    runScanAsync: runScanAsync,
     scheduleScan: function (onComplete) {
       if (!isLiveCEP() || !getNodeRequire()) return;
       var run = function () {
-        runScan({ onComplete: onComplete });
+        runScanAsync({}, onComplete);
       };
-      // Defer heavy synchronous font/plugin disk scan until after first paint and host handshake.
+      // Defer incremental non-blocking disk scan until after first paint and host handshake.
       global.setTimeout(function () {
         if (typeof global.requestIdleCallback === 'function') {
-          global.requestIdleCallback(run, { timeout: 1200 });
+          global.requestIdleCallback(run, { timeout: 1500 });
         } else {
           run();
         }
-      }, 1500);
+      }, 1800);
     }
   };
 

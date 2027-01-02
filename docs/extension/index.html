@@ -10,27 +10,25 @@
     </head>
     <body data-host="BROWSER">
         <div class="tm-shell" id="tm-shell">
-            <!-- Top Header (38px height): Tyvani | Clip Status + Help + Settings -->
+            <!-- Top Header (36px height): Selection/Host Status + Help + Settings -->
             <header class="tm-header">
-                <div class="tm-brand">
-                    <span class="tm-brand-title">Tyvani</span>
-                </div>
-                <div class="tm-header-actions">
+                <span
+                    class="tm-conn-pill"
+                    id="tm-conn-pill"
+                    data-state="disconnected"
+                    title="Clip &amp; host status (open Settings for details)"
+                >
+                    <span class="tm-dot" id="tm-conn-dot"></span>
                     <span
-                        class="tm-conn-pill"
-                        id="tm-conn-pill"
-                        title="Clip &amp; host status (open Settings for details)"
+                        class="tm-header-status"
+                        id="tm-header-host-status"
+                        >Disconnected</span
                     >
-                        <span class="tm-dot" id="tm-conn-dot"></span>
-                        <span
-                            class="tm-header-status"
-                            id="tm-header-host-status"
-                            >Select a text clip on the timeline</span
-                        >
-                        <span class="tm-sel-sr" id="tm-sel-info"
-                            >Detecting selection...</span
-                        >
-                    </span>
+                    <span class="tm-sel-sr" id="tm-sel-info"
+                        >Detecting selection...</span
+                    >
+                </span>
+                <div class="tm-header-actions">
                     <button
                         id="tm-btn-help"
                         class="tm-icon-btn tm-help-btn"
@@ -189,8 +187,8 @@
                 </div>
             </section>
 
-            <!-- Preview Stage (clean dark canvas + always-visible transport row + drag resizer) -->
-            <section class="tm-preview-section">
+            <!-- Preview Stage (always-visible dark canvas + centered drag/toggle handle + collapsible transport row) -->
+            <section class="tm-preview-section" id="tm-preview-section">
                 <div class="tm-stage-card" id="tm-stage-card">
                     <div id="tm-stage" class="tm-stage bg-dark">
                         <span
@@ -201,7 +199,29 @@
                         >
                     </div>
                 </div>
-                <!-- Always-Visible Transport Row: Play | Replay | 24px Timeline | Time Readout -->
+                <div class="tm-preview-handle-bar" id="tm-preview-handle-bar">
+                    <div
+                        id="tm-stage-resizer"
+                        class="tm-stage-resizer"
+                        role="separator"
+                        tabindex="0"
+                        aria-orientation="horizontal"
+                        aria-valuemin="64"
+                        aria-valuemax="300"
+                        aria-valuenow="170"
+                        aria-expanded="true"
+                        aria-controls="tm-timeline-strip"
+                        aria-label="Drag to resize preview. Click or press Enter to hide playback controls."
+                        title="Drag to resize preview · Click to show/hide playback · Up/Down arrows adjust · Home resets"
+                    >
+                        <span class="tm-stage-resizer-grip" aria-hidden="true"></span>
+                        <span class="tm-resizer-label" id="tm-resizer-label" hidden>Show playback</span>
+                        <svg class="tm-resizer-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.5 7.5L6 4l3.5 3.5" />
+                        </svg>
+                    </div>
+                </div>
+                <!-- Collapsible Transport Row: Play | Replay | Timeline Scrubber | Time Readout -->
                 <div class="tm-timeline-strip tm-transport" id="tm-timeline-strip">
                     <button
                         id="tm-preview-play"
@@ -283,16 +303,6 @@
                         <div id="tm-tl-playhead" class="tm-tl-playhead" aria-hidden="true"></div>
                     </div>
                     <span id="tm-stage-time" class="tm-stage-time">0.0s</span>
-                </div>
-                <div
-                    id="tm-stage-resizer"
-                    class="tm-stage-resizer"
-                    role="separator"
-                    aria-orientation="horizontal"
-                    aria-label="Drag to adjust preview height"
-                    title="Drag to adjust preview height · Double-click to reset"
-                >
-                    <span></span>
                 </div>
             </section>
 
@@ -512,6 +522,25 @@
                             >
                                 Check for Updates
                             </button>
+                            <div class="tm-form-row">
+                                <span class="tm-label">UI Density</span>
+                                <div
+                                    class="tm-seg tm-seg-compact"
+                                    id="tm-ctrl-density"
+                                    role="group"
+                                    aria-label="Interface density"
+                                >
+                                    <button type="button" class="active" data-density="compact">Compact</button>
+                                    <button type="button" data-density="normal">Normal</button>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                class="tm-btn tm-btn-sm tm-btn-full"
+                                id="tm-btn-reset-onboarding"
+                            >
+                                Reset Onboarding
+                            </button>
                             <pre class="tm-mono-log" id="tm-diag-log">
 Diagnostics idle.</pre>
                         </div>
@@ -714,15 +743,15 @@ Diagnostics idle.</pre>
                     <ol class="tm-onboarding-steps">
                         <li>
                             <span class="tm-onboarding-num" aria-hidden="true">1</span>
-                            <span>Select a text/graphic clip on your timeline.</span>
+                            <span><strong>Select text</strong> on your timeline.</span>
                         </li>
                         <li>
                             <span class="tm-onboarding-num" aria-hidden="true">2</span>
-                            <span>Hover to preview, click to apply (In / Out / Loop).</span>
+                            <span><strong>Preview animation</strong> by clicking any preset card.</span>
                         </li>
                         <li>
                             <span class="tm-onboarding-num" aria-hidden="true">3</span>
-                            <span>Click <strong>Remove animation</strong> anytime to reset cleanly.</span>
+                            <span><strong>Apply to Clip</strong> when ready (or <strong>Remove</strong> anytime).</span>
                         </li>
                     </ol>
                     <button
@@ -757,6 +786,7 @@ Diagnostics idle.</pre>
         <script src="js/core/catalog-validator.js"></script>
         <script src="js/core/keyframe-generator.js"></script>
         <script src="js/core/capabilities.js"></script>
+        <script src="js/core/preferences.js"></script>
         <script src="js/core/host-bridge.js"></script>
         <script src="js/core/selection.js"></script>
         <script src="js/core/navigation.js"></script>
@@ -770,15 +800,20 @@ Diagnostics idle.</pre>
         <script src="js/services/diagnostics.js"></script>
         <script src="js/services/updater.js"></script>
         <script src="js/services/local-scanner.js"></script>
-        <script src="js/services/sfx-engine.js"></script>
 
-        <!-- UI Tab Views -->
+        <!-- Primary UI View -->
         <script src="js/ui/tab-animations.js"></script>
-        <script src="js/ui/tab-captions.js"></script>
-        <script src="js/ui/tab-effects.js"></script>
-        <script src="js/ui/tab-plugins.js"></script>
-        <script src="js/ui/tab-presets.js"></script>
-        <script src="js/ui/tab-sfx.js"></script>
+
+        <!-- Deferred On-Demand Modules (loaded in dependency order on first tab/SFX open) -->
+        <script id="tm-lazy-scripts" type="application/json">
+          {
+            "captions": ["js/ui/tab-captions.js"],
+            "effects": ["js/ui/tab-effects.js"],
+            "plugins": ["js/ui/tab-plugins.js"],
+            "presets": ["js/ui/tab-presets.js"],
+            "sfx": ["js/services/sfx-engine.js", "js/ui/tab-sfx.js"]
+          }
+        </script>
 
         <!-- Orchestrator -->
         <script src="js/panel.js"></script>

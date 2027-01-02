@@ -694,6 +694,18 @@ TMAE.effectHasKeys = function (group, depth) {
   return false;
 };
 
+TMAE.managedPropsByLayer = TMAE.managedPropsByLayer || {};
+
+TMAE.layerKey = function (layer) {
+  if (!layer) { return ""; }
+  try {
+    if (layer.id !== undefined && layer.id !== null) { return "id:" + String(layer.id); }
+  } catch (eLid) {}
+  var idx = "";
+  try { idx = String(layer.index || ""); } catch (eLi) {}
+  return String(layer.name || "layer") + "@" + idx;
+};
+
 TMAE.clearManagedEffects = function (layer, skipMap, removeKeyed) {
   var removed = 0;
   if (!layer) {
@@ -2443,6 +2455,21 @@ TMAE.applyPlanToLayer = function (layer, plan, mode) {
           partialNotices.push("Could not create background typography layer: " + String(eBgAdd));
         }
       }
+    }
+
+    var lKey = TMAE.layerKey(layer);
+    if (lKey) {
+      var prevAeM = (mode === "replace" || !TMAE.managedPropsByLayer[lKey]) ? {} : TMAE.managedPropsByLayer[lKey];
+      var nextAeM = {};
+      var amk;
+      for (amk in prevAeM) {
+        if (prevAeM.hasOwnProperty(amk)) { nextAeM[amk] = prevAeM[amk]; }
+      }
+      if (transformPosNeeded && posProp) { nextAeM["ADBE Position"] = restPos; }
+      if (hasScale && scaleProp && !skipLayerTransformBecauseAnimator) { nextAeM["ADBE Scale"] = restScale; }
+      if (hasRot && rotProp && !skipLayerTransformBecauseAnimator) { nextAeM["ADBE Rotate Z"] = restRot; }
+      if (hasOpacity && opProp && !skipLayerTransformBecauseAnimator) { nextAeM["ADBE Opacity"] = restOp; }
+      TMAE.managedPropsByLayer[lKey] = nextAeM;
     }
 
     return {
@@ -4548,7 +4575,8 @@ function tmAEClearAnimation() {
         if (!layer) {
           continue;
         }
-        fxRemoved += TMAE.clearManagedEffects(layer, {}, true);
+        // Remove only TM_-prefixed Tyvani-owned effects; never delete unrelated user-keyframed effects
+        fxRemoved += TMAE.clearManagedEffects(layer, {}, false);
         var amRes = TMAE.clearManagedAnimatorsAndMasks(layer, false, false);
         animsRemoved += amRes.animatorsRemoved;
         masksRemoved += amRes.masksRemoved;
@@ -4570,16 +4598,35 @@ function tmAEClearAnimation() {
           tg = layer.property("ADBE Transform Group");
         } catch (eTg) {}
         if (tg) {
+          var lKeyClr = TMAE.layerKey(layer);
+          var aeManaged = lKeyClr ? TMAE.managedPropsByLayer[lKeyClr] : null;
+          var hasAeManaged = false;
+          if (aeManaged) {
+            var amck;
+            for (amck in aeManaged) {
+              if (aeManaged.hasOwnProperty(amck)) { hasAeManaged = true; break; }
+            }
+          }
           var restScale = layer.threeDLayer ? [100, 100, 100] : [100, 100];
-          var specs = [
-            { mn: "ADBE Position", reset: null },
-            { mn: "ADBE Anchor Point", reset: null },
-            { mn: "ADBE Scale", reset: restScale },
-            { mn: "ADBE Rotate Z", reset: 0 },
-            { mn: "ADBE Opacity", reset: 100 }
-          ];
+          var specs = hasAeManaged
+            ? [
+                { mn: "ADBE Position", reset: aeManaged["ADBE Position"] },
+                { mn: "ADBE Scale", reset: aeManaged["ADBE Scale"] },
+                { mn: "ADBE Rotate Z", reset: aeManaged["ADBE Rotate Z"] },
+                { mn: "ADBE Opacity", reset: aeManaged["ADBE Opacity"] }
+              ]
+            : [
+                { mn: "ADBE Position", reset: null },
+                { mn: "ADBE Anchor Point", reset: null },
+                { mn: "ADBE Scale", reset: restScale },
+                { mn: "ADBE Rotate Z", reset: 0 },
+                { mn: "ADBE Opacity", reset: 100 }
+              ];
           for (var si = 0; si < specs.length; si++) {
             var sp = specs[si];
+            if (hasAeManaged && !aeManaged.hasOwnProperty(sp.mn)) {
+              continue;
+            }
             var pr = null;
             try {
               pr = tg.property(sp.mn);
@@ -4592,7 +4639,7 @@ function tmAEClearAnimation() {
               hadKeys = !!(pr.numKeys && pr.numKeys > 0);
             } catch (eHk) {}
             if (hadKeys) {
-              var restVal = sp.reset;
+              var restVal = sp.reset !== undefined ? sp.reset : null;
               if (restVal === null) {
                 try {
                   restVal =
@@ -4615,6 +4662,9 @@ function tmAEClearAnimation() {
               }
               propsCleared++;
             }
+          }
+          if (lKeyClr && aeManaged) {
+            delete TMAE.managedPropsByLayer[lKeyClr];
           }
         }
         layersDone++;
