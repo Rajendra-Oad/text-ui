@@ -3862,7 +3862,6 @@
     var galleryMarkup = "";
     if (part !== "inspector") {
       galleryMarkup =
-        '<div id="tm-gallery-view" class="tm-gallery-view">' +
         '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
         '    <div class="tm-dd-wrap tm-dd-phase" id="tm-phase-wrap">' +
         '      <label class="tm-dd-ext-label" for="tm-phase-trigger">Phase</label>' +
@@ -3903,6 +3902,7 @@
         "      </select>" +
         "    </div>" +
         "  </div>" +
+        '<div id="tm-gallery-view" class="tm-gallery-view">' +
         '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
         '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
         '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
