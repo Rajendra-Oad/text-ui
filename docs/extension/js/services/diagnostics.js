@@ -234,12 +234,19 @@
     setOpen: function (open) {
       var drawer = el('tm-diag-drawer');
       var animTab = el('tab-animations');
+      var capTab = el('tab-captions');
+      var preTab = el('tab-presets');
       var gearBtn = el('tm-btn-settings');
       var shell = el('tm-shell');
       var ws = el('tm-workspace');
       if (!drawer) return;
+      var activeTop = (TM.nav && typeof TM.nav.getActiveTopTab === 'function')
+        ? TM.nav.getActiveTopTab()
+        : 'animations';
       drawer.hidden = !open;
-      if (animTab) animTab.hidden = !!open;
+      if (animTab) animTab.hidden = !!open || activeTop !== 'animations';
+      if (capTab) capTab.hidden = !!open || activeTop !== 'captions';
+      if (preTab) preTab.hidden = !!open || activeTop !== 'presets';
       if (shell && shell.classList) shell.classList.toggle('is-settings-open', !!open);
       if (gearBtn && gearBtn.classList) gearBtn.classList.toggle('active', !!open);
       if (ws) ws.scrollTop = 0;

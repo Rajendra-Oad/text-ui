@@ -389,16 +389,40 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     padding: 0 10px;
 }
 
-/* Full-Panel Settings Mode (opened via ... top-right button) */
+/* Top-Level View Switcher (Animate | Captions | Presets) */
+.tm-nav.tm-top-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    margin: var(--space-1) var(--pad-x) 0;
+    background: var(--bg-track);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    flex: 0 0 auto;
+}
+
+/* Full-Panel Settings Mode (opened via gear top-right button) */
+.tm-shell.is-settings-open .tm-top-nav,
 .tm-shell.is-settings-open .tm-preview-section,
 .tm-shell.is-settings-open .tm-text-input-section,
-.tm-shell.is-settings-open .tm-footer {
+.tm-shell.is-settings-open .tm-footer,
+.tm-shell.is-top-captions .tm-preview-section,
+.tm-shell.is-top-captions .tm-text-input-section,
+.tm-shell.is-top-captions .tm-footer,
+.tm-shell.is-top-presets .tm-preview-section,
+.tm-shell.is-top-presets .tm-text-input-section,
+.tm-shell.is-top-presets .tm-footer {
     display: none;
 }
-.tm-shell.is-settings-open .tm-workspace {
+.tm-shell.is-settings-open .tm-workspace,
+.tm-shell.is-top-captions .tm-workspace,
+.tm-shell.is-top-presets .tm-workspace {
     padding: var(--space-3) var(--pad-x) var(--space-4);
 }
-.tm-shell.is-settings-open .tm-toast {
+.tm-shell.is-settings-open .tm-toast,
+.tm-shell.is-top-captions .tm-toast,
+.tm-shell.is-top-presets .tm-toast {
     bottom: 12px;
 }
 
@@ -3269,7 +3293,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 
 .tm-nav.tm-settings-nav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
     padding: 2px;
     background: var(--bg-track);
@@ -4401,7 +4425,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         padding: 0 18px 0 6px;
     }
     .tm-nav.tm-settings-nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .tm-label {
         flex: 0 0 64px;
