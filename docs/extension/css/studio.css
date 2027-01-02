@@ -70,7 +70,7 @@
     --font-subtitle: 11px;
     --font-body: 11px;
     --font-label: 11px;
-    --font-caption: 10.5px;
+    --font-caption: 11px;
 
     /* Consistent Spacing Scale (Compact desktop default: 6-8px panel padding, 24px controls) */
     --space-1: 4px;
@@ -389,16 +389,40 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     padding: 0 10px;
 }
 
-/* Full-Panel Settings Mode (opened via ... top-right button) */
+/* Top-Level View Switcher (Animate | Captions | Presets) */
+.tm-nav.tm-top-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    margin: var(--space-1) var(--pad-x) 0;
+    background: var(--bg-track);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    flex: 0 0 auto;
+}
+
+/* Full-Panel Settings Mode (opened via gear top-right button) */
+.tm-shell.is-settings-open .tm-top-nav,
 .tm-shell.is-settings-open .tm-preview-section,
 .tm-shell.is-settings-open .tm-text-input-section,
-.tm-shell.is-settings-open .tm-footer {
+.tm-shell.is-settings-open .tm-footer,
+.tm-shell.is-top-captions .tm-preview-section,
+.tm-shell.is-top-captions .tm-text-input-section,
+.tm-shell.is-top-captions .tm-footer,
+.tm-shell.is-top-presets .tm-preview-section,
+.tm-shell.is-top-presets .tm-text-input-section,
+.tm-shell.is-top-presets .tm-footer {
     display: none;
 }
-.tm-shell.is-settings-open .tm-workspace {
+.tm-shell.is-settings-open .tm-workspace,
+.tm-shell.is-top-captions .tm-workspace,
+.tm-shell.is-top-presets .tm-workspace {
     padding: var(--space-3) var(--pad-x) var(--space-4);
 }
-.tm-shell.is-settings-open .tm-toast {
+.tm-shell.is-settings-open .tm-toast,
+.tm-shell.is-top-captions .tm-toast,
+.tm-shell.is-top-presets .tm-toast {
     bottom: 12px;
 }
 
@@ -833,7 +857,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-stage-time {
     flex: 0 0 4.5ch;
     text-align: right;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
@@ -917,7 +941,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     background: var(--accent);
 }
 .tm-resizer-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
@@ -1158,7 +1182,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     min-width: 48px;
 }
 .tm-dd-ext-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1;
     color: var(--text-muted);
@@ -1862,7 +1886,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: 2px 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.1;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -1886,7 +1910,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     padding: 2px 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.1;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -2102,7 +2126,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 .tm-cust-tabs button:hover:not(.active) {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    background: transparent;
 }
 .tm-cust-tabs button:active {
     transform: translateY(0.5px);
@@ -3311,7 +3335,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 
 .tm-nav.tm-settings-nav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
     padding: 2px;
     background: var(--bg-track);
@@ -4443,7 +4467,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
         padding: 0 18px 0 6px;
     }
     .tm-nav.tm-settings-nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .tm-label {
         flex: 0 0 64px;
@@ -4839,7 +4863,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -5243,7 +5267,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     border-radius: 4px;
     background: var(--accent-surface);
     color: var(--accent);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
@@ -5365,6 +5389,142 @@ body[data-density="normal"] .tm-onboarding-card {
 body[data-density="normal"] .tm-onboarding-btn {
     height: 30px;
     font-size: 12px;
+}
+
+/* Task 7: Two-column layout at >= 720px when Edit is open (keeps gallery clickable alongside inspector) */
+@media (min-width: 720px) {
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+        column-gap: 10px;
+        row-gap: 0;
+        align-items: stretch;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-header {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-top-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-bottom: var(--space-1);
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-text-input-section {
+        grid-column: 1;
+        grid-row: 3;
+        padding-right: 0;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-preview-section {
+        grid-column: 1;
+        grid-row: 4;
+        padding-right: 0;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-workspace,
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tab-animations {
+        display: contents;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-gallery-view[hidden] {
+        display: flex !important;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-gallery-view {
+        grid-column: 1;
+        grid-row: 5;
+        min-height: 0;
+        padding: var(--space-2) 0 0 var(--pad-x);
+        overflow: hidden;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-compact-toolbar {
+        grid-column: 2;
+        grid-row: 3;
+        padding: 2px var(--pad-x) 0 10px;
+        border-left: 1px solid var(--border-subtle);
+        align-self: stretch;
+        align-items: center;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) auto;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-customize-view {
+        grid-column: 2;
+        grid-row: 4 / 6;
+        min-height: 0;
+        padding: var(--space-1) var(--pad-x) 0 10px;
+        border-left: 1px solid var(--border-subtle);
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-footer {
+        grid-column: 1 / -1;
+        grid-row: 6;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) .tm-card-grid {
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-stage {
+        max-height: 220px;
+    }
+}
+
+/* Task 8: WCAG 2.2 (2.5.8) minimum 24x24px interactive hit targets */
+.tm-icon-btn,
+.tm-stage-circle-btn,
+.tm-card-fav,
+.tm-card-del,
+.tm-pos-dot,
+#tm-btn-brand-delete {
+    min-width: 24px;
+    min-height: 24px;
+}
+.tm-card-fav,
+.tm-card-del {
+    width: 24px;
+    height: 24px;
+}
+.tm-dd-trigger,
+.tm-dark-select,
+.tm-cat-select,
+.tm-customize-btn,
+.tm-clip-pull-btn,
+.tm-cust-tabs button,
+.tm-btn,
+.tm-btn-sm,
+.tm-bg-dot,
+.tm-seg button,
+.tm-order-seg button,
+.tm-kf-interp-seg button,
+.tm-toggle-card-trigger,
+.tm-sfx-chip,
+.tm-cat-pill,
+.tm-toggle-pill,
+.tm-tab-btn,
+.tm-dir-seg button,
+.tm-ul-mode-seg button,
+.tm-align-seg button {
+    min-height: 24px;
+}
+.tm-bar-track-wrap {
+    overflow: visible;
+}
+.tm-bar-range {
+    top: -3px;
+    bottom: -3px;
+    height: calc(100% + 6px);
+}
+#tm-stage-resizer,
+#tm-footer-toggle {
+    position: relative;
+}
+#tm-stage-resizer::after,
+#tm-footer-toggle::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 24px;
+    transform: translateY(-50%);
+}
+.tm-sfx-check {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
 }
 
 /* Touch-friendly sizing for phone / tablet web demos */

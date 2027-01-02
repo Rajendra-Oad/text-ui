@@ -318,7 +318,7 @@ try {
   var cssSrc = readText('extension/css/studio.css');
   assert(/--ctrl-h:\s*24px;/.test(cssSrc), 'Default compact --ctrl-h must be 24px');
   assert(/--font-body:\s*11px;/.test(cssSrc), 'Default compact --font-body must be 11px');
-  assert(/--font-caption:\s*10\.5px;/.test(cssSrc), 'Default compact --font-caption must be 10.5px');
+  assert(/--font-caption:\s*11px;/.test(cssSrc), 'Default compact --font-caption must be 11px');
   assert(/--pad-x:\s*8px;/.test(cssSrc), 'Default compact --pad-x must be 8px');
   assert(/--font-display:\s*clamp\(22px,\s*5\.8vw,\s*28px\);/.test(cssSrc), 'Animated preview --font-display must remain untouched');
   assert(/\.tm-header\s*\{[\s\S]*?height:\s*30px;/.test(cssSrc), 'Compact desktop header must be 30px high');

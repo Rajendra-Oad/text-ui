@@ -247,6 +247,9 @@
     "tm-ctrl-stagger": function (v) {
       return Number(Number(v).toFixed(3)) + " s";
     },
+    "tm-ctrl-clip-stagger": function (v) {
+      return Number(Number(v).toFixed(2)) + " s";
+    },
     "tm-ctrl-font-size": function (v) {
       return Math.round(Number(v)) + " px";
     },
@@ -932,6 +935,7 @@
   var isApplying = false;
   var progressiveRenderEnabled = false;
   var renderBatchToken = 0;
+  var pendingFocusPresetId = null;
   var renderBatchRaf = null;
   var lastSyncedSampleText = null;
   var GALLERY_FIRST_BATCH = 16;
@@ -2143,20 +2147,22 @@
 
     var visMap = {
       "tm-row-dur":
+        state.phase !== "in-out" &&
         preset.proceduralMode !== "typewriter" &&
         preset.proceduralMode !== "reverse-typewriter",
+      "tm-row-in-dur": state.phase === "in-out",
+      "tm-row-out-dur": state.phase === "in-out",
       "tm-row-delay": state.phase !== "loop",
       "tm-row-hold-dur": state.phase === "in-out",
       "tm-row-out-ease": state.phase === "out" || state.phase === "in-out",
-      "tm-row-speed": true,
-      "tm-row-stagger": true,
+      "tm-row-stagger": normScope !== "full",
       "tm-row-bounce": showBounceStiff,
       "tm-row-stiffness": showBounceStiff,
       "tm-caption-box-section": showBoxCap,
       "tm-row-box-color": showBoxCap,
       "tm-row-box-padding": showBoxCap,
       "tm-row-box-roundness": showBoxCap,
-      "tm-row-order": !!has.order || isGranular,
+      "tm-row-order": normScope !== "full" && (!!has.order || isGranular),
       "tm-row-typing":
         !!has.typingSpeed ||
         preset.proceduralMode === "typewriter" ||
@@ -2979,7 +2985,7 @@
 
       var card = document.createElement("div");
       card.setAttribute("role", "button");
-      card.setAttribute("tabindex", "0");
+      card.setAttribute("tabindex", isActive ? "0" : "-1");
       var isUnavail = hostId !== "BROWSER" && !cap.executable;
       card.className =
         "tm-anim-card" +
@@ -3067,6 +3073,7 @@
         delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "tm-card-del";
+        delBtn.setAttribute("tabindex", "-1");
         delBtn.title = "Delete saved preset";
         delBtn.setAttribute("aria-label", "Delete saved preset " + p.name);
         delBtn.innerHTML = "&times;";
@@ -3076,6 +3083,7 @@
       var favBtn = document.createElement("button");
       favBtn.type = "button";
       favBtn.className = "tm-card-fav" + (isFav ? " active" : "");
+      favBtn.setAttribute("tabindex", "-1");
       favBtn.title = isFav ? "Remove from Favorites" : "Add to Favorites";
       favBtn.setAttribute("aria-label", "Favorite " + p.name);
       favBtn.setAttribute("aria-pressed", isFav ? "true" : "false");
@@ -3137,7 +3145,20 @@
         });
         cardEl.addEventListener("keydown", function (ev) {
           if (ev.target !== cardEl) return;
+          var tgTag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : "";
+          if (tgTag === "INPUT" || tgTag === "TEXTAREA" || tgTag === "SELECT" || (ev.target && ev.target.isContentEditable)) return;
           var key = ev.key;
+          if ((key === "f" || key === "F") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+            ev.preventDefault();
+            var fgEl = document.getElementById("tm-anim-grid");
+            var fPrevTop = fgEl && typeof fgEl.scrollTop === "number" ? fgEl.scrollTop : 0;
+            var fId = preset.id;
+            TM.presets.toggleFavorite(fId);
+            pendingFocusPresetId = fId;
+            renderCards();
+            if (fgEl && typeof fgEl.scrollTop === "number") fgEl.scrollTop = fPrevTop;
+            return;
+          }
           if (key === "Enter") {
             ev.preventDefault();
             if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
@@ -3201,6 +3222,9 @@
             else if (key === "End") nextIdx = cards.length - 1;
             var targetCard = cards[nextIdx];
             if (targetCard && targetCard !== cardEl) {
+              for (var ti = 0; ti < cards.length; ti++) {
+                cards[ti].setAttribute("tabindex", cards[ti] === targetCard ? "0" : "-1");
+              }
               if (typeof targetCard.focus === "function") targetCard.focus();
               var nextPreset = findPreset(targetCard.getAttribute("data-id"));
               if (nextPreset) {
@@ -3254,13 +3278,46 @@
       return;
     }
 
+    function applyRovingTabAndPendingFocus() {
+      if (!grid || !grid.children) return;
+      var gCards = [];
+      var activeC = null;
+      var zeroC = null;
+      var focusC = null;
+      for (var gi = 0; gi < grid.children.length; gi++) {
+        var gc = grid.children[gi];
+        var gid = gc && gc.getAttribute ? gc.getAttribute("data-id") : null;
+        if (!gid) continue;
+        gCards.push(gc);
+        var isCardActive = (gc.classList && typeof gc.classList.contains === "function")
+          ? gc.classList.contains("active")
+          : /(?:^|\s)active(?:\s|$)/.test(gc.className || "");
+        if (isCardActive) activeC = gc;
+        if (gc.getAttribute("tabindex") === "0") zeroC = gc;
+        if (pendingFocusPresetId && gid === pendingFocusPresetId) focusC = gc;
+      }
+      if (!gCards.length) return;
+      var tabStop = focusC || activeC || zeroC || gCards[0];
+      for (var gj = 0; gj < gCards.length; gj++) {
+        gCards[gj].setAttribute("tabindex", gCards[gj] === tabStop ? "0" : "-1");
+      }
+      if (focusC) {
+        pendingFocusPresetId = null;
+        if (typeof focusC.focus === "function") {
+          try { focusC.focus(); } catch (eFf) {}
+        }
+      }
+    }
+
     if (progressiveRenderEnabled && matched.length > GALLERY_FIRST_BATCH) {
       appendBatch(GALLERY_FIRST_BATCH);
+      applyRovingTabAndPendingFocus();
       animPerfMark("tm:gallery-first-batch");
       var pumpRemaining = function () {
         renderBatchRaf = null;
         if (myToken !== renderBatchToken) return;
         appendBatch(GALLERY_CHUNK_SIZE);
+        applyRovingTabAndPendingFocus();
         if (cursor < matched.length) {
           if (typeof global.requestAnimationFrame === "function") {
             renderBatchRaf = global.requestAnimationFrame(pumpRemaining);
@@ -3278,6 +3335,7 @@
       }
     } else {
       appendBatch(matched.length);
+      applyRovingTabAndPendingFocus();
       animPerfMark("tm:gallery-first-batch");
       animPerfMark("tm:gallery-complete");
     }
@@ -3297,8 +3355,20 @@
         card.getAttribute("data-id") === preset.id
       );
       if (card.classList) card.classList.toggle("active", match);
+      if (card && card.setAttribute && card.getAttribute && card.getAttribute("data-id")) {
+        card.setAttribute("tabindex", match ? "0" : "-1");
+      }
       if (match) {
         found = true;
+      }
+    }
+    if (!found) {
+      for (var k = 0; k < grid.children.length; k++) {
+        var first = grid.children[k];
+        if (first && first.getAttribute && first.getAttribute("data-id")) {
+          first.setAttribute("tabindex", "0");
+          break;
+        }
       }
     }
     return found;
@@ -4060,7 +4130,6 @@
     var galleryMarkup = "";
     if (part !== "inspector") {
       galleryMarkup =
-        '<div id="tm-gallery-view" class="tm-gallery-view">' +
         '  <div class="tm-compact-toolbar" id="tm-compact-toolbar">' +
         '    <div class="tm-dd-wrap tm-dd-phase" id="tm-phase-wrap">' +
         '      <label class="tm-dd-ext-label" for="tm-phase-trigger">Phase</label>' +
@@ -4101,6 +4170,7 @@
         "      </select>" +
         "    </div>" +
         "  </div>" +
+        '<div id="tm-gallery-view" class="tm-gallery-view">' +
         '  <div class="tm-filter-customize-row" id="tm-filter-row">' +
         '    <div class="tm-inline-search-box" id="tm-inline-search-box">' +
         '      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -4600,8 +4670,26 @@
         Math.min(3.0, state.duration),
       ) +
       barSliderRow(
+        "tm-row-in-dur",
+        "In duration",
+        "tm-ctrl-in-dur",
+        0.1,
+        3.0,
+        0.05,
+        Math.min(3.0, state.inDuration),
+      ) +
+      barSliderRow(
+        "tm-row-out-dur",
+        "Out duration",
+        "tm-ctrl-out-dur",
+        0.1,
+        3.0,
+        0.05,
+        Math.min(3.0, state.outDuration),
+      ) +
+      barSliderRow(
         "tm-row-delay",
-        "Start After",
+        "Start delay",
         "tm-ctrl-delay",
         0,
         5.0,
@@ -4634,6 +4722,8 @@
       ) +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details" id="tm-group-order-stagger" open><summary class="tm-group-summary"><span>Order and stagger</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <div class="tm-group-label">KEYFRAMES</div>' +
       '  <div class="tm-settings-card" id="tm-keyframes-card">' +
       '    <div class="tm-bar-row" id="tm-row-kf-interp">' +
@@ -4689,7 +4779,7 @@
       ) +
       barSliderRow(
         "tm-row-clip-stagger",
-        "Clip Delay",
+        "Between clips",
         "tm-ctrl-clip-stagger",
         0,
         1.0,
@@ -4708,6 +4798,29 @@
       "    </div>" +
       "  </div>" +
       "  </div></details>" +
+      '  <details class="tm-group-details" id="tm-group-advanced"><summary class="tm-group-summary"><span>Advanced</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
+      '  <div class="tm-settings-card" id="tm-keyframes-card">' +
+      '    <div class="tm-order-wrap">' +
+      '      <span class="tm-order-title">Interpolation</span>' +
+      '      <div class="tm-kf-interp-seg" id="tm-kf-interp-seg" role="group" aria-label="Keyframe Interpolation">' +
+      '        <button type="button" class="active" data-interp="autoBezier">Auto Bezier</button>' +
+      '        <button type="button" data-interp="hold">Hold</button>' +
+      '        <button type="button" data-interp="linear">Linear</button>' +
+      '        <button type="button" data-interp="continuous">Continuous</button>' +
+      "      </div>" +
+      "    </div>" +
+      barSliderRow(
+        "tm-row-kf-ease",
+        "Ease Pull",
+        "tm-ctrl-kf-ease",
+        0,
+        100,
+        1,
+        state.kfEase,
+      ) +
+      "  </div>" +
+      "  </div></details>" +
+      '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><span class="tm-group-chevron" aria-hidden="true">&#9656;</span></summary><div class="tm-group-body">' +
       '  <details class="tm-group-details"><summary class="tm-group-summary"><span>Extra effects</span><svg class="tm-group-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary><div class="tm-group-body">' +
       '  <div class="tm-toggle-card" id="tm-wiggle-card">' +
       '    <div class="tm-toggle-card-hd">' +

@@ -424,7 +424,8 @@ vm.createContext(ctx);
 assert.strictEqual(idMap["tm-selected-title"].textContent, "Soft Blur");
 assert.strictEqual(idMap["tm-ctrl-dur-readout"].value, "0.65 s");
 assert.strictEqual(idMap["tm-ctrl-stagger-readout"].value, "0.035 s");
-assert.strictEqual(idMap["tm-ctrl-speed-readout"].value, "1x");
+assert.strictEqual(!!idMap["tm-speed-trigger"], true);
+assert.strictEqual(idMap["tm-ctrl-speed-readout"], undefined);
 assert.strictEqual(idMap["tm-ctrl-blur-readout"].value, "20");
 assert.strictEqual(idMap["tm-ctrl-ease"].value, "expoOut");
 

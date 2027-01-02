@@ -1250,7 +1250,7 @@
           TM.ui.animations.buildAELayer();
         } else if (TM.host.getHostId() !== "PPRO") {
           showToast(
-            "Create builds new animated text layers in After Effects (or open Settings > Presets for MOGRTs).",
+            "Create builds new animated text layers in After Effects (or open Presets for MOGRTs).",
             false,
           );
         }

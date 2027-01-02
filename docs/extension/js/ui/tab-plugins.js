@@ -131,13 +131,22 @@
       box.appendChild(card);
     }
 
+    var inspEl = document.getElementById('tm-plugin-inspector');
+    var noteEl = document.getElementById('tm-plugins-rt-note');
+    var extsAll = inv.extensions || [];
+    var allEmpty = groups.length === 0 && extsAll.length === 0;
+    if (noteEl) noteEl.hidden = allEmpty;
+    if (inspEl) inspEl.hidden = !state.selectedPlugin && allEmpty;
     if (shown === 0) {
-      box.innerHTML = '<div class="tm-empty">No discovered plugins match your filter.</div>';
+      box.innerHTML = allEmpty
+        ? '<div class="tm-empty">No plugins or extensions found yet. Open inside Premiere Pro or After Effects and click Refresh to scan.</div>'
+        : '<div class="tm-empty">No discovered plugins match your filter.</div>';
     }
   }
 
   function renderExtensionsList() {
     var box = document.getElementById('tm-ext-tools-list');
+    var grpEl = document.getElementById('tm-ext-tools-group');
     if (!box) return;
     var inv = global.TM_INVENTORY || {};
     var exts = inv.extensions || [];
@@ -148,9 +157,10 @@
 
     box.innerHTML = '';
     if (!filtered.length) {
-      box.innerHTML = '<div class="tm-empty">No matching CEP extensions or scripts.</div>';
+      if (grpEl) grpEl.hidden = true;
       return;
     }
+    if (grpEl) grpEl.hidden = false;
 
     for (var i = 0; i < filtered.length; i++) {
       var ex = filtered[i];
@@ -200,14 +210,14 @@
         '<div class="tm-filter-pills" id="tm-plug-filters">' +
         '  <button type="button" class="tm-toggle-pill active" data-st="all">All (' + grpCount + ')</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Detected on Disk">Detected on Disk</button>' +
-        '  <button type="button" class="tm-toggle-pill" data-st="Verification Required">Verify Req</button>' +
+        '  <button type="button" class="tm-toggle-pill" data-st="Verification Required">Needs check</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Manual Application Required">Manual</button>' +
         '  <button type="button" class="tm-toggle-pill" data-st="Unsupported">Unsupported</button>' +
         '</div>' +
         '<div class="tm-note-wrap" id="tm-plugins-rt-note" title="Technical binary details are under Status &gt; Developer tools.">Cached disk scan. Use Refresh in the header inside an Adobe host to verify live loading.</div>' +
         '<div id="tm-plugins-groups"></div>' +
         '<div class="tm-panel-box" id="tm-plugin-inspector"></div>' +
-        '<div class="tm-tree-group open">' +
+        '<div class="tm-tree-group open" id="tm-ext-tools-group">' +
         '  <div class="tm-tree-folder" style="cursor:default"><span class="tm-tree-title">Installed Extensions &amp; Scripts</span><span class="tm-count-badge">' + extCount + '</span></div>' +
         '  <div class="tm-tree-children" id="tm-ext-tools-list" style="max-height:280px;overflow-y:auto"></div>' +
         '</div>';

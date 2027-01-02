@@ -42,7 +42,7 @@
                         id="tm-btn-settings"
                         class="tm-icon-btn tm-more-btn"
                         type="button"
-                        title="Settings, Status, Captions, Effects, Plugins &amp; Presets"
+                        title="Settings, Status, Effects &amp; Plugins"
                         aria-label="Settings"
                     >
                         <svg
@@ -144,6 +144,45 @@
                     </button>
                 </div>
             </aside>
+
+            <!-- Top-Level View Switcher: Animate | Captions | Presets -->
+            <nav
+                class="tm-nav tm-top-nav"
+                id="tm-top-nav"
+                role="tablist"
+                aria-label="Main views"
+            >
+                <button
+                    type="button"
+                    class="tm-tab-btn active"
+                    id="tm-top-tab-animations"
+                    data-tab="animations"
+                    role="tab"
+                    aria-selected="true"
+                >
+                    Animate
+                </button>
+                <button
+                    type="button"
+                    class="tm-tab-btn"
+                    id="tm-top-tab-captions"
+                    data-tab="captions"
+                    role="tab"
+                    aria-selected="false"
+                >
+                    Captions
+                </button>
+                <button
+                    type="button"
+                    class="tm-tab-btn"
+                    id="tm-top-tab-presets"
+                    data-tab="presets"
+                    role="tab"
+                    aria-selected="false"
+                >
+                    Presets
+                </button>
+            </nav>
 
             <!-- Text Input Row ABOVE Preview with Embedded Clip Pull Button -->
             <section class="tm-text-input-section">
@@ -313,6 +352,8 @@
                     id="tab-animations"
                     class="tm-animations-root"
                 ></section>
+                <section id="tab-captions" hidden></section>
+                <section id="tab-presets" hidden></section>
 
                 <!-- Settings, Host Tools, Effects, Plugins & Presets Sheet (toggled via ... button) -->
                 <section class="tm-settings-sheet" id="tm-diag-drawer" hidden>
@@ -358,15 +399,6 @@
                         <button
                             type="button"
                             class="tm-tab-btn"
-                            data-tab="captions"
-                            role="tab"
-                            aria-selected="false"
-                        >
-                            Captions
-                        </button>
-                        <button
-                            type="button"
-                            class="tm-tab-btn"
                             data-tab="effects"
                             role="tab"
                             aria-selected="false"
@@ -381,15 +413,6 @@
                             aria-selected="false"
                         >
                             Plugins
-                        </button>
-                        <button
-                            type="button"
-                            class="tm-tab-btn"
-                            data-tab="presets"
-                            role="tab"
-                            aria-selected="false"
-                        >
-                            Presets
                         </button>
                     </nav>
 
@@ -438,7 +461,7 @@
                                 <div
                                     class="tm-seg tm-seg-compact"
                                     id="tm-stack-mode"
-                                    title="Application mode: Replace Tyvani, Add compatible, or Replace touched properties"
+                                    title="Replace: clear all animation keys · Add: layer alongside existing · Used only: replace only the properties this preset uses"
                                 >
                                     <button
                                         type="button"
@@ -453,8 +476,9 @@
                                     <button
                                         type="button"
                                         data-mode="replace_props"
+                                        title="Replace only the properties this preset animates; keep other properties untouched"
                                     >
-                                        Props
+                                        Used only
                                     </button>
                                 </div>
                             </div>
@@ -679,10 +703,8 @@ Diagnostics idle.</pre>
                         </details>
                     </section>
 
-                    <section id="tab-captions" hidden></section>
                     <section id="tab-effects" hidden></section>
                     <section id="tab-plugins" hidden></section>
-                    <section id="tab-presets" hidden></section>
                 </section>
             </main>
 

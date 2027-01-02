@@ -348,12 +348,12 @@
         (state.chunkMode !== 'cue' && state.wordsPerChunk === 1 ? 'active' : '') +
         '" aria-pressed="' +
         (state.chunkMode !== 'cue' && state.wordsPerChunk === 1 ? 'true' : 'false') +
-        '">1w</button>' +
+        '">1 word</button>' +
         '      <button type="button" data-chunk="2" class="' +
         (state.chunkMode !== 'cue' && state.wordsPerChunk === 2 ? 'active' : '') +
         '" aria-pressed="' +
         (state.chunkMode !== 'cue' && state.wordsPerChunk === 2 ? 'true' : 'false') +
-        '">2w</button>' +
+        '">2 words</button>' +
         '    </div>' +
         '  </div>' +
         '  <div class="tm-form-row tm-cap-ctrl-row">' +

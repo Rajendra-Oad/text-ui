@@ -166,7 +166,7 @@
           String(it.category || '').toLowerCase().indexOf(q) === -1) continue;
         filtered.push(it);
       }
-      if (q && filtered.length === 0) continue;
+      if (filtered.length === 0) continue;
       folders.push({ name: catName, items: filtered });
     }
     return folders;
@@ -185,7 +185,52 @@
     var folders = buildFolderModel();
     treeEl.innerHTML = '';
 
+    var inspEl = document.getElementById('tm-effects-inspector');
+    if (inspEl) inspEl.hidden = !state.selectedItem && folders.length === 0;
     var q = state.query.trim();
+    if (folders.length === 0) {
+      var emptyWrap = document.createElement('div');
+      emptyWrap.className = 'tm-empty';
+      emptyWrap.id = 'tm-effects-empty';
+      var emptyMsg = document.createElement('div');
+      emptyMsg.style.marginBottom = '8px';
+      emptyMsg.textContent = q
+        ? ('No effects match "' + q + '".')
+        : 'No effects found yet. Scanning installed effects requires Premiere Pro or After Effects.';
+      emptyWrap.appendChild(emptyMsg);
+      if (q) {
+        var clrBtn = document.createElement('button');
+        clrBtn.type = 'button';
+        clrBtn.className = 'tm-btn tm-btn-sm';
+        clrBtn.textContent = 'Clear search';
+        clrBtn.addEventListener('click', function () {
+          state.query = '';
+          var si = document.getElementById('tm-effects-search');
+          if (si) si.value = '';
+          renderTree();
+        });
+        emptyWrap.appendChild(clrBtn);
+      } else {
+        var refBtn = document.createElement('button');
+        refBtn.type = 'button';
+        refBtn.className = 'tm-btn tm-btn-sm';
+        refBtn.id = 'tm-effects-refresh-btn';
+        refBtn.textContent = 'Refresh';
+        refBtn.addEventListener('click', function () {
+          var hdrRef = document.getElementById('tm-btn-refresh');
+          if (hdrRef && typeof hdrRef.click === 'function') {
+            hdrRef.click();
+          } else if (TM.pluginDiscovery && typeof TM.pluginDiscovery.refresh === 'function') {
+            TM.pluginDiscovery.refresh(TM.host, { reloadDisk: true }, function () { renderTree(); });
+          } else {
+            renderTree();
+          }
+        });
+        emptyWrap.appendChild(refBtn);
+      }
+      treeEl.appendChild(emptyWrap);
+      return;
+    }
     for (var i = 0; i < folders.length; i++) {
       (function (folder) {
         var isOpen = !!q || !!state.expanded[folder.name];
@@ -254,7 +299,7 @@
                 badge.className = 'tm-status-badge ' + statusClass(item.status);
                 badge.textContent = item.status === 'Detected on Disk' ? 'On Disk' :
                   (item.status === 'Manual Application Required' ? 'Manual' :
-                  (item.status === 'Verification Required' ? 'Verify Req' : item.status));
+                  (item.status === 'Verification Required' ? 'Needs check' : item.status));
 
                 row.appendChild(fav);
                 row.appendChild(nm);
