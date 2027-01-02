@@ -1787,7 +1787,19 @@
       bezier: state.bezier,
       easing: state.ease,
       outEase: state.outEase || "",
-      direction: state.direction,
+      direction: (function () {
+        var fm = TM.families;
+        var ff = fm && fm.getFamilyForPreset ? fm.getFamilyForPreset(state.selectedId) : null;
+        if (ff && (ff.controlType === "direction" || ff.controlType === "tilt" || ff.controlType === "spin")) {
+          return state.direction || fm.getAuthoredDirection(state.selectedId) || ff.defaultDirection || "";
+        }
+        return state.motionDirty && state.motionDirty.direction ? state.direction : "";
+      }()),
+      axis: state.axis || undefined,
+      rotDirection: state.rotDirection || undefined,
+      authoredDirection: (TM.families && TM.families.getAuthoredDirection)
+        ? TM.families.getAuthoredDirection(state.selectedId) || undefined
+        : undefined,
       maxWordsPerLine: Math.max(
         0,
         Math.round(Number(state.maxWordsPerLine) || 0),
@@ -2036,7 +2048,168 @@
     }
 
     var dirSel = document.getElementById("tm-ctrl-dir");
-    if (dirSel) dirSel.hidden = !has.direction;
+    if (dirSel) dirSel.hidden = true;
+
+    // Family Style selector & segmented Direction / Tilt / Spin / Axis controls
+    (function syncFamilyControls() {
+      var fm = TM.families;
+      var fam = fm && fm.getFamilyForPreset ? fm.getFamilyForPreset(preset.id) : null;
+      var styleRow = document.getElementById("tm-row-family-style");
+      var styleSel = document.getElementById("tm-ctrl-family-style");
+      if (styleRow && styleSel && fm && fam) {
+        var styleOpts = fm.getVariantOptions(fam);
+        if (styleOpts.length > 1) {
+          styleRow.hidden = false;
+          var curKey = styleSel.getAttribute("data-family-id");
+          if (curKey !== fam.familyId) {
+            styleSel.setAttribute("data-family-id", fam.familyId);
+            var sHtml = "";
+            for (var si = 0; si < styleOpts.length; si++) {
+              sHtml += '<option value="' + escapeHtml(styleOpts[si].id) + '">' + escapeHtml(styleOpts[si].label) + "</option>";
+            }
+            styleSel.innerHTML = sHtml;
+          }
+          var displayStyleId = preset.id;
+          var styleFound = false;
+          for (var sfi = 0; sfi < styleOpts.length; sfi++) {
+            if (styleOpts[sfi].id === displayStyleId) { styleFound = true; break; }
+          }
+          if (!styleFound && fam.defaultVariantId) displayStyleId = fam.defaultVariantId;
+          styleSel.value = displayStyleId;
+          if (!styleSel._tmBound) {
+            styleSel._tmBound = true;
+            styleSel.addEventListener("change", function () {
+              var nextP = TM.registry && TM.registry.getById(styleSel.value);
+              if (nextP) selectPresetObj(nextP, true);
+            });
+          }
+        } else {
+          styleRow.hidden = true;
+        }
+      } else if (styleRow) {
+        styleRow.hidden = true;
+      }
+
+      var dirRow = document.getElementById("tm-row-direction");
+      var dirLbl = document.getElementById("tm-lbl-direction");
+      var dirSeg = document.getElementById("tm-dir-seg");
+      if (!dirRow || !dirSeg) return;
+
+      var spec = (fm && fam) ? fm.getControlSpec(fam, preset.id) : { type: has.direction ? "direction" : "none", options: ["up", "down", "left", "right"] };
+      if (spec.type === "none") {
+        dirRow.hidden = true;
+        return;
+      }
+      var btnDefs = [];
+      if (spec.type === "direction") {
+        if (dirLbl) dirLbl.textContent = "Direction";
+        var allDirBtns = {
+          up:    { val: "up",    txt: "\u2191", title: "Move Up" },
+          down:  { val: "down",  txt: "\u2193", title: "Move Down" },
+          left:  { val: "left",  txt: "\u2190", title: "Move Left" },
+          right: { val: "right", txt: "\u2192", title: "Move Right" }
+        };
+        var opts = spec.options && spec.options.length ? spec.options : ["up", "down", "left", "right"];
+        for (var di = 0; di < opts.length; di++) if (allDirBtns[opts[di]]) btnDefs.push(allDirBtns[opts[di]]);
+      } else if (spec.type === "tilt") {
+        if (dirLbl) dirLbl.textContent = "Tilt";
+        btnDefs = [
+          { val: "left",  txt: "\u21B6 Left",  title: "Tilt Left" },
+          { val: "right", txt: "Right \u21B7", title: "Tilt Right" }
+        ];
+      } else if (spec.type === "spin") {
+        if (dirLbl) dirLbl.textContent = "Spin";
+        btnDefs = [
+          { val: "cw",  txt: "\u21BB CW",  title: "Clockwise" },
+          { val: "ccw", txt: "\u21BA CCW", title: "Counterclockwise" }
+        ];
+      } else if (spec.type === "axis") {
+        if (dirLbl) dirLbl.textContent = "Axis";
+        btnDefs = [
+          { val: "y", txt: "\u2195 Vert",  title: "Vertical Oscillation" },
+          { val: "x", txt: "\u2194 Horiz", title: "Horizontal Oscillation" }
+        ];
+      } else if (spec.type === "mask-wipe" || spec.type === "scale-mode") {
+        dirRow.hidden = true;
+        return;
+      }
+
+      if (!btnDefs.length) {
+        dirRow.hidden = true;
+        return;
+      }
+      dirRow.hidden = false;
+      var authoredForPreset = (fm && fm.getAuthoredDirection) ? fm.getAuthoredDirection(preset.id) : null;
+      if (dirSeg.getAttribute("data-last-preset") !== preset.id) {
+        dirSeg.setAttribute("data-last-preset", preset.id);
+        if (authoredForPreset && (spec.type === "direction" || spec.type === "tilt")) {
+          state.direction = authoredForPreset;
+        }
+      }
+      var activeVal = spec.type === "axis"
+        ? (state.axis || spec.defaultAxis || "y")
+        : spec.type === "spin"
+          ? (state.rotDirection || "cw")
+          : (state.direction || authoredForPreset || spec.defaultDirection || "up");
+
+      var sig = spec.type + ":" + btnDefs.map(function (b) { return b.val; }).join(",");
+      if (dirSeg.getAttribute("data-sig") !== sig) {
+        dirSeg.setAttribute("data-sig", sig);
+        var bHtml = "";
+        for (var bi = 0; bi < btnDefs.length; bi++) {
+          bHtml += '<button type="button" class="tm-dir-btn" data-dir-val="' + btnDefs[bi].val + '" title="' + escapeHtml(btnDefs[bi].title) + '" aria-label="' + escapeHtml(btnDefs[bi].title) + '">' + btnDefs[bi].txt + "</button>";
+        }
+        dirSeg.innerHTML = bHtml;
+        var btns = dirSeg.querySelectorAll("button.tm-dir-btn");
+        for (var bj = 0; bj < btns.length; bj++) {
+          (function (btnEl) {
+            btnEl.addEventListener("click", function () {
+              var val = btnEl.getAttribute("data-dir-val");
+              var curFam = TM.families && TM.families.getFamilyForPreset ? TM.families.getFamilyForPreset(state.selectedId) : null;
+              var curSpec = (TM.families && curFam) ? TM.families.getControlSpec(curFam, state.selectedId) : { type: "direction" };
+              if (curSpec.type === "axis") {
+                state.axis = val;
+              } else if (curSpec.type === "spin") {
+                state.rotDirection = val;
+              } else {
+                state.direction = val;
+                if (!state.motionDirty) state.motionDirty = {};
+                state.motionDirty.direction = true;
+                if (dirSel) dirSel.value = val;
+                // Keep exact authored curve when switching Tilt Left/Right or Slide Up/Down/Left/Right
+                if (curFam && curFam.directionVariantMap && curFam.directionVariantMap[val]) {
+                  var mappedId = curFam.directionVariantMap[val];
+                  var mappedP = TM.registry && TM.registry.getById(mappedId);
+                  if (mappedP && mappedP.id !== state.selectedId) {
+                    state.selectedId = mappedP.id;
+                  }
+                }
+              }
+              var allB = dirSeg.querySelectorAll("button.tm-dir-btn");
+              for (var bk = 0; bk < allB.length; bk++) {
+                var act = allB[bk].getAttribute("data-dir-val") === val;
+                allB[bk].classList.toggle("active", act);
+                allB[bk].setAttribute("aria-pressed", act ? "true" : "false");
+              }
+              if (TM.preview && TM.preview.restart) {
+                TM.preview.restart(TM.registry.getById(state.selectedId) || preset, buildCurrentParams());
+              } else {
+                refreshPreviewOnly();
+              }
+            });
+          }(btns[bj]));
+        }
+      }
+      var curBtns = dirSeg.querySelectorAll("button.tm-dir-btn");
+      for (var ck = 0; ck < curBtns.length; ck++) {
+        var isAct = curBtns[ck].getAttribute("data-dir-val") === activeVal;
+        curBtns[ck].classList.toggle("active", isAct);
+        curBtns[ck].setAttribute("aria-pressed", isAct ? "true" : "false");
+      }
+      if (dirSel && (spec.type === "direction" || spec.type === "tilt")) {
+        dirSel.value = activeVal;
+      }
+    }());
 
     var animSettingsSection = document.getElementById(
       "tm-anim-settings-section",
@@ -2542,8 +2715,35 @@
     }
 
     var matched = [];
+    var seenFamilies = {};
+    var matchedVariantById = {};
+    var famMod = TM.families || null;
     for (var i = 0; i < all.length; i++) {
       var cand = all[i];
+      var fam = famMod && cand.category !== "saved" && famMod.getFamilyForPreset
+        ? famMod.getFamilyForPreset(cand.id)
+        : null;
+      if (fam) {
+        if (seenFamilies[fam.familyId]) continue;
+        // Check if query matches the family or ANY of its variants/aliases (fixes galleryHidden search bug)
+        var sRes = q ? famMod.matchesSearch(fam, q) : { matched: true, matchedVariantId: fam.defaultVariantId };
+        if (!sRes.matched) continue;
+        // Resolve the representative preset card for this family
+        var repPreset = (TM.registry && TM.registry.getById(fam.defaultVariantId)) || cand;
+        if (!matchesCategory(repPreset, TM.presets.isFavorite, recents) && !matchesCategory(cand, TM.presets.isFavorite, recents)) {
+          // Also match if ANY favorite/recent belongs to this family
+          var anyFavInFam = false;
+          for (var fvi = 0; fvi < fam.variantIds.length; fvi++) {
+            var vp = TM.registry && TM.registry.getById(fam.variantIds[fvi]);
+            if (vp && matchesCategory(vp, TM.presets.isFavorite, recents)) { anyFavInFam = true; break; }
+          }
+          if (!anyFavInFam) continue;
+        }
+        seenFamilies[fam.familyId] = true;
+        matchedVariantById[repPreset.id] = sRes.matchedVariantId || fam.defaultVariantId;
+        matched.push(repPreset);
+        continue;
+      }
       if (!q && cand.galleryHidden && cand.category !== "saved") continue;
       if (!matchesCategory(cand, TM.presets.isFavorite, recents)) continue;
       if (
@@ -2561,9 +2761,19 @@
       var end = Math.min(matched.length, cursor + batchLimit);
       for (; cursor < end; cursor++) {
         var p = matched[cursor];
-
-      var isActive = p.id === state.selectedId;
-      var isFav = TM.presets.isFavorite(p.id);
+        var cardFam = famMod && p.category !== "saved" && famMod.getFamilyForPreset
+          ? famMod.getFamilyForPreset(p.id)
+          : null;
+        var displayName = cardFam ? cardFam.label : p.name;
+        var targetSelectId = matchedVariantById[p.id] || p.id;
+        var activeFam = famMod && famMod.getFamilyForPreset ? famMod.getFamilyForPreset(state.selectedId) : null;
+        var isActive = p.id === state.selectedId || (!!cardFam && !!activeFam && cardFam.familyId === activeFam.familyId);
+        var isFav = TM.presets.isFavorite(p.id);
+        if (!isFav && cardFam) {
+          for (var chkFav = 0; chkFav < cardFam.variantIds.length; chkFav++) {
+            if (TM.presets.isFavorite(cardFam.variantIds[chkFav])) { isFav = true; break; }
+          }
+        }
       var isAeOnly = !!(
         p.aeOnly ||
         p.isAEBuilder ||
@@ -2592,6 +2802,8 @@
         card.setAttribute("aria-disabled", "true");
       }
       card.setAttribute("data-id", p.id);
+      if (cardFam) card.setAttribute("data-family-id", cardFam.familyId);
+      if (targetSelectId && targetSelectId !== p.id) card.setAttribute("data-matched-variant", targetSelectId);
       var approxNote =
         cap.backend && cap.backend.fallbackQuality === "Partial Approximation"
           ? cap.backend.fallbackReason || cap.reason || "Approximation"
@@ -2653,7 +2865,7 @@
         "</div>" +
         '<div class="tm-card-meta">' +
         '<span class="tm-card-name">' +
-        escapeHtml(p.name) +
+        escapeHtml(displayName) +
         "</span>" +
         "</div>" +
         (tagHtml || availDot
@@ -2731,7 +2943,9 @@
         cardEl.addEventListener("click", function (ev) {
           if (ev.target === favEl || (delEl && ev.target === delEl)) return;
           if (TM.preview && TM.preview.setPaused) TM.preview.setPaused(false);
-          selectPresetObj(preset, true);
+          var matchedVarId = cardEl.getAttribute("data-matched-variant");
+          var pickPreset = (matchedVarId && TM.registry && TM.registry.getById(matchedVarId)) || preset;
+          selectPresetObj(pickPreset, true);
         });
         cardEl.addEventListener("keydown", function (ev) {
           if (ev.target !== cardEl) return;
@@ -4208,7 +4422,8 @@
       '    <div class="tm-bar-row" id="tm-row-out-ease" hidden><span class="tm-bar-label">Out Curve</span><select id="tm-ctrl-out-ease" class="tm-dark-select">' +
       outEaseHtml +
       "</select></div>" +
-      '    <div class="tm-bar-row" id="tm-row-direction"><span class="tm-bar-label">Direction</span><select id="tm-ctrl-dir" class="tm-dark-select"><option value="up">Up</option><option value="down">Down</option><option value="left">Left</option><option value="right">Right</option></select></div>' +
+      '    <div class="tm-bar-row" id="tm-row-family-style" hidden><span class="tm-bar-label">Style</span><select id="tm-ctrl-family-style" class="tm-dark-select" aria-label="Animation Style"></select></div>' +
+      '    <div class="tm-bar-row" id="tm-row-direction"><span class="tm-bar-label" id="tm-lbl-direction">Direction</span><div class="tm-dir-seg" id="tm-dir-seg" role="group" aria-label="Direction"></div><select id="tm-ctrl-dir" class="tm-dark-select tm-sr-only" hidden><option value="up">Up</option><option value="down">Down</option><option value="left">Left</option><option value="right">Right</option></select></div>' +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
       '  <div class="tm-group-label">KEYFRAMES</div>' +
