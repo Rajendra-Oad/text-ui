@@ -358,10 +358,10 @@
       var callbacks = opts || {};
       lastCallbacks = callbacks;
       var invNow = TM.presets.getInventoryPresets();
-      var chipsHtml = '';
+      var optsHtml = '';
       for (var i = 0; i < PRESET_GROUPS.length; i++) {
         var g = PRESET_GROUPS[i];
-        chipsHtml += '<button type="button" class="tm-cat-pill' + (g.id === state.activeGroup ? ' active' : '') + '" data-pg="' + g.id + '">' + escapeHtml(g.label) + '</button>';
+        optsHtml += '<option value="' + g.id + '"' + (g.id === state.activeGroup ? ' selected' : '') + '>' + escapeHtml(g.label) + '</option>';
       }
 
       container.innerHTML =
@@ -373,7 +373,9 @@
         '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-import-btn" title="Import backup JSON (presets, favorites &amp; settings)">Import JSON</button>' +
         '  <button type="button" class="tm-btn tm-btn-sm" id="tm-presets-export-btn" title="Export backup JSON (presets, favorites &amp; settings)">Export JSON</button>' +
         '</div>' +
-        '<div class="tm-cat-scroll" id="tm-presets-cats">' + chipsHtml + '</div>' +
+        '<div id="tm-presets-cats">' +
+        '  <select id="tm-presets-cat-select" class="tm-dark-select" aria-label="Preset category" style="width:100%">' + optsHtml + '</select>' +
+        '</div>' +
         '<div class="tm-note-wrap" id="tm-presets-summary"></div>' +
         '<div class="tm-tree-group open">' +
         '  <div class="tm-tree-children" id="tm-presets-list"></div>' +
@@ -427,20 +429,18 @@
         searchTimer = global.setTimeout(function () { renderList(callbacks.onToast); }, 150);
       });
 
-      var catsEl = document.getElementById('tm-presets-cats');
-      catsEl.addEventListener('click', function (ev) {
-        var btn = ev.target.closest ? ev.target.closest('.tm-cat-pill') : null;
-        if (!btn) return;
-        state.activeGroup = btn.getAttribute('data-pg');
-        state.limit = 50;
-        var allB = catsEl.querySelectorAll('.tm-cat-pill');
-        for (var j = 0; j < allB.length; j++) allB[j].classList.toggle('active', allB[j] === btn);
-        if (state.activeGroup === 'mogrt' && state.sharedMogrts === null) {
-          loadSharedMogrts(function () { renderList(callbacks.onToast); });
-        } else {
-          renderList(callbacks.onToast);
-        }
-      });
+      var catSel = document.getElementById('tm-presets-cat-select');
+      if (catSel) {
+        catSel.addEventListener('change', function () {
+          state.activeGroup = catSel.value || 'my';
+          state.limit = 50;
+          if (state.activeGroup === 'mogrt' && state.sharedMogrts === null) {
+            loadSharedMogrts(function () { renderList(callbacks.onToast); });
+          } else {
+            renderList(callbacks.onToast);
+          }
+        });
+      }
 
       document.getElementById('tm-read-mogrt-btn').addEventListener('click', function () {
         TM.host.callHost('tmReadTemplateParams', undefined, function (res) {
