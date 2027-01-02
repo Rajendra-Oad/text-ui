@@ -5293,6 +5293,77 @@ body[data-density="normal"] .tm-onboarding-btn {
     font-size: 12px;
 }
 
+/* Task 7: Two-column layout at >= 720px when Edit is open (keeps gallery clickable alongside inspector) */
+@media (min-width: 720px) {
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+        column-gap: 10px;
+        row-gap: 0;
+        align-items: stretch;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-header {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-top-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin-bottom: var(--space-1);
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-text-input-section {
+        grid-column: 1;
+        grid-row: 3;
+        padding-right: 0;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-preview-section {
+        grid-column: 1;
+        grid-row: 4;
+        padding-right: 0;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-workspace,
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tab-animations {
+        display: contents;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-gallery-view[hidden] {
+        display: flex !important;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-gallery-view {
+        grid-column: 1;
+        grid-row: 5;
+        min-height: 0;
+        padding: var(--space-2) 0 0 var(--pad-x);
+        overflow: hidden;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-compact-toolbar {
+        grid-column: 2;
+        grid-row: 3;
+        padding: 2px var(--pad-x) 0 10px;
+        border-left: 1px solid var(--border-subtle);
+        align-self: stretch;
+        align-items: center;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) auto;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-customize-view {
+        grid-column: 2;
+        grid-row: 4 / 6;
+        min-height: 0;
+        padding: var(--space-1) var(--pad-x) 0 10px;
+        border-left: 1px solid var(--border-subtle);
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) > .tm-footer {
+        grid-column: 1 / -1;
+        grid-row: 6;
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) .tm-card-grid {
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    }
+    .tm-shell.is-editing:not(.is-settings-open):not(.is-top-captions):not(.is-top-presets) #tm-stage {
+        max-height: 220px;
+    }
+}
+
 /* Touch-friendly sizing for phone / tablet web demos */
 @media (pointer: coarse) {
     :root,
