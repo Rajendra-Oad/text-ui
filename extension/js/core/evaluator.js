@@ -514,38 +514,44 @@
         out.posY = out.posX;
         delete out.posX;
       }
-    } else if (!isLoopWindow && hasExplicitDir && DIR_VEC[dir]) {
-      var hasOnlyY = !!(out.posY && !out.posX);
-      var hasOnlyX = !!(out.posX && !out.posY);
-      if (hasOnlyY || hasOnlyX) {
-        var srcArr = hasOnlyY ? out.posY : out.posX;
-        var inferredAuthored = authoredDir;
-        if (!inferredAuthored || !DIR_VEC[inferredAuthored]) {
-          var refPt = isOutWindow ? srcArr[srcArr.length - 1] : srcArr[0];
-          var refVal = refPt ? refPt.v : 0;
-          if (hasOnlyY) {
-            inferredAuthored = isOutWindow ? (refVal <= 0 ? 'up' : 'down') : (refVal >= 0 ? 'up' : 'down');
-          } else {
-            inferredAuthored = isOutWindow ? (refVal >= 0 ? 'right' : 'left') : (refVal <= 0 ? 'right' : 'left');
+    } else if (!isLoopWindow && hasExplicitDir && DIR_VEC[dir] && (out.posX || out.posY)) {
+      // Exact 2D rotation of authored travel vector onto target vector.
+      // Preserves paired X/Y (diagonal/arc) tracks as well as single-axis tracks.
+      var X = out.posX, Y = out.posY;
+      var from = DIR_VEC[authoredDir];
+      if (!from) {
+        var at = function (a) { return (a && a.length) ? a[isOutWindow ? a.length - 1 : 0].v : 0; };
+        var horiz = !Y || (X && Math.abs(at(X)) >= Math.abs(at(Y)));
+        var refAxisVal = at(horiz ? X : Y);
+        var sign = (isOutWindow ? 1 : -1) * (refAxisVal < 0 ? -1 : 1);
+        from = horiz ? { x: sign, y: 0 } : { x: 0, y: sign };
+      }
+      var to = DIR_VEC[dir];
+      var cos = from.x * to.x + from.y * to.y;
+      var sin = from.x * to.y - from.y * to.x;
+      if (!(cos === 1 && sin === 0)) {
+        if (X && Y) {
+          var tSet = {}, ts = [];
+          for (var xi = 0; xi < X.length; xi++) { if (!tSet[X[xi].t]) { tSet[X[xi].t] = true; ts.push(X[xi].t); } }
+          for (var yi = 0; yi < Y.length; yi++) { if (!tSet[Y[yi].t]) { tSet[Y[yi].t] = true; ts.push(Y[yi].t); } }
+          ts.sort(function (a, b) { return a - b; });
+          var rxArr = [], ryArr = [];
+          for (var ti = 0; ti < ts.length; ti++) {
+            var tv = ts[ti];
+            var vx = sampleTrackLinear(X, tv, 0);
+            var vy = sampleTrackLinear(Y, tv, 0);
+            rxArr.push({ t: tv, v: Number((vx * cos - vy * sin).toFixed(4)) || 0 });
+            ryArr.push({ t: tv, v: Number((vx * sin + vy * cos).toFixed(4)) || 0 });
           }
-        }
-        if (dir !== inferredAuthored) {
-          var aVec = DIR_VEC[inferredAuthored];
-          var tVec = DIR_VEC[dir];
-          var aComp = hasOnlyY ? aVec.y : aVec.x;
-          var transformed = srcArr.map(function (p) {
-            // Signed progress displacement along authored vector (positive = expected direction).
-            var s = isOutWindow ? (p.v * aComp) : -(p.v * aComp);
-            var nv = isOutWindow ? (s * (tVec.x !== 0 ? tVec.x : tVec.y)) : (-s * (tVec.x !== 0 ? tVec.x : tVec.y));
-            return { t: p.t, v: Number(nv.toFixed(4)) };
-          });
-          if (tVec.x !== 0) {
-            out.posX = transformed;
-            delete out.posY;
-          } else {
-            out.posY = transformed;
-            delete out.posX;
-          }
+          out.posX = rxArr;
+          out.posY = ryArr;
+        } else {
+          var times = function (a, f) { return a && a.map(function (p) { return { t: p.t, v: Number((p.v * f).toFixed(4)) || 0 }; }); };
+          var nx = sin ? times(Y, -sin) : times(X, cos);
+          var ny = sin ? times(X, sin) : times(Y, cos);
+          delete out.posX; delete out.posY;
+          if (nx) out.posX = nx;
+          if (ny) out.posY = ny;
         }
       }
     }
@@ -642,6 +648,7 @@
   }
 
   function getChannelForTrack(trackName, win) {
+    if (win && win.over && win.over[trackName]) return win.over[trackName];
     var chName = TRACK_CHANNEL_MAP[trackName] || 'transform';
     if (win.channels && win.channels[chName]) return win.channels[chName];
     return { startPct: 0, endPct: 1, easeSpec: win.easeSpec };
@@ -662,6 +669,144 @@
       return localP;
     }
     return easing.evaluate(channel.easeSpec, localP);
+  }
+
+  // Optional user movement layer baked onto the plan so preview, PPRO, and AE share one source of truth.
+  // Supports slide, damped spring (configurable damping/oscillations/ease), scale, rotate, blur, fade,
+  // crop masks (wipe-left/right/up/down, letterbox, curtain + feather), and independent per-unit stagger.
+  var SPRING_PRESET_TUNING = {
+    springOut:    { damping: 4.2, oscillations: 3.0 },
+    springSnappy: { damping: 6.0, oscillations: 2.0 },
+    springBouncy: { damping: 2.6, oscillations: 5.0 },
+    springSoft:   { damping: 5.2, oscillations: 2.5 }
+  };
+
+  function evaluateMovementOffset(m, p, len, isOut, isLoop, spec) {
+    if (isLoop) return Math.sin(Math.PI * p);
+    var md = Math.max(0.05, Math.min(len, Number(m.duration) || len));
+    var u = clamp01((p * len - (isOut ? len - md : 0)) / md);
+    if (m.type === 'spring') {
+      var spPreset = SPRING_PRESET_TUNING[m.ease || ''] || null;
+      var rawDamp = (m.damping !== undefined && m.damping !== '' && isFinite(Number(m.damping))) ? Number(m.damping) : (spPreset ? spPreset.damping : 4.2);
+      var rawOsc = (m.oscillations !== undefined && m.oscillations !== '' && isFinite(Number(m.oscillations))) ? Number(m.oscillations) : (spPreset ? spPreset.oscillations : 3.0);
+      var damp = Math.max(1.2, Math.min(12, rawDamp));
+      var osc = Math.max(1, Math.min(8, rawOsc));
+      var su = isOut ? (1 - u) : u;
+      return Math.exp(-damp * su) * Math.cos(osc * Math.PI * su) * (1 - su);
+    }
+    var e = easing.evaluate(spec, u);
+    return isOut ? e : (1 - e);
+  }
+
+  function applyMovement(win, movement) {
+    var m = movement && movement[win.kind];
+    if (!m) return;
+    var isLoop = win.kind === 'loop', isOut = win.kind === 'out';
+    var len = Math.max(0.05, isLoop ? win.cycleDur : (win.endSec - win.startSec));
+    var spec = easing.parseSpec(m.ease || 'cubicOut');
+    var linear = easing.parseSpec('linear');
+    var origTracks = {};
+    for (var ok in win.tracks) {
+      if (Object.prototype.hasOwnProperty.call(win.tracks, ok)) origTracks[ok] = win.tracks[ok];
+    }
+    var tracks = Object.assign({}, origTracks);
+    var over = {};
+    var moveOnlyTracks = {};
+    var off = function (p) { return evaluateMovementOffset(m, p, len, isOut, isLoop, spec); };
+    function bake(name, base, fn) {
+      var src = origTracks[name];
+      var ch = src && getChannelForTrack(name, win);
+      var pts = [];
+      var mPts = [];
+      for (var i = 0; i <= 40; i++) {
+        var p = i / 40;
+        var v = src ? sampleTrackLinear(src, evaluateChannelProgress(ch, p, win), base) : base;
+        var combined = fn(v, p);
+        pts.push({ t: p, v: Number(combined.toFixed(4)) });
+        mPts.push({ t: p, v: Number(fn(base, p).toFixed(4)) });
+      }
+      tracks[name] = pts;
+      moveOnlyTracks[name] = mPts;
+      over[name] = { startPct: 0, endPct: 1, easeSpec: linear };
+    }
+
+    var dirVec = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[m.dir || 'up'] || [0, -1];
+    var dist = (m.distance === undefined || m.distance === '' || !isFinite(Number(m.distance))) ? 60 : Number(m.distance);
+    if (m.type === 'slide' || m.type === 'spring') {
+      ['posX', 'posY'].forEach(function (name, axis) {
+        if (!dirVec[axis]) return;
+        bake(name, 0, function (v, p) {
+          var disp = isLoop ? Math.sin(2 * Math.PI * p) : (isOut ? 1 : -1) * off(p);
+          return v + dirVec[axis] * dist * disp;
+        });
+      });
+    }
+    var mScale = Number(m.scale);
+    if (isFinite(mScale) && mScale > 0 && mScale !== 100) {
+      var sNames = (origTracks.scaleX || origTracks.scaleY) ? ['scaleX', 'scaleY'] : ['scale'];
+      sNames.forEach(function (name) {
+        bake(name, 100, function (v, p) { return v * (1 + (mScale / 100 - 1) * off(p)); });
+      });
+    }
+    var mRot = Number(m.rotate);
+    if (isFinite(mRot) && mRot !== 0) {
+      bake('rotation', 0, function (v, p) { return v + mRot * off(p); });
+    }
+    var mBlur = Number(m.blur);
+    if (isFinite(mBlur) && mBlur > 0) {
+      bake('blur', 0, function (v, p) { return Math.max(0, v + mBlur * off(p)); });
+    }
+    if (m.fade) {
+      bake('opacity', 100, function (v, p) { return v * (1 - clamp01(off(p))); });
+    }
+
+    // Mask wipe / letterbox / curtain controls (shared across Preview, PPRO Crop, and AE Mask)
+    var maskMode = m.mask || 'none';
+    if (maskMode && maskMode !== 'none') {
+      var feather = Math.max(0, Math.min(100, Number(m.maskFeather) || 0));
+      var cropVal = function (p, maxPct) { return Math.max(0, Math.min(100, clamp01(off(p)) * maxPct)); };
+      if (maskMode === 'wipe-right') {
+        var wrTrack = isOut ? 'cropLeft' : 'cropRight';
+        bake(wrTrack, 0, function (v, p) { return Math.max(v, cropVal(p, 100)); });
+      } else if (maskMode === 'wipe-left') {
+        var wlTrack = isOut ? 'cropRight' : 'cropLeft';
+        bake(wlTrack, 0, function (v, p) { return Math.max(v, cropVal(p, 100)); });
+      } else if (maskMode === 'wipe-down') {
+        var wdTrack = isOut ? 'cropTop' : 'cropBottom';
+        bake(wdTrack, 0, function (v, p) { return Math.max(v, cropVal(p, 100)); });
+      } else if (maskMode === 'wipe-up') {
+        var wuTrack = isOut ? 'cropBottom' : 'cropTop';
+        bake(wuTrack, 0, function (v, p) { return Math.max(v, cropVal(p, 100)); });
+      } else if (maskMode === 'letterbox') {
+        bake('cropTop', 0, function (v, p) { return Math.max(v, cropVal(p, 50)); });
+        bake('cropBottom', 0, function (v, p) { return Math.max(v, cropVal(p, 50)); });
+      } else if (maskMode === 'curtain') {
+        bake('cropLeft', 0, function (v, p) { return Math.max(v, cropVal(p, 50)); });
+        bake('cropRight', 0, function (v, p) { return Math.max(v, cropVal(p, 50)); });
+      }
+      if (feather > 0) {
+        tracks.cropFeather = [{ t: 0, v: feather }, { t: 1, v: feather }];
+        moveOnlyTracks.cropFeather = [{ t: 0, v: feather }, { t: 1, v: feather }];
+        over.cropFeather = { startPct: 0, endPct: 1, easeSpec: linear };
+      }
+    }
+
+    var hasMoveStagger = (m.stagger !== undefined && m.stagger !== '' && isFinite(Number(m.stagger)) && Number(m.stagger) >= 0);
+    if (Object.keys(over).length) {
+      win.presetTracksBeforeMove = origTracks;
+      win.moveOnlyTracks = moveOnlyTracks;
+      win.moveMeta = {
+        type: m.type || 'none',
+        dir: m.dir || 'up',
+        mask: maskMode,
+        maskFeather: Number(m.maskFeather) || 0,
+        staggerSec: hasMoveStagger ? (Number(m.stagger) / 1000) : null,
+        damping: m.damping !== undefined && m.damping !== '' ? Number(m.damping) : undefined,
+        oscillations: m.oscillations !== undefined && m.oscillations !== '' ? Number(m.oscillations) : undefined
+      };
+      win.tracks = tracks;
+      win.over = over;
+    }
   }
 
   // Builds a valid non-overlapping timing plan across In, Hold, Loop, and Out phases.
@@ -850,6 +995,7 @@
         w.seed = Number(params.seed !== undefined ? params.seed : 1337) || 1337;
         w.keyframeInterpolation = kfInterp;
         w.keyframeEase = kfEase;
+        applyMovement(w, params.movement);
         return w;
       }),
       easeSpec: easeSpec,
@@ -1462,7 +1608,8 @@
       var step = Math.floor(t * pp.scrambleFreq);
       st.displayText = scrambleCharAt(st.displayText, sched.unitIndex, step, granularPlan.seed, pp.charPool, pp.preserveWhitespace, pp.preservePunctuation);
       if (granularPlan.basePlan && granularPlan.basePlan.windows.length && granularPlan.basePlan.windows[0].tracks.blur) {
-        st.blur = evaluateWindow({ startSec: 0, endSec: 1, tracks: granularPlan.basePlan.windows[0].tracks, easeSpec: granularPlan.basePlan.easeSpec, channels: granularPlan.basePlan.windows[0].channels }, frac).blur;
+        var scWin = granularPlan.basePlan.windows[0];
+        st.blur = evaluateWindow({ startSec: 0, endSec: 1, tracks: scWin.tracks, over: scWin.over, easeSpec: granularPlan.basePlan.easeSpec, channels: scWin.channels }, frac).blur;
       }
       return st;
     }
@@ -1606,6 +1753,7 @@
           startSec: 0,
           endSec: Math.max(0.01, altWin.endSec - altWin.startSec),
           tracks: altWin.tracks,
+          over: altWin.over,
           easeSpec: altWin.easeSpec,
           channels: altWin.channels,
           keyframeInterpolation: altWin.keyframeInterpolation,
@@ -1627,7 +1775,7 @@
       var hasPassed = (t > sched.endSec);
       if (isActive) {
         var wp = clamp01((t - sched.startSec) / Math.max(0.02, sched.endSec - sched.startSec));
-        var evaluated = evaluateWindow({ kind: 'in', startSec: 0, endSec: 1, tracks: winIn.tracks, easeSpec: winIn.easeSpec, channels: winIn.channels, keyframeInterpolation: winIn.keyframeInterpolation, keyframeEase: winIn.keyframeEase }, wp);
+        var evaluated = evaluateWindow({ kind: 'in', startSec: 0, endSec: 1, tracks: winIn.tracks, over: winIn.over, easeSpec: winIn.easeSpec, channels: winIn.channels, keyframeInterpolation: winIn.keyframeInterpolation, keyframeEase: winIn.keyframeEase }, wp);
         st.scaleX = (winIn.tracks.scale || winIn.tracks.scaleX) ? evaluated.scaleX : (pp.activeScale ? (100 + Math.sin(wp * Math.PI) * (pp.activeScale - 100)) : 108);
         st.scaleY = st.scaleX;
         st.color = pp.highlightColor;
@@ -1672,16 +1820,67 @@
       }
     }
 
-    var evalOut = evaluateWindow({
-      kind: 'in',
-      startSec: 0,
-      endSec: Math.max(0.01, activeWin.endSec - activeWin.startSec),
-      tracks: activeWin.tracks,
-      easeSpec: activeWin.easeSpec,
-      channels: activeWin.channels,
-      keyframeInterpolation: activeWin.keyframeInterpolation,
-      keyframeEase: activeWin.keyframeEase
-    }, localSec);
+    // Support independent movement stagger on word/letter scopes when moveMeta.staggerSec is explicitly set.
+    var activeMoveMeta = activeWin.moveMeta || null;
+    var evalWinDur = Math.max(0.01, activeWin.endSec - activeWin.startSec);
+    var useSplitMove = !!(activeMoveMeta && activeMoveMeta.staggerSec !== null && activeWin.presetTracksBeforeMove && activeWin.moveOnlyTracks);
+    var evalOut;
+    if (useSplitMove) {
+      var baseEval = evaluateWindow({
+        kind: activeWin.kind || 'in',
+        startSec: 0,
+        endSec: evalWinDur,
+        tracks: activeWin.presetTracksBeforeMove,
+        easeSpec: activeWin.easeSpec,
+        channels: activeWin.channels,
+        keyframeInterpolation: activeWin.keyframeInterpolation,
+        keyframeEase: activeWin.keyframeEase
+      }, localSec);
+      var mDelay = activeWin.startSec + sched.rank * activeMoveMeta.staggerSec;
+      var mEnd = mDelay + evalWinDur;
+      var mLocal = t <= mDelay ? 0 : (t >= mEnd ? evalWinDur : ((t - mDelay) / evalWinDur) * evalWinDur);
+      var mEval = evaluateWindow({
+        kind: activeWin.kind || 'in',
+        startSec: 0,
+        endSec: evalWinDur,
+        tracks: activeWin.moveOnlyTracks,
+        over: activeWin.over,
+        easeSpec: activeWin.easeSpec,
+        channels: activeWin.channels,
+        keyframeInterpolation: activeWin.keyframeInterpolation,
+        keyframeEase: activeWin.keyframeEase
+      }, mLocal);
+      evalOut = Object.assign({}, baseEval);
+      if (activeWin.moveOnlyTracks.posX) evalOut.posX = baseEval.posX + mEval.posX;
+      if (activeWin.moveOnlyTracks.posY) evalOut.posY = baseEval.posY + mEval.posY;
+      if (activeWin.moveOnlyTracks.scale) {
+        var ms = mEval.scaleX / 100;
+        evalOut.scaleX = baseEval.scaleX * ms;
+        evalOut.scaleY = baseEval.scaleY * ms;
+      }
+      if (activeWin.moveOnlyTracks.scaleX) evalOut.scaleX = baseEval.scaleX * (mEval.scaleX / 100);
+      if (activeWin.moveOnlyTracks.scaleY) evalOut.scaleY = baseEval.scaleY * (mEval.scaleY / 100);
+      if (activeWin.moveOnlyTracks.rotation) evalOut.rotation = baseEval.rotation + mEval.rotation;
+      if (activeWin.moveOnlyTracks.blur) evalOut.blur = Math.max(0, baseEval.blur + mEval.blur);
+      if (activeWin.moveOnlyTracks.opacity) evalOut.opacity = baseEval.opacity * (mEval.opacity / 100);
+      if (activeWin.moveOnlyTracks.cropTop) evalOut.cropTop = Math.max(baseEval.cropTop || 0, mEval.cropTop || 0);
+      if (activeWin.moveOnlyTracks.cropBottom) evalOut.cropBottom = Math.max(baseEval.cropBottom || 0, mEval.cropBottom || 0);
+      if (activeWin.moveOnlyTracks.cropLeft) evalOut.cropLeft = Math.max(baseEval.cropLeft || 0, mEval.cropLeft || 0);
+      if (activeWin.moveOnlyTracks.cropRight) evalOut.cropRight = Math.max(baseEval.cropRight || 0, mEval.cropRight || 0);
+      if (activeWin.moveOnlyTracks.cropFeather) evalOut.cropFeather = mEval.cropFeather;
+    } else {
+      evalOut = evaluateWindow({
+        kind: activeWin.kind || 'in',
+        startSec: 0,
+        endSec: evalWinDur,
+        tracks: activeWin.tracks,
+        over: activeWin.over,
+        easeSpec: activeWin.easeSpec,
+        channels: activeWin.channels,
+        keyframeInterpolation: activeWin.keyframeInterpolation,
+        keyframeEase: activeWin.keyframeEase
+      }, localSec);
+    }
 
     if (mode === 'random-pop' && pp.rotJitterDeg) {
       var uP = clamp01((t - sched.startSec) / Math.max(0.01, sched.endSec - sched.startSec));

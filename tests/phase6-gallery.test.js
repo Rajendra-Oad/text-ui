@@ -184,8 +184,8 @@ assert(
   "Active curve pill must use amber accent background and dark ink",
 );
 assert(
-  /\.tm-bar-row[\s\S]*grid-template-columns:\s*84px 1fr 56px;/.test(cssSrc),
-  "Bar slider row must use 84px 1fr 56px 3-col layout",
+  /\.tm-bar-row[\s\S]*grid-template-columns:\s*76px minmax\(0, 1fr\) 62px;/.test(cssSrc),
+  "Bar slider row must use 76px minmax(0, 1fr) 62px 3-col layout (reserves room for long units like 20.0 kHz)",
 );
 assert(
   /--bg-track:\s*#151618;/i.test(cssSrc) &&
