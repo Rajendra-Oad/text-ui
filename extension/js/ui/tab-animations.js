@@ -3871,10 +3871,10 @@
         '        <svg class="tm-dd-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>' +
         "      </button>" +
         '      <select id="tm-phase-seg" class="tm-dark-select tm-compact-select tm-seg-dir tm-dd-native" aria-hidden="true" tabindex="-1">' +
-        '        <option value="in" data-short="In">Entrance</option>' +
-        '        <option value="out" data-short="Out">Exit</option>' +
-        '        <option value="in-out" data-short="In + Out">Entrance &amp; exit</option>' +
-        '        <option value="loop" data-short="Loop">Continuous repeat</option>' +
+        '        <option value="in" data-short="In">In</option>' +
+        '        <option value="out" data-short="Out">Out</option>' +
+        '        <option value="in-out" data-short="In &amp; Out">In &amp; Out</option>' +
+        '        <option value="loop" data-short="Loop">Loop</option>' +
         "      </select>" +
         "    </div>" +
         '    <div class="tm-dd-wrap tm-dd-unit" id="tm-target-wrap">' +
@@ -4042,6 +4042,8 @@
       '  <div id="tm-timing-warn" class="tm-warn-banner" hidden></div>' +
       '  <div id="tm-anim-settings-section">' +
       '    <div class="tm-settings-card" id="tm-anim-settings-card">' +
+      '    <div class="tm-bar-row" id="tm-row-family-style" hidden><span class="tm-bar-label">Style</span><select id="tm-ctrl-family-style" class="tm-dark-select" aria-label="Animation Style"></select></div>' +
+      '    <div class="tm-bar-row" id="tm-row-direction"><span class="tm-bar-label" id="tm-lbl-direction">Direction</span><div class="tm-dir-seg" id="tm-dir-seg" role="group" aria-label="Direction"></div><select id="tm-ctrl-dir" class="tm-dark-select tm-sr-only" hidden><option value="up">Up</option><option value="down">Down</option><option value="left">Left</option><option value="right">Right</option></select></div>' +
       barSliderRow(
         "tm-row-bounce",
         "Bounce",
@@ -4422,8 +4424,6 @@
       '    <div class="tm-bar-row" id="tm-row-out-ease" hidden><span class="tm-bar-label">Out Curve</span><select id="tm-ctrl-out-ease" class="tm-dark-select">' +
       outEaseHtml +
       "</select></div>" +
-      '    <div class="tm-bar-row" id="tm-row-family-style" hidden><span class="tm-bar-label">Style</span><select id="tm-ctrl-family-style" class="tm-dark-select" aria-label="Animation Style"></select></div>' +
-      '    <div class="tm-bar-row" id="tm-row-direction"><span class="tm-bar-label" id="tm-lbl-direction">Direction</span><div class="tm-dir-seg" id="tm-dir-seg" role="group" aria-label="Direction"></div><select id="tm-ctrl-dir" class="tm-dark-select tm-sr-only" hidden><option value="up">Up</option><option value="down">Down</option><option value="left">Left</option><option value="right">Right</option></select></div>' +
       '    <div class="tm-form-row" id="tm-row-bezier" hidden><span class="tm-label">Cubic Bezier</span><input id="tm-ctrl-bezier" class="tm-input" type="text" value="0.22, 1, 0.36, 1" placeholder="x1, y1, x2, y2"/></div>' +
       "  </div>" +
       '  <div class="tm-group-label">KEYFRAMES</div>' +
@@ -5336,9 +5336,6 @@
           if (backingSel && !ddTrigger.disabled) {
             ev.preventDefault();
             handledTriggerClick = true;
-            global.setTimeout(function () {
-              handledTriggerClick = false;
-            }, 0);
             if (typeof ddTrigger.focus === "function") ddTrigger.focus();
             openMenu(backingSel, false, ddTrigger);
             return;
@@ -5365,6 +5362,9 @@
         handledTriggerClick = false;
         return;
       }
+      // Pointer clicks (ev.detail > 0) are already handled on mousedown;
+      // only open from click on keyboard activation (ev.detail === 0).
+      if (ev.detail > 0) return;
       var target = ev.target;
       var ddTrigger =
         target && target.closest ? target.closest("button[data-tm-select]") : null;

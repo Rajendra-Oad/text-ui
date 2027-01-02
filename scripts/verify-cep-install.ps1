@@ -20,6 +20,7 @@ $relativeFiles = @(
   'js\core\plugin-adapters.js',
   'js\core\phase5-library.js',
   'js\core\animation-registry.js',
+  'js\core\animation-families.js',
   'js\core\catalog-validator.js',
   'js\core\evaluator.js',
   'js\core\keyframe-generator.js',

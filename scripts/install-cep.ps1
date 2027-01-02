@@ -24,7 +24,7 @@ $backupRoot = Join-Path $env:LOCALAPPDATA 'TextMotionNative\cep-backups'
 $stamp      = Get-Date -Format 'yyyyMMdd-HHmmss'
 $required   = @(
     'index.html', 'css\studio.css', 'js\panel.js', 'js\presets.js', 'js\fonts-data.js', 'js\inventory-data.js',
-    'js\core\easing.js', 'js\core\preset-schema.js', 'js\core\effect-registry.js', 'js\core\text-segmentation.js', 'js\core\caption-timing.js', 'js\core\plugin-discovery.js', 'js\core\plugin-adapters.js', 'js\core\phase5-library.js', 'js\core\animation-registry.js', 'js\core\catalog-validator.js', 'js\core\evaluator.js', 'js\core\keyframe-generator.js',
+    'js\core\easing.js', 'js\core\preset-schema.js', 'js\core\effect-registry.js', 'js\core\text-segmentation.js', 'js\core\caption-timing.js', 'js\core\plugin-discovery.js', 'js\core\plugin-adapters.js', 'js\core\phase5-library.js', 'js\core\animation-registry.js', 'js\core\animation-families.js', 'js\core\catalog-validator.js', 'js\core\evaluator.js', 'js\core\keyframe-generator.js',
     'js\core\capabilities.js', 'js\core\preferences.js', 'js\core\host-bridge.js', 'js\core\selection.js', 'js\core\navigation.js',
     'js\services\preview-renderer.js', 'js\services\application-controller.js', 'js\services\parameter-inspector.js', 'js\services\effect-stack.js',
     'js\services\preset-manager.js', 'js\services\diagnostics.js', 'js\services\updater.js', 'js\services\local-scanner.js',

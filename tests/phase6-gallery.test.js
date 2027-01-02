@@ -148,9 +148,9 @@ assert(
   "Preset items must render as a 2-column visual card grid",
 );
 assert(
-  /\.tm-anim-card[\s\S]*aspect-ratio:\s*1\s*\/\s*1;/.test(cssSrc) &&
+  /\.tm-anim-card[\s\S]*aspect-ratio:\s*5\s*\/\s*4;/.test(cssSrc) &&
     /\.tm-card-thumb[\s\S]*background:\s*#0b0b0c;/i.test(cssSrc),
-  "Preset cards must be 1:1 square with #0b0b0c preview stage",
+  "Preset cards must use compact 5:4 aspect ratio with #0b0b0c preview stage",
 );
 assert(
   /--bg-card-footer:\s*#25272a;/i.test(cssSrc) &&

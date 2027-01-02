@@ -4,8 +4,8 @@
 ; Does NOT bundle third-party proprietary plugins or alter unrelated Adobe extensions.
 
 #define ProductName "Tyvani"
-#define ProductVersion "1.1.1"
-#define NumericVersion "1.1.1.0"
+#define ProductVersion "1.2.0"
+#define NumericVersion "1.2.0.0"
 #define ExtensionId "com.rajendraoad.textui"
 #define SourceRoot "..\extension"
 

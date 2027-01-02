@@ -1136,32 +1136,36 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 .tm-compact-toolbar {
     flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) auto;
     justify-content: stretch;
-    align-items: end;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
     width: 100%;
     min-width: 0;
     margin-bottom: 6px;
 }
 .tm-dd-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
     width: 100%;
     min-width: 0;
     max-width: 100%;
 }
+.tm-compact-toolbar .tm-dd-speed .tm-dd-trigger {
+    width: auto;
+    min-width: 48px;
+}
 .tm-dd-ext-label {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 500;
-    line-height: 1.1;
+    line-height: 1;
     color: var(--text-muted);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    padding-left: 1px;
+    padding-left: 0;
 }
 .tm-dd-native {
     display: none !important;
@@ -1231,21 +1235,21 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
 }
 @media (max-width: 399px) {
     .tm-compact-toolbar {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) auto;
+        gap: 5px;
     }
     .tm-compact-toolbar .tm-dd-speed {
         grid-column: auto;
     }
 }
-@media (max-width: 279px) {
+@media (max-width: 299px) {
     .tm-compact-toolbar {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 4px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 6px;
     }
-    .tm-compact-toolbar .tm-dd-wrap,
     .tm-compact-toolbar .tm-dd-speed {
-        grid-column: auto;
+        grid-column: 1 / -1;
+        justify-self: start;
     }
 }
 .tm-compact-select {
@@ -1621,7 +1625,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 5 / 4;
     height: auto;
     width: 100%;
     min-width: 0;
@@ -1662,7 +1666,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     width: 100%;
     aspect-ratio: auto;
     height: auto;
-    padding: 20px 14px 10px;
+    padding: 18px 12px 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1671,7 +1675,7 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     overflow: hidden;
 }
 .tm-anim-card.has-badges .tm-card-thumb {
-    padding-top: 26px;
+    padding-top: 22px;
 }
 
 .tm-card-meta {
@@ -4405,51 +4409,43 @@ body.tm-using-keyboard [role="slider"]:focus-visible {
     .tm-val-readout {
         flex: 0 0 46px;
     }
-    /* Single-column compact rows with visible thumbnail, name, badge & favorite */
+    /* Narrow docked panels (<320px): clean 2-column name + star only, no preview thumb */
     .tm-card-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 5px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
     }
     .tm-anim-card {
-        flex-direction: row;
+        flex-direction: column;
         align-items: center;
-        gap: 6px;
-        aspect-ratio: auto;
-        height: 44px;
-        min-height: 44px;
-        padding-right: 4px;
+        justify-content: center;
+        aspect-ratio: 5 / 4;
+        height: auto;
+        min-height: 54px;
+        padding: 18px 8px 8px;
     }
     .tm-card-thumb,
     .tm-anim-card.has-badges .tm-card-thumb {
-        flex: 0 0 62px;
-        width: 62px;
-        height: 44px;
-        max-height: none;
-        aspect-ratio: auto;
-        padding: 0 4px;
-        border-bottom: none;
-        border-right: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .tm-card-glyph {
-        font-size: 11px;
+        display: none;
     }
     .tm-card-meta {
-        flex: 1 1 auto;
-        width: auto;
-        padding: 0 2px;
+        flex: 0 0 auto;
+        width: 100%;
+        padding: 0;
+        text-align: center;
     }
     .tm-card-name {
         font-size: 11px;
+        text-align: center;
+        white-space: normal;
+        line-height: 1.2;
     }
     .tm-card-tags {
-        position: static;
-        max-width: 72px;
-        flex: 0 0 auto;
-        pointer-events: auto;
+        display: none;
     }
     .tm-card-row-actions {
-        position: static;
-        flex: 0 0 auto;
+        position: absolute;
+        top: 4px;
+        right: 4px;
     }
 }
 
