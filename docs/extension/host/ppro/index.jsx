@@ -2155,28 +2155,139 @@ TM.snapshotClipProps = function (clip) {
       }
     }
   } catch (eFxSn) {}
-  return { name: tmClean(clip.name), key: TM.clipKey(clip), clip: clip, props: entries };
+  var fxNames = [];
+  try {
+    if (clip && clip.components && clip.components.numItems) {
+      var fxi;
+      for (fxi = 0; fxi < clip.components.numItems; fxi++) {
+        fxNames.push(tmClean((clip.components[fxi] && clip.components[fxi].displayName) || (clip.components[fxi] && clip.components[fxi].matchName) || ''));
+      }
+    }
+  } catch (eFxN) {}
+  var nodeId = '';
+  try { nodeId = clip && clip.nodeId ? String(clip.nodeId) : ''; } catch (eNid) {}
+  return { name: tmClean(clip.name), key: TM.clipKey(clip), clipNodeId: nodeId, effectNames: fxNames, clip: clip, props: entries };
+};
+
+TM.snapshotFile = function () {
+  try {
+    if (typeof Folder === 'undefined' || typeof File === 'undefined' || !Folder.myDocuments) { return null; }
+    var dir = new Folder(Folder.myDocuments.fsName + '/TextMotion');
+    if (!dir.exists) { dir.create(); }
+    return new File(dir.fsName + '/last-snapshot.json');
+  } catch (eSf) { return null; }
+};
+
+TM.saveLastSnapshot = function (snap) {
+  TM._lastSnapshot = snap;
+  try {
+    var f = TM.snapshotFile();
+    if (!f || !snap || !snap.clips) { return; }
+    var outClips = [], ci, c, outProps, pi, pr, outKeys, ki, kt;
+    for (ci = 0; ci < snap.clips.length; ci++) {
+      c = snap.clips[ci];
+      if (!c) { continue; }
+      outProps = [];
+      for (pi = 0; pi < (c.props ? c.props.length : 0); pi++) {
+        pr = c.props[pi];
+        outKeys = [];
+        for (ki = 0; ki < (pr.keys ? pr.keys.length : 0); ki++) {
+          kt = pr.keys[ki].t;
+          outKeys.push({ tSec: (kt && typeof kt.seconds === 'number') ? kt.seconds : Number(kt), v: pr.keys[ki].v });
+        }
+        outProps.push({ key: pr.key, isTimeVarying: !!pr.isTimeVarying, value: pr.value, keys: outKeys });
+      }
+      outClips.push({ name: c.name || '', key: c.key || '', clipNodeId: c.clipNodeId || '', effectNames: c.effectNames || [], props: outProps });
+    }
+    var payload = {
+      version: 1,
+      presetName: snap.presetName || '',
+      time: snap.time || (new Date()).getTime(),
+      clips: outClips
+    };
+    f.encoding = 'UTF-8';
+    if (f.open('w')) { f.write(JSON.stringify(payload)); f.close(); }
+  } catch (eSv) {}
+};
+
+TM.loadLastSnapshot = function () {
+  if (TM._lastSnapshot && TM._lastSnapshot.clips && TM._lastSnapshot.clips.length) {
+    return TM._lastSnapshot;
+  }
+  try {
+    var f = TM.snapshotFile();
+    if (!f || !f.exists) { return null; }
+    f.encoding = 'UTF-8';
+    if (!f.open('r')) { return null; }
+    var raw = f.read();
+    f.close();
+    var parsed = JSON.parse(raw);
+    if (parsed && parsed.clips && parsed.clips.length) {
+      TM._lastSnapshot = parsed;
+      return parsed;
+    }
+  } catch (eLd) {}
+  return null;
+};
+
+TM.clearLastSnapshotFile = function () {
+  try {
+    var f = TM.snapshotFile();
+    if (f && f.exists) { f.remove(); }
+  } catch (eCl) {}
+};
+
+TM.findClipByNodeIdOrKey = function (nodeId, clipKey) {
+  try {
+    var seq = app && app.project ? app.project.activeSequence : null;
+    if (!seq || !seq.videoTracks) { return null; }
+    var ti, tr, ci, cl, cid, ckey;
+    for (ti = 0; ti < seq.videoTracks.numTracks; ti++) {
+      tr = seq.videoTracks[ti];
+      if (!tr || !tr.clips) { continue; }
+      for (ci = 0; ci < tr.clips.numItems; ci++) {
+        cl = tr.clips[ci];
+        if (!cl) { continue; }
+        try { cid = cl.nodeId ? String(cl.nodeId) : ''; } catch (eC1) { cid = ''; }
+        try { ckey = TM.clipKey(cl); } catch (eC2) { ckey = ''; }
+        if ((nodeId && cid === nodeId) || (clipKey && ckey === clipKey)) { return cl; }
+      }
+    }
+  } catch (eFind) {}
+  return null;
 };
 
 function tmRestorePrevious() {
   try {
-    var snap = TM._lastSnapshot;
+    var snap = TM.loadLastSnapshot();
     if (!snap || !snap.clips || !snap.clips.length) {
       return tmErr('No previous state saved yet. Apply an animation first.', 'NO_SNAPSHOT');
     }
-    var restoredClips = 0, restoredProps = 0, ci, pi, entry, pr, ki, tObj;
+    var restoredClips = 0, restoredProps = 0, failedProps = 0, missingClips = 0, ci, pi, entry, pr, ki, tObj;
     for (ci = 0; ci < snap.clips.length; ci++) {
       var cSnap = snap.clips[ci];
       if (!cSnap || !cSnap.props) { continue; }
+      var liveClip = cSnap.clip || TM.findClipByNodeIdOrKey(cSnap.clipNodeId || '', cSnap.key || '');
+      if (!liveClip) {
+        missingClips++;
+        continue;
+      }
+      var liveProps = null;
+      try { liveProps = TM.motionProps(liveClip); } catch (eMp) { liveProps = null; }
       for (pi = 0; pi < cSnap.props.length; pi++) {
         entry = cSnap.props[pi];
-        pr = entry.prop;
-        if (!pr) { continue; }
+        pr = entry.prop || (liveProps && liveProps[entry.key] ? liveProps[entry.key] : null);
+        if (!pr) { failedProps++; continue; }
         try {
           if (entry.isTimeVarying && entry.keys && entry.keys.length > 0) {
             if (typeof pr.setTimeVarying === 'function') { pr.setTimeVarying(false); pr.setTimeVarying(true); }
             for (ki = 0; ki < entry.keys.length; ki++) {
               tObj = entry.keys[ki].t;
+              if (!tObj && typeof entry.keys[ki].tSec === 'number' && typeof Time !== 'undefined') {
+                tObj = new Time();
+                tObj.seconds = entry.keys[ki].tSec;
+              }
+              if (!tObj) { continue; }
               pr.addKey(tObj);
               pr.setValueAtKey(tObj, entry.keys[ki].v, true);
             }
@@ -2187,15 +2298,29 @@ function tmRestorePrevious() {
             }
           }
           restoredProps++;
-        } catch (eR) {}
+        } catch (eR) {
+          failedProps++;
+        }
       }
-      if (cSnap.key && TM.managedPropsByClip[cSnap.key]) {
+      if (cSnap.key && TM.managedPropsByClip[cSnap.key] && failedProps === 0) {
         delete TM.managedPropsByClip[cSnap.key];
       }
       restoredClips++;
     }
-    TM._lastSnapshot = null;
-    return tmOk({ restoredClips: restoredClips, restoredProps: restoredProps });
+    if (missingClips > 0 && restoredClips === 0) {
+      return tmErr('That clip can no longer be found. Nothing was changed.', 'CLIP_NOT_FOUND');
+    }
+    if (failedProps === 0 && missingClips === 0) {
+      TM._lastSnapshot = null;
+      TM.clearLastSnapshotFile();
+    }
+    return tmOk({
+      restoredClips: restoredClips,
+      restoredProps: restoredProps,
+      failedProps: failedProps,
+      missingClips: missingClips,
+      snapshotKept: (failedProps > 0 || missingClips > 0)
+    });
   } catch (e) { return tmErr(e, 'RESTORE_FAILED'); }
 }
 
@@ -2242,7 +2367,7 @@ function tmApplyAnimationPlan(payloadStr) {
       }
     }
     if (snapClips.length > 0) {
-      TM._lastSnapshot = { clips: snapClips };
+      TM.saveLastSnapshot({ clips: snapClips, presetName: (typeof plan !== 'undefined' && plan && (plan.presetName || plan.name || plan.presetId)) || (typeof p !== 'undefined' && p && (p.presetName || p.name || p.presetId)) || '', time: (new Date()).getTime() });
     }
     var results = [], failures = [], skipped = 0, targetIdx = 0;
     for (var i = 0; i < s.sel.length; i++) {
@@ -2403,7 +2528,7 @@ function tmClearAnimation() {
       }
     }
     if (snapClips.length > 0) {
-      TM._lastSnapshot = { clips: snapClips };
+      TM.saveLastSnapshot({ clips: snapClips, presetName: (typeof plan !== 'undefined' && plan && (plan.presetName || plan.name || plan.presetId)) || (typeof p !== 'undefined' && p && (p.presetName || p.name || p.presetId)) || '', time: (new Date()).getTime() });
     }
     for (var i = 0; i < s.sel.length; i++) {
       var clip = s.sel[i];

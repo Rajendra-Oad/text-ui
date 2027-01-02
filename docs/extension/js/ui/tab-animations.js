@@ -6002,7 +6002,18 @@
           }
           if (!found || !applyBrandStyleToState(found.style)) return;
           var ffSel = document.getElementById("tm-ctrl-font-family");
-          if (ffSel) ffSel.value = state.fontFamily || "system";
+          var missingFont = "";
+          if (ffSel) {
+            var wantFont = found.style.fontFamily || "system";
+            var hasFont = false;
+            if (ffSel.options) {
+              for (var fi = 0; fi < ffSel.options.length; fi++) {
+                if (ffSel.options[fi].value === wantFont) { hasFont = true; break; }
+              }
+            }
+            ffSel.value = hasFont ? wantFont : "system";
+            if (!hasFont && wantFont && wantFont !== "system") missingFont = wantFont;
+          }
           syncPair("tm-ctrl-font-size", null, state.fontSize);
           var strokeBodyEl = document.getElementById("tm-stroke-body");
           if (strokeBodyEl) strokeBodyEl.hidden = !state.strokeEnabled;
@@ -6013,7 +6024,11 @@
           pushDesignLive();
           updateStage();
           if (callbacks.onToast) {
-            callbacks.onToast('Applied brand style "' + found.name + '" to current preset.', false);
+            if (missingFont) {
+              callbacks.onToast('Applied "' + found.name + '". Font "' + missingFont + '" is not installed — using fallback.', true);
+            } else {
+              callbacks.onToast('Applied brand style "' + found.name + '" to current preset.', false);
+            }
           }
         });
       }

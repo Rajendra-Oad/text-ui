@@ -383,6 +383,7 @@
         '  </div>' +
         '  <div class="tm-form-row tm-cap-actions">' +
         '    <button type="button" class="tm-btn primary tm-cap-apply-btn" id="tm-cap-apply" disabled>Apply All</button>' +
+        '    <button type="button" class="tm-btn" id="tm-cap-export-btn">Export .srt</button>' +
         '    <button type="button" class="tm-btn" id="tm-cap-clear">Clear</button>' +
         '  </div>' +
         '</div>';
@@ -397,6 +398,54 @@
       var addCueBtn = container.querySelector('#tm-cap-add-cue');
       var applyBtn = container.querySelector('#tm-cap-apply');
       var clearBtn = container.querySelector('#tm-cap-clear');
+      var exportBtn = container.querySelector('#tm-cap-export-btn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function () {
+          function fmtSrt(sec) {
+            var s = Math.max(0, Number(sec) || 0);
+            var h = Math.floor(s / 3600);
+            var m = Math.floor((s % 3600) / 60);
+            var ss = Math.floor(s % 60);
+            var ms = Math.round((s - Math.floor(s)) * 1000);
+            if (ms >= 1000) { ms = 0; ss++; }
+            function p2(n) { return n < 10 ? '0' + n : String(n); }
+            function p3(n) { return n < 10 ? '00' + n : (n < 100 ? '0' + n : String(n)); }
+            return p2(h) + ':' + p2(m) + ':' + p2(ss) + ',' + p3(ms);
+          }
+          var list = (state.cues && state.cues.length) ? state.cues : (state.parsed && state.parsed.chunks ? state.parsed.chunks : []);
+          if (!list.length) {
+            onToast('No cues to export. Import an .srt or add cues first.', true);
+            return;
+          }
+          var lines = [];
+          for (var ei = 0; ei < list.length; ei++) {
+            var c = list[ei];
+            var st = (c.startTime !== undefined) ? c.startTime : (c.startSec || 0);
+            var en = (c.endTime !== undefined) ? c.endTime : (c.endSec || (st + 1));
+            if (en <= st) en = st + 0.05;
+            lines.push((ei + 1) + '\n' + fmtSrt(st) + ' --> ' + fmtSrt(en) + '\n' + String(c.text || '').trim());
+          }
+          var srtText = lines.join('\n\n') + '\n';
+          try {
+            if (typeof Blob === 'function' && global.URL && typeof global.URL.createObjectURL === 'function' && document.createElement) {
+              var blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
+              var url = global.URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = url;
+              a.download = 'tyvani-captions.srt';
+              if (document.body) document.body.appendChild(a);
+              a.click();
+              if (document.body && a.parentNode === document.body) document.body.removeChild(a);
+              if (global.setTimeout) global.setTimeout(function () { try { global.URL.revokeObjectURL(url); } catch (eR) {} }, 500);
+              onToast('Exported ' + list.length + ' cue(s) to tyvani-captions.srt.', false);
+            } else {
+              onToast('SRT export is unavailable in this environment.', true);
+            }
+          } catch (eEx) {
+            onToast('Could not export .srt: ' + (eEx && eEx.message ? eEx.message : String(eEx)), true);
+          }
+        });
+      }
 
       if (importBtn && fileInp) {
         importBtn.addEventListener('click', function () {

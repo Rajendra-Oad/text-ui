@@ -44,7 +44,10 @@
 
   function buildBackupPayload() {
     var effFavs = loadJson(EFFECT_FAV_KEY, {});
+    var settings = collectBackupSettings();
     return {
+      app: 'tyvani',
+      version: 1,
       schema: 'tyvani-backup',
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
@@ -52,7 +55,9 @@
       presets: fileSavedPresets.slice(),
       favorites: JSON.parse(JSON.stringify(favMap || {})),
       effectFavorites: isPlainObject(effFavs) ? effFavs : {},
-      settings: collectBackupSettings()
+      soundPresets: settings.sfxPresets || [],
+      brandStyles: settings.brandStyles || [],
+      settings: settings
     };
   }
 
@@ -491,14 +496,20 @@
         if (Object.prototype.toString.call(st.sfxPresets) === '[object Array]') {
           saveJson(SFX_PRESETS_KEY, st.sfxPresets);
           settingsImported++;
+        } else if (parsed && Object.prototype.toString.call(parsed) === '[object Object]' && Object.prototype.toString.call(parsed.soundPresets) === '[object Array]' && parsed.soundPresets.length > 0) {
+          saveJson(SFX_PRESETS_KEY, parsed.soundPresets);
+          settingsImported++;
         }
-        if (Object.prototype.toString.call(st.brandStyles) === '[object Array]') {
+        var incomingBrands = Object.prototype.toString.call(st.brandStyles) === '[object Array]'
+          ? st.brandStyles
+          : (parsed && Object.prototype.toString.call(parsed) === '[object Object]' && Object.prototype.toString.call(parsed.brandStyles) === '[object Array]' ? parsed.brandStyles : null);
+        if (incomingBrands && incomingBrands.length > 0) {
           var existingBrands = loadJson(BRAND_STYLES_KEY, []);
           if (Object.prototype.toString.call(existingBrands) !== '[object Array]') existingBrands = [];
           var bById = {};
           var bMerged = [];
-          for (var bi = 0; bi < st.brandStyles.length; bi++) {
-            var bs = st.brandStyles[bi];
+          for (var bi = 0; bi < incomingBrands.length; bi++) {
+            var bs = incomingBrands[bi];
             if (!bs || typeof bs !== 'object' || !bs.name) continue;
             var bid = bs.id || ('brand-imp-' + stampedNow + '-' + bi);
             bById[bid] = true;
