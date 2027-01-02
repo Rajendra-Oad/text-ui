@@ -372,12 +372,18 @@ if (!fs.existsSync(matrixPath)) {
   require('child_process').execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'audit-phase7-matrix.js')], { stdio: 'inherit' });
 }
 var matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
+var expectedPresetCount = registry.getAll().length;
 assert.strictEqual(matrix.liveHostVerified, false, 'Matrix must honestly mark liveHostVerified=false until Adobe execution completes');
-assert.strictEqual(matrix.summary.totalPresets, 92, 'Matrix must cover all 92 presets');
+assert(matrix.summary.totalPresets >= 92, 'Matrix must cover at least the 92 core presets');
+assert.strictEqual(matrix.summary.totalPresets, matrix.presets.length, 'Matrix summary count must match matrix presets array length');
 assert.strictEqual(matrix.summary.verifiedNativeInLiveHost, 0, 'No preset may claim Verified Native without live Adobe execution');
-assert.strictEqual(matrix.presets.length, 92);
+if (matrix.presets.length !== expectedPresetCount) {
+  require('child_process').execFileSync(process.execPath, [path.join(rootDir, 'scripts', 'audit-phase7-matrix.js')], { stdio: 'inherit' });
+  matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
+}
+assert.strictEqual(matrix.presets.length, expectedPresetCount, 'Matrix must cover all ' + expectedPresetCount + ' registered presets');
 
-console.log('PASS: Extended 100x Stability & Leak Prevention (0 Leaked RAFs/Listeners) & Matrix Audit (92 Presets)');
+console.log('PASS: Extended 100x Stability & Leak Prevention (0 Leaked RAFs/Listeners) & Matrix Audit (' + expectedPresetCount + ' Presets)');
 
 // ---------------------------------------------------------------------------
 // 6b. Privacy, Release Whitelist & ES3 ExtendScript Safety Checks
